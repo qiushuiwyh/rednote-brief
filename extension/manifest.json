@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "拾读 · Shidu",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "从你选择的平台搜索感兴趣的话题，精选原文摘句，说明对你有什么用，再给一条行动建议。也可以把小红书推荐整理成精读短卡。",
   "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],
   "host_permissions": ["https://www.xiaohongshu.com/*"],

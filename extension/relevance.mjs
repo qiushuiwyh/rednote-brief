@@ -31,6 +31,7 @@ const concepts=[
   ['multimodal','多模态|跨模态','视觉语言模型|vision language'],
   ['ADC','模数转换器|模数转换|analog to digital converter','采样率|量化噪声|sndr|enob'],
   ['reproducibility','论文复现|科研复现|实验复现|复现实验|复现论文|复现|reproducible|replication','随机种子|环境依赖|random seed|experiment tracking|reproduce|replicate'],
+  ['autoresearch','自动科研|自动化科研|自动研究|自主科研|auto research|autonomous research|automated research','ai scientist|research loop|experiment loop|research agent'],
   ['research','科学研究|科研|学术研究','论文|实验|academic|experiments'],
   ['papers','论文|学术论文|paper','预印本|arxiv'],
   ['benchmark','评测|基准测试|基准评估|benchmarks','参考答案|评估指标|evaluation'],
@@ -77,13 +78,14 @@ export function planTopic(topic,focus=''){
   const q=fold(localQuery)
   const found=matches(q)
   const names=found.map(c=>c.english)
+  const auto=names.includes('autoresearch')
   const english=distinct(tokens(localQuery).filter(t=>!stop.test(t)&&!/^[0-9]+$/.test(t)
     && !found.some(c=>c.terms.includes(t)||c.english.toLowerCase().split(' ').includes(t))))
-  const terms=names.includes('reproducibility') ? names.filter(n=>n!=='papers'&&n!=='research') : names
+  const terms=names.includes('reproducibility')||auto ? names.filter(n=>n!=='papers'&&n!=='research') : names
   const related=distinct([...found.flatMap(c=>c.cues),...found.flatMap(c=>c.terms)]).filter(t=>!includes(q,t))
   // Preserve unrecognised names and literal English queries. Never translate
   // the private focus field, even when the topic contains no known terms.
-  const englishQuery=hasHan(q)&&found.length ? distinct([...english,...terms]).slice(0,3).join(' ') : localQuery
+  const englishQuery=/^auto research$/.test(q)?'autoresearch':hasHan(q)&&found.length ? distinct([...english,...terms]).slice(0,3).join(' ') : localQuery
   return {localQuery,englishQuery,related:related.slice(0,4)}
 }
 
@@ -107,7 +109,11 @@ function inspect(s,parts){
   const f=fold(s)
   return parts.map(c=>c.terms.some(x=>includes(f,x))?2:c.cues.some(x=>includes(f,x))?1:0)
 }
+const repository=item=>item.platform==='github' && item.kind==='GitHub 仓库简介'
 function extract(item,parts,hints) {
+  // A repository may describe what it does without repeating its own name.
+  // A title hit still needs a substantive description with independent words.
+  const namedRepo=repository(item)&&inspect(item.title,parts).includes(2)
   let best
   for(const [text,source] of fragments(item)){
     const lines=text.split(/(?<=[。！？!?])\s*|(?<=[.])\s+/)
@@ -123,8 +129,8 @@ function extract(item,parts,hints) {
       const focus=hints.some(t=>includes(fold(s),t))
       const concrete=method.test(s), numeric=metric.test(s)
       if(/^(?:this (?:epic|issue) (?:covers|tracks)|tracking issue|征集反馈)/i.test(s)&&!numeric&&!concrete)continue
-      if(!concrete&&!numeric&&!hits.some(Boolean))continue
-      const concise=item.platform==='wiki'||item.platform==='x'
+      if(!concrete&&!numeric&&!hits.some(Boolean)&&!namedRepo)continue
+      const concise=namedRepo||item.platform==='wiki'||item.platform==='x'
       if(!concrete&&!numeric&&s.length<(hasHan(s)?(concise?10:18):(concise?30:50))) continue
       const score=hits.reduce((a,b)=>a+b,0)*2+Number(concrete)*3+Number(numeric)*2+
         Number(item.platform==='wiki'&&i===0)*4+
@@ -187,6 +193,8 @@ function suggest(item,s,focus){
   if(question && /报错|error|bug|失败|崩溃|hangs?|crash|exception|fault|timeout/i.test(content)){
     return ['这是问题线索，先比对版本和触发条件，不能当成已验证的修复。','先对照这条记录的版本和触发条件，确认自己也能复现，再查看维护者后续回复。']
   }
+  if(repository(item)&&/single[- ]gpu|单卡/i.test(s)&&/train|训练/i.test(s))
+    return ['可用来了解单卡训练怎样组织实验。简介没有说明其他硬件上能否复现。','先打开仓库，找出每次训练的预算、比较指标和允许修改的文件，再决定是否值得复现。']
   if(item.platform==='wiki')return ['可以先厘清术语，再沿条目所列来源查证。','先读「'+title+'」中的定义，再查对一条直接支持该定义的参考资料。']
   const rule=playbook.find(([pattern])=>pattern.test(s)) || playbook.find(([pattern])=>pattern.test(item.title))
   if(rule){
@@ -240,6 +248,11 @@ function evaluate(item,parts,hints,interests,focus,q){
   const [value,action]=suggest(item,best.s,focus)
   let score=best.score+headlines.reduce((a,b)=>a+b,0)*2+strong*3+Number(fit)*4
   if(fold(item.title)===q)score+=4
+  if(repository(item)){
+    const project=compact(item.title.split('/').at(-1))
+    if(project===compact(q)||parts.some(c=>c.english&&compact(c.english)===project))score+=10
+    if(/开源|项目|仓库|repo(?:sitory)?|open[- ]source/i.test(focus))score+=5
+  }
   if(interests.some(t=>includes(text,t)))score+=1
   if(item.coverage==='body')score++
   if(/提问|问题|issue\b/i.test(item.kind))score-=2

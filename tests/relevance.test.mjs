@@ -135,3 +135,16 @@ test('只有话题标签和百科中顺带提及的专注不构成可用的注�
   assert.equal(r.picks.length,1)
   assert.match(r.advice.text,/打断一次/)
 })
+
+test('项目名命中且简介有实质内容时，不因简介省略项目名而把原仓库排在转述之后',()=>{
+  const repo=post(1,'example/autoresearch','AI agents running research on single-GPU nanochat training automatically','github',
+    {url:'https://github.com/example/autoresearch',kind:'GitHub 仓库简介',coverage:'excerpt'})
+  const issue=post(2,'Autoresearch loop','Use the autoresearch loop with the internal example and save the output in our tracker.','github',{kind:'GitHub Issue'})
+  const short={...repo,id:'3',title:'other/autoresearch',url:'https://github.com/other/autoresearch',body:'Awesome'}
+  for(const topic of ['autoresearch','auto research','自动科研']){
+    assert.equal(planTopic(topic).englishQuery,'autoresearch')
+    const r=curate([issue,short,repo],{topic,focus:'开源项目'})
+    assert.equal(r.picks[0].url,repo.url)
+    assert.ok(!r.picks.some(x=>x.url===short.url))
+  }
+})
