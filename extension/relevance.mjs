@@ -110,7 +110,7 @@ function inspect(s,parts){
   return parts.map(c=>c.terms.some(x=>includes(f,x))?2:c.cues.some(x=>includes(f,x))?1:0)
 }
 const repository=item=>item.platform==='github' && item.kind==='GitHub 仓库简介'
-function extract(item,parts,hints) {
+function extract(item,parts,hints,intent) {
   // A repository may describe what it does without repeating its own name.
   // A title hit still needs a substantive description with independent words.
   const namedRepo=repository(item)&&inspect(item.title,parts).includes(2)
@@ -132,7 +132,8 @@ function extract(item,parts,hints) {
       if(!concrete&&!numeric&&!hits.some(Boolean)&&!namedRepo)continue
       const concise=namedRepo||item.platform==='wiki'||item.platform==='x'
       if(!concrete&&!numeric&&s.length<(hasHan(s)?(concise?10:18):(concise?30:50))) continue
-      const score=hits.reduce((a,b)=>a+b,0)*2+Number(concrete)*3+Number(numeric)*2+
+      const specificAnswer=answerFit(intent,s)
+      const score=Number(specificAnswer&&hits.some(Boolean))*4+hits.reduce((a,b)=>a+b,0)*2+Number(concrete)*3+Number(numeric)*2+
         Number(item.platform==='wiki'&&i===0)*4+
         Number(focus)*3+Number(source==='正文摘句')-Number(s.length>135)
       if(!best || best.score<score)best={s,source,score,hits,focus,concrete,numeric}
@@ -149,7 +150,7 @@ const playbook=[
   [/prefix cach|前缀缓存|kv[- ]?cache|键值缓存|显存|gpu memory|vram/i,'先看自己的上下文长度和显存能否满足文中的条件。','固定模型和请求数，只改变上下文长度，记录峰值显存与首字延迟。'],
   [/batch(?:ing| size)?|并发|批处理|吞吐|latency|throughput|推理加速|inference|tokens?\/s/i,'判断吞吐上升时，单个请求是否也能更快拿到结果。','用相同的请求分别跑单条和批量两组，比较首个结果的等待时间和总吞吐量。'],
   [/随机种子|环境依赖|数据版本|random seed|environment|dependencies|requirements\.txt|dependency|reproducib|实验复现|论文复现/i,'能帮你定位复现差异来自数据、环境还是训练过程。','先用一个小样本复跑，记下代码版本、数据版本和随机种子，再比较两次输出。'],
-  [/benchmark|评测|对照组|基准测试|误判|reference solution/i,'可用来检查自己的评测是否忽略了边界情况。','先选一条接近判定阈值的样本，用独立方法复算，看看判断是否变化。'],
+  [/benchmark|评测|基准测试|误判|reference solution/i,'可用来检查自己的评测是否忽略了边界情况。','先选一条接近判定阈值的样本，用独立方法复算，看看判断是否变化。'],
   [/citation|bibtex|zotero|文献|参考书目/i,'可先判断它能否减少你的引用整理工作。','选两篇容易混淆的论文试一次导入和导出，核对作者、年份与重复条目。'],
   [/打断了几次|被打断|中断次数|切换次数|number of interruptions/i,'记录中断来自哪里，比只看屏幕使用时长更容易找出能改的一步。','下一次专注工作时，每被打断一次就记下原因。结束后只处理出现次数最多的一种干扰。'],
   [/ublock|filter lists?|隐藏推荐|屏蔽推荐|移除推荐|过滤列表/i,'保留网站的搜索和收藏功能，同时减少推荐流带来的分心。','先在一个常用网站隐藏推荐栏，保留搜索和收藏。下次打开时，看自己能否直接办完要做的事。'],
@@ -226,17 +227,77 @@ function similar(a,b){
 function cost(s){
   return Math.max(1,Math.ceil((s.match(/\p{Script=Han}/gu)||[]).length/5 + tokens(s).length/3))
 }
+// Reading priority, not truth, model confidence or a platform popularity rank.
+// Use fixed five-point bands. A new candidate cannot rescale the other cards.
+// Reasons are fixed labels so personal terms never become part of the rating.
+const definition=/(?:是指|指的是|是一种|是用|是由|称为|用于|通过.{2,22}来|\b(?:is (?:an?|the)|refers to|allows?|designed to)\b)/i
+// A direct explanation answers a different need from a set of instructions.
+// Look for an explicit relationship, not isolated nouns or numbers in the title.
+const mechanism=/(?:原理是|指的是|其作用是|用于|用来|由.{1,20}组成|[储保暂]存|缓存了|工作原理|通过.{2,28}(?:避免|减少|实现|降低|提高)|\b(?:stores?|retains?|contains?|consists? of|reuses?|prevents?|works? by|involves?|is used (?:for|to)|means that|represents?|enables?)\s+\w+)/i
+const instruction=/(?:首先|先.{2,40}(?:再|然后)|第一步|步骤|做法|设置|关闭|选中|切换到|安装|禁用|配置|限制在|改为|替换|启用|拷贝|下载|运行|调整|记录|\b(?:first[, :]|next[, :]|set (?:the|your)|configure|enable|disable|install|replace|switch to|select the|step \d+|run the)\b)/i
+const impression=/(?:我觉得|个人感觉|我猜|大概是|可能是|考虑要不要|还没试|不太确定|不清楚|\b(?:i (?:think|feel|guess|suspect)|i(?: am|.m) (?:very )?(?:impressed|thinking)|it seems|not sure|(?:do not|don.t) know|might be|appears to|seems? (?:like|to)|some sort of)\b)/i
+function answerFit(intent,s){
+  if(intent==='concept')return definition.test(s)||mechanism.test(s)
+  if(intent==='howto')return instruction.test(s)
+  return false
+}
+const detail=/前提|只有|只在|除非|例如|场景|固定|测量|对比|记录|比较|先.{2,24}再|\b(?:only (?:if|when|on|with)|compared|versus|measured|for example|single[- ]gpu)\b/i
+const quantity=/(?:\d+|[一二两三四五六七八九十百千]+)\s*(?:篇|轮|组|页|项|次|小时|分钟|秒|倍|人|元)/
+function readingRating({item,best,q,intent,headlines,exactProject,focusSet,fit,mismatch,doubt,problem}){
+  const parts=[]
+  function add(name,points,max,reason){parts.push({name,points,max,reason})}
+  const title=headlines.includes(2), body=best.hits.includes(2)
+  const same=best.hits.some((hit,i)=>hit===2&&headlines[i]===2)
+  let [match,why]=exactProject?[50,'项目名称直接匹配']:
+    same?[50,'标题和摘录都涉及主题']:
+    body&&includes(fold(best.s),q)?[45,'摘录包含完整主题词']:
+    body?[40,'摘录命中检索词或同义词']:
+    title?[30,'主要由标题匹配主题']:[20,'只命中相关线索']
+  const direct=answerFit(intent,best.s)
+  const tentative=impression.test(best.s)&&!best.numeric&&!direct
+  if(intent==='concept'||intent==='howto'){
+    if(!direct&&!exactProject){
+      const cap=tentative?25:best.concrete||best.numeric?40:35
+      if(match>cap){
+        match=cap
+        why=tentative?'主要是个人感受或推测':intent==='concept'?'与主题相关，缺少直接释义':'与主题相关，缺少操作步骤'
+      }
+    }else if(direct&&body){
+      why=intent==='concept'?'涉及主题并解释含义或机制':'涉及主题并提供操作方法'
+    }
+  }
+  const max=focusSet?35:50
+  add('话题匹配',5*Math.round((match/50)*(max/5)),max,why)
+  if(focusSet)add('关注条件',mismatch?0:fit?15:5,15,
+    mismatch?'设备条件可能不符':fit?'提及关注条件':'未找到明确匹配')
+
+  const describes=definition.test(best.s)||mechanism.test(best.s), specific=detail.test(best.s)
+  const measured=best.numeric||quantity.test(best.s)
+  const clues=[]
+  if(describes)clues.push('释义或用途')
+  else if(best.concrete||direct)clues.push('做法或说明')
+  if(specific)clues.push('条件或对照')
+  if(measured)clues.push('量化信息')
+  const points=10+(describes||best.concrete||direct?10:0)+(specific?5:0)+(measured?5:0)
+  add('内容具体度',doubt||tentative?5:problem&&!direct?Math.min(15,points):points,30,
+    doubt||tentative?'原文偏主观或不确定':problem&&!direct?'问题记录，需查后续':clues.join('、')||'未识别出方法或数据')
+  const image=best.source.includes('待核'), excerpt=item.coverage!=='body'||item.platform==='wiki'
+  const long=cost(best.s)>16
+  add('材料可读性',(image?10:excerpt?15:20)-(long?5:0),20,
+    (image?'图片识字，需核对':excerpt?'仅有节选或简介':'可读正文摘句')+(long?'，句子较长':''))
+  return {score:parts.reduce((sum,p)=>sum+p.points,0),parts}
+}
 // Common words also name films, games and songs. Check how an article
 // describes its subject before treating a title hit as evidence.
 const media=/遊戲|游戏|電影|电影|电视剧|電視劇|歌曲|專輯|专辑|小说|小說|綜藝|综艺|真人秀|节目|節目|\b(?:game|film|album|song|novel|reality show)\b/i
-function evaluate(item,parts,hints,interests,focus,q){
+function evaluate(item,parts,hints,interests,focus,q,intent){
   if(item.platform==='wiki'&&parts.some(c=>c.english)&&!media.test(q)&&
       fold(item.title)!==q&&media.test(item.body.split(/[。！？]|\.\s/)[0].slice(0,145)))return false
   // Incidental words in an encyclopedia paragraph are not enough to
   // recommend an unrelated subject (e.g. a disorder for a productivity query).
   if(item.platform==='wiki'&&parts.some(c=>c.english==='distractions')&&
     !/多动|過動|过动|adhd|障碍|障礙/i.test(q)&&/多动|過動|过动|adhd|障碍|障礙/i.test(item.title))return false
-  const best=extract(item,parts,hints)
+  const best=extract(item,parts,hints,intent)
   if(!best)return null
   const headlines=inspect(item.title,parts)
   const strength=headlines.map((v,i)=>Math.max(v,best.hits[i]))
@@ -244,30 +305,33 @@ function evaluate(item,parts,hints,interests,focus,q){
   if(!strong && !(strength.some(Boolean) && (best.concrete||best.numeric)))return false
   if(parts.some((c,i)=>['inference','reproducibility','KV cache','distractions'].includes(c.english)&&!strength[i]))return false
   const text=fold(item.title+' '+best.s)
-  const fit=best.focus||hints.some(t=>includes(text,t))
+  const single=/单卡|一张显卡|一张卡|1张卡|single[- ]gpu/i.test(focus)
+  const mismatch=single&&/CPU LLM|CPU.only|Apple Silicon|多卡|multi[- ]gpu/i.test(text)&&
+    !/单卡|一张显卡|一张卡|1张卡|single[- ]gpu|one gpu/i.test(text)
+  const wantsRepo=/开源|项目|仓库|repo(?:sitory)?|open[- ]source/i.test(focus)
+  const fit=!mismatch&&(best.focus||hints.some(t=>includes(text,t))||repository(item)&&wantsRepo)
+  const problem=/提问|问题|issue\b/i.test(item.kind)
+  const doubt=/\b(?:iirc|afaik|i guess|if i recall)\b|没记错|记不清|大概是/i.test(best.s)
+  const project=repository(item)&&compact(item.title.split('/').at(-1))
+  const exactProject=project&&(project===compact(q)||parts.some(c=>c.english&&compact(c.english)===project))
+  const rating=readingRating({item,best,q,intent,headlines,exactProject,focusSet:hints.length>0||wantsRepo,fit,mismatch,doubt,problem})
   const [value,action]=suggest(item,best.s,focus)
+  // Preserve the finer extraction signals as tie-breakers within a band.
   let score=best.score+headlines.reduce((a,b)=>a+b,0)*2+strong*3+Number(fit)*4
   if(fold(item.title)===q)score+=4
-  if(repository(item)){
-    const project=compact(item.title.split('/').at(-1))
-    if(project===compact(q)||parts.some(c=>c.english&&compact(c.english)===project))score+=10
-    if(/开源|项目|仓库|repo(?:sitory)?|open[- ]source/i.test(focus))score+=5
-  }
+  if(exactProject)score+=10
+  if(repository(item)&&wantsRepo)score+=5
   if(interests.some(t=>includes(text,t)))score+=1
   if(item.coverage==='body')score++
-  if(/提问|问题|issue\b/i.test(item.kind))score-=2
+  if(problem)score-=2
   if(item.platform==='wiki')score--
-  // A numerical aside or CPU result can be a useful lead but is a poor
-  // recommendation for a reader trying to reproduce something on one GPU.
-  if(/\b(?:iirc|afaik|i guess|if i recall)\b|没记错|记不清|大概是/i.test(best.s))score-=7
-  if(/单卡|一张显卡|single[- ]gpu/i.test(focus)&&/CPU LLM|CPU.only|Apple Silicon|多卡|multi[- ]gpu/i.test(text))score-=7
-  const clarification=/提问|问题|issue\b/i.test(item.kind)?' · 问题记录':/评论/.test(item.kind)?' · 用户观点':''
+  const clarification=problem?' · 问题记录':/评论/.test(item.kind)?' · 用户观点':''
   const source=item.platform==='wiki'?'条目引言 · 节选':best.source+clarification
   const why=fit?'提到你关注的条件':best.numeric?'给出具体数字':best.concrete?'有可对照的做法':strong?'命中话题':'关联线索'
-  const pick={...item,summary:best.s,value,why,source,seconds:cost(item.title+best.s+value)}
+  const pick={...item,summary:best.s,value,why,source,rating,seconds:cost(item.title+best.s+value)}
   return {pick,score,action}
 }
-export function curate(items,{topic,focus='',interests='',limit=5,aliases=[]}={}){
+export function curate(items,{topic,focus='',interests='',limit=5,aliases=[],intent='explore'}={}){
   const q=fold(planTopic(topic).localQuery)
   const parts=matches(q)
   // Do not admit a general "papers" mention as a result on reproducibility.
@@ -292,19 +356,20 @@ export function curate(items,{topic,focus='',interests='',limit=5,aliases=[]}={}
       continue
     }
     const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80)}
-    const result=evaluate(safe,parts,hints,interestsLocal,tidy(focus),q)
+    const result=evaluate(safe,parts,hints,interestsLocal,tidy(focus),q,intent)
     if(result===null)counts.insufficient++
     else if(!result)counts.offTopic++
     else rows.push(result)
   }
   const pool=[]
-  for(const row of rows.sort((a,b)=>b.score-a.score)){
+  const byRating=(a,b)=>b.pick.rating.score-a.pick.rating.score
+  for(const row of rows.sort((a,b)=>byRating(a,b)||b.score-a.score)){
     if(pool.some(x=>similar(row.pick,x.pick))) counts.duplicates++
     else pool.push(row)
   }
   const seen=new Map(),used=new Set(),chosen=[]
   const max=Number.isInteger(limit)?Math.max(0,Math.min(limit,10)):5
-  const priority=r=>r.score-3*(seen.get(r.pick.platform)||0)-(used.has(r.action)?3:0)
+  const priority=r=>r.pick.rating.score-5*(seen.get(r.pick.platform)||0)-(used.has(r.action)?5:0)
   while(pool.length&&chosen.length<max){
     pool.sort((a,b)=>priority(b)-priority(a))
     const row=pool.shift(),p=row.pick.platform
@@ -312,7 +377,9 @@ export function curate(items,{topic,focus='',interests='',limit=5,aliases=[]}={}
     used.add(row.action)
     chosen.push(row)
   }
-  const picks=chosen.map(r=>r.pick)
+  // Diversify membership, then settle ordering before numbering advice or
+  // handing material to the agent. Never renumber sources during a read.
+  const picks=chosen.sort(byRating).map(r=>r.pick)
   const advice=chosen.length?{text:chosen[0].action,refs:[1]}:{text:'',refs:[]}
   return {picks,advice,counts}
 }

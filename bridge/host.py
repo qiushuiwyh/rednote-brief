@@ -251,6 +251,15 @@ def ocr(frame):
 
 
 JOB_TTL = 180
+# Seconds allowed for each independent Codex call, plus the whole Chrome
+# job, including launching Chrome, public/social search and returning results.
+TIMEOUTS = {
+    "low":    {"plan": 32,  "read": 70,  "job": JOB_TTL},
+    "medium": {"plan": 50,  "read": 100, "job": 230},
+    "high":   {"plan": 80,  "read": 140, "job": 300},
+    "xhigh":  {"plan": 110, "read": 180, "job": 370},
+    "max":    {"plan": 150, "read": 240, "job": 480},
+}
 JOB_NAME = re.compile(r"[a-f0-9]{24}")
 POST_LINK = {
     "github": r"github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:/issues/[0-9]+)?",
@@ -263,7 +272,7 @@ POST_LINK = {
 }
 
 
-def topic_request(topic, focus, platforms, codex=False, share_focus=False):
+def topic_request(topic, focus, platforms, codex=False, share_focus=False, effort=None):
     for text in (topic, focus):
         if not isinstance(text, str) or len(text.encode("utf-16-le")) > 200 or not text.isprintable():
             raise ValueError
@@ -273,7 +282,16 @@ def topic_request(topic, focus, platforms, codex=False, share_focus=False):
     if type(codex) is not bool or type(share_focus) is not bool or (share_focus and not codex):
         raise ValueError
     options = {"codex": True, "share_focus": share_focus} if codex else {}
+    if effort is not None:
+        if not codex or not isinstance(effort, str) or effort not in TIMEOUTS:
+            raise ValueError
+        if effort != "low":
+            options["effort"] = effort
     return {"topic": " ".join(topic.split()), "focus": focus.strip(), "platforms": platforms, **options}
+
+
+def job_ttl(request):
+    return TIMEOUTS[request["effort"]]["job"] if "effort" in request else JOB_TTL
 
 
 def topic_text(value, limit=1000):
@@ -283,6 +301,31 @@ def topic_text(value, limit=1000):
     value = re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]", " ", value)
     value = re.sub(r"(?i)(?:[a-z][a-z0-9+.-]{0,19}://|mailto:|www\.)[^\s<>。！？、，]+", "", value)
     return OPAQUE.sub("", SECRET.sub("", value)).strip()[:limit]
+
+
+def topic_rating(rating):
+    """A browser-computed recommendation, never an independent fact check."""
+    if not isinstance(rating, dict) or set(rating) != {"score", "parts"}:
+        raise ValueError
+    score, parts = rating["score"], rating["parts"]
+    if (type(score) is not int or not 0 <= score <= 100
+            or not isinstance(parts, list) or len(parts) not in (3, 4)):
+        raise ValueError
+    criteria = [("话题匹配", 35), ("关注条件", 15)] if len(parts) == 4 else [("话题匹配", 50)]
+    criteria += [("内容具体度", 30), ("材料可读性", 20)]
+    total = 0
+    for part, (label, maximum) in zip(parts, criteria):
+        if not isinstance(part, dict) or set(part) != {"name", "points", "max", "reason"}:
+            raise ValueError
+        points, reason = part["points"], part["reason"]
+        if (part["name"] != label or type(part["max"]) is not int or part["max"] != maximum
+                or type(points) is not int or not 0 <= points <= maximum or points % 5
+                or not isinstance(reason, str) or not re.fullmatch(r"[\u4e00-\u9fff、，]{1,40}", reason)):
+            raise ValueError
+        total += points
+    if score != total:
+        raise ValueError
+    return rating
 
 
 def topic_result(data, request):
@@ -311,6 +354,8 @@ def topic_result(data, request):
         for key in ("title", "summary", "source", "kind", "why", "value", "author", "license", "coverage"):
             if key in item:
                 pick[key] = topic_text(item[key])
+        if "rating" in item:
+            pick["rating"] = topic_rating(item["rating"])
         if item.get("authorURL"):
             if pid != "stackoverflow" or not re.fullmatch(r"https://stackoverflow\.com/users/[0-9]+", item["authorURL"]):
                 raise ValueError
@@ -369,9 +414,9 @@ def topic_message(frame):
                 or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > LIMIT):
             raise PermissionError
         payload = json.loads(stream.read(LIMIT))
-        if not 0 < payload["expires"] - time.time() <= JOB_TTL:
-            raise ValueError
         request = topic_request(**payload["request"])
+        if not 0 < payload["expires"] - time.time() <= job_ttl(request):
+            raise ValueError
         if loading and payload["state"] == "queued":
             write_job(stream, dict(payload, state="claimed"))
             return {"ok": True, **request}
@@ -396,8 +441,11 @@ def local_module(name):
 
 
 def agent_message(frame, cancelled):
-    if set(frame) != {"type", "stage", "data"} or frame["stage"] not in ("plan", "read"):
+    if set(frame) - {"effort"} != {"type", "stage", "data"} or frame["stage"] not in ("plan", "read"):
         raise ValueError
+    effort = frame.get("effort", "low")
+    if not isinstance(effort, str) or effort not in TIMEOUTS:
+        return {"ok": False, "code": "input"}
     contract = local_module("agent_schema")
     runner = local_module("codex_runner")
     stage = frame["stage"]
@@ -408,7 +456,7 @@ def agent_message(frame, cancelled):
     if cancelled():
         return {"ok": False, "code": "cancelled"}
     try:
-        raw = runner.run(prompt, schema, timeout=32 if stage=="plan" else 70, cancelled=cancelled)
+        raw = runner.run(prompt, schema, timeout=TIMEOUTS[effort][stage], cancelled=cancelled, effort=effort)
         return {"ok": True, "data": contract.validate(stage, raw, data)}
     except runner.RunnerError as exc:
         return {"ok": False, "code": exc.code}
@@ -441,7 +489,10 @@ def main():
         if isinstance(frame, dict) and frame.get("type") == "agent-call":
             response = native_agent(frame)
         elif isinstance(frame, dict) and frame.get("type") == "agent-status" and len(frame)==1:
-            response = {"ok": True, "version": 1, "available": local_module("codex_runner").available()}
+            runner = local_module("codex_runner")
+            available = runner.available()
+            response = {"ok": True, "version": 1, "available": available,
+                        "efforts": runner.supported_efforts() if available else []}
         elif isinstance(frame, dict) and frame.get("type") == "ocr":
             response = ocr(frame)
         elif isinstance(frame, dict) and frame.get("type") in ("topic-load", "topic-finish"):

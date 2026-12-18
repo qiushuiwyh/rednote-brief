@@ -61,6 +61,8 @@ class TestCodexRunner(unittest.TestCase):
         self.root = Path(tmp.name)
         self.fake = self.root / "fake.py"
         self.fake.write_text(FAKE, encoding="utf8")
+        self.catalog = self.root / ".codex" / "models_cache.json"
+        self.catalog.parent.mkdir()
         self.mode("ok")
         self.capture = self.root / "capture"
         self.schema = {"type": "object", "properties": {"answer": {"type": "string"}}}
@@ -68,7 +70,7 @@ class TestCodexRunner(unittest.TestCase):
         for p in (patch.object(runner, "_binary", return_value=self.fake),
                   patch.object(runner, "_SANDBOX", sys.executable),
                   patch.object(runner.sys, "platform", "darwin"),
-                  patch.dict(os.environ, {"OPENAI_API_KEY": "fake", "CODEX_THREAD_ID": "fake",
+                  patch.dict(os.environ, {"HOME": str(self.root), "OPENAI_API_KEY": "fake", "CODEX_THREAD_ID": "fake",
                                           "CODEX_HOME": "/unrelated", "PYTHONPATH": "/unrelated"})):
             p.start()
             self.addCleanup(p.stop)
@@ -104,6 +106,7 @@ class TestCodexRunner(unittest.TestCase):
         self.assertEqual(obj["files"], [])
         self.assertFalse(Path(obj["cwd"]).parent.exists())
         args = obj["args"]
+        self.assertIn('model_reasoning_effort="low"', args)
         self.assertNotIn(self.prompt, " ".join(args))
         self.assertEqual(args[-1], "-")
         for flag in ("--no-daemon", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
@@ -113,6 +116,47 @@ class TestCodexRunner(unittest.TestCase):
         self.assertEqual(args[args.index("--sandbox") + 1], "read-only")
         for tool in ("shell_tool", "plugins", "hooks", "apps", "view_image", "browser_use"):
             self.assertEqual(args[args.index(tool) - 1], "--disable")
+
+    def model(self, levels, **fields):
+        return {"visibility": "list", "priority": 1,
+                "supported_reasoning_levels": [{"effort": level} for level in levels], **fields}
+
+    def test_catalog_intersection_and_default(self):
+        models = [self.model(["max"], visibility="hide", priority=0),
+                  self.model(["max"], priority=2),
+                  self.model(["low", "medium", "high", "ignored"]),
+                  self.model(["low", "high", "xhigh", "max", "persistent"])]
+        self.catalog.write_text(json.dumps({"models": models}))
+        self.assertEqual(runner.supported_efforts(), ("low", "high"))
+        models[3]["is_default"] = True
+        self.catalog.write_text(json.dumps({"models": models}))
+        self.assertEqual(runner.supported_efforts(), ("low", "high", "xhigh", "max"))
+
+    def test_catalog_cache_limits_and_unsupported_level(self):
+        for content in ("{", "[]", '{"models":[]}', '{"models":[null]}'):
+            self.catalog.write_text(content)
+            self.assertEqual(runner.supported_efforts(), ("low", "medium", "high"))
+        self.catalog.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
+        os.utime(self.catalog, (1, 1))
+        self.assertNotIn("max", runner.supported_efforts())
+        self.catalog.unlink()
+        other = self.root / "other"
+        other.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
+        self.catalog.symlink_to(other)
+        self.error("effort", effort="max")
+        for level in (None, [], 1, "high --shell", "persistent", "ultra"):
+            self.error("input", effort=level)
+        self.error("invalid", timeout=241)
+        self.assertFalse(self.capture.exists())
+
+    def test_cli_receives_exactly_one_configured_level(self):
+        self.catalog.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
+        for level in ("low", "medium", "high", "xhigh", "max"):
+            self.assertEqual(runner.run(self.prompt, self.schema, effort=level, timeout=240),
+                             {"answer": "完成"})
+            argv = json.loads(self.capture.read_text())["args"]
+            self.assertEqual([a for a in argv if a.startswith("model_reasoning_effort=")],
+                             [f'model_reasoning_effort="{level}"'])
 
     def test_polling_reuses_the_same_input(self):
         self.mode("delay")

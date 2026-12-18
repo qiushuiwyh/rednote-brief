@@ -33,7 +33,8 @@ def launch(url):
 
 def expire(directory):
     # Reap only stale, single-link private files left behind by a killed client.
-    cutoff = time.time() - host.JOB_TTL
+    # Never reclaim an in-flight job started at a higher reasoning level.
+    cutoff = time.time() - max(limits["job"] for limits in host.TIMEOUTS.values())
     for name in os.listdir(directory):
         if host.JOB_NAME.fullmatch(name):
             try:
@@ -46,8 +47,9 @@ def expire(directory):
                 pass
 
 
-def search(topic, focus="", platforms=None, *, codex=False, share_focus=False):
-    request = host.topic_request(topic, focus, platforms or [], codex, share_focus)
+def search(topic, focus="", platforms=None, *, codex=False, share_focus=False, effort=None):
+    request = host.topic_request(topic, focus, platforms or [], codex, share_focus, effort)
+    ttl = host.job_ttl(request)
     origin = daily.extension()
     directory = host.inbox("jobs")
     job = secrets.token_hex(12)
@@ -57,9 +59,9 @@ def search(topic, focus="", platforms=None, *, codex=False, share_focus=False):
                      0o600, dir_fd=directory)
         try:
             with os.fdopen(fd, "r+b", buffering=0) as stream:
-                until = time.monotonic() + host.JOB_TTL
+                until = time.monotonic() + ttl
                 host.write_job(stream, {"request": request, "state": "queued",
-                                        "expires": time.time() + host.JOB_TTL})
+                                        "expires": time.time() + ttl})
                 launch(origin + "search.html#job=" + job)
                 while time.monotonic() < until:
                     try:
@@ -89,13 +91,18 @@ def main(argv=None):
     parser.add_argument("--sources", choices=tuple(host.POST_LINK), nargs="+", default=[],
                         help="省略时沿用扩展里已选的平台")
     parser.add_argument("--codex", action="store_true", help="启用本机 Codex 拆解话题与解读精选。话题和精选摘录会发给模型。")
+    parser.add_argument("--effort", choices=tuple(host.TIMEOUTS),
+                        help="仅用于 --codex，选择拆词和解读的推理强度，默认 low。可用档位取决于本机模型。")
     parser.add_argument("--share-focus", action="store_true", help="允许解读时也把关注条件交给 Codex")
     args = parser.parse_args(argv)
     if args.share_focus and not args.codex:
         parser.error("--share-focus 需要 --codex")
+    if args.effort is not None and not args.codex:
+        parser.error("--effort 需要 --codex")
     os.umask(0o077)
     try:
-        result = search(args.topic, args.focus, args.sources, codex=args.codex, share_focus=args.share_focus)
+        result = search(args.topic, args.focus, args.sources, codex=args.codex,
+                        share_focus=args.share_focus, effort=args.effort)
     except RuntimeError as exc:
         result = {"error": str(exc)}
     except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError, KeyboardInterrupt):

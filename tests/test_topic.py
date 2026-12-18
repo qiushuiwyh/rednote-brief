@@ -135,6 +135,73 @@ class Topic(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), dict(result, agent="unavailable"))
         self.assertEqual(list(self.jobs.iterdir()), [])
 
+    def test_codex_effort_propagation_and_expiry(self):
+        result = dict(topic=TITLE, advice=dict(text="核对原文", refs=[]), picks=[], sources=[])
+
+        def fake_launch(url):
+            job = url.split("=")[1]
+            payload = json.loads((self.jobs / job).read_text())
+            self.assertAlmostEqual(payload["expires"] - time.time(), ttl, delta=3)
+            request = message("load", job)
+            self.assertTrue(request["ok"] and request["codex"])
+            self.assertEqual(request.get("effort"), None if effort == "low" else effort)
+            self.assertTrue(message("finish", job, result=result)["ok"])
+
+        for effort, ttl in (("low", 180), ("medium", 230), ("high", 300), ("xhigh", 370), ("max", 480)):
+            with self.subTest(effort=effort), patch.object(topic, "launch", fake_launch), \
+                    redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(topic.main([TITLE, "--codex", "--effort", effort]), 0)
+                self.assertEqual(json.loads(output.getvalue()), dict(result, agent="unavailable"))
+        with patch.object(topic, "launch") as launch:
+            for args in (["--effort", "low"], ["--codex", "--effort", "invalid"]):
+                with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                    topic.main([TITLE, *args])
+            with self.assertRaises(ValueError):
+                topic.search(TITLE, effort="high")
+            launch.assert_not_called()
+
+    def test_native_request_effort_and_timeout(self):
+        host = topic.host
+        runner = host.local_module("codex_runner")
+        modules = {"codex_runner": runner, "agent_schema": host.local_module("agent_schema")}
+        self.assertEqual(tuple(host.TIMEOUTS), runner.EFFORTS)
+        plan = dict(type="agent-call", stage="plan", data={"topic": TITLE})
+        read = dict(type="agent-call", stage="read", data={"topic": TITLE, "intent": "concept", "picks": []})
+        with patch.object(host, "local_module", side_effect=modules.get), \
+                patch.object(runner, "run", side_effect=runner.RunnerError("busy")) as call:
+            for invalid in (None, [], "", "persistent", "high --help", 1):
+                self.assertEqual(host.agent_message(dict(plan, effort=invalid), lambda: False),
+                                 {"ok": False, "code": "input"})
+            call.assert_not_called()
+            for level, times in host.TIMEOUTS.items():
+                self.assertLess(times["plan"] + times["read"], times["job"])
+                for frame in (plan, read):
+                    data = frame if level == "low" else dict(frame, effort=level)
+                    self.assertEqual(host.agent_message(data, lambda: False), {"ok": False, "code": "busy"})
+                    self.assertEqual(call.call_args.kwargs["effort"], level)
+                    self.assertEqual(call.call_args.kwargs["timeout"], times[frame["stage"]])
+
+    def test_rating_validation_and_roundtrip(self):
+        topic_part = dict(name="话题匹配", points=45, max=50, reason="摘录包含完整主题词")
+        parts = [topic_part, dict(name="内容具体度", points=30, max=30, reason="做法或说明、条件或对照、量化信息"),
+                 dict(name="材料可读性", points=15, max=20, reason="可读正文摘句，句子较长")]
+        focused = [dict(topic_part, points=30, max=35),
+                   dict(name="关注条件", points=15, max=15, reason="提及关注条件"), *parts[1:]]
+        request = topic.host.topic_request(TITLE, "", [])
+        result = dict(topic=TITLE, advice=dict(text="核对", refs=[1]),
+                      sources=[dict(id="github", count=1, status="ok")])
+        item = dict(platform="github", id="example/test", url="https://github.com/example/test")
+        for rows in (parts, focused):
+            data = dict(result, picks=[dict(item, rating={"score": 90, "parts": rows})])
+            self.assertEqual(topic.host.topic_result(data, request), data)
+        for rating in (None, {"score": 100, "parts": parts}, {"score": 90.0, "parts": parts},
+                       {"score": 90, "parts": []}, {"score": 90, "parts": parts * 2},
+                       *({"score": 90, "parts": [dict(topic_part, **extra), *parts[1:]]}
+                         for extra in (dict(name="内容具体度"), dict(max=45), dict(extra="hidden"),
+                                       dict(reason="长" * 41), dict(points=True), dict(reason="bad.invalid")))):
+            with self.assertRaises(ValueError):
+                topic.host.topic_result(dict(result, picks=[dict(item, rating=rating)]), request)
+
     def test_public_links_and_extracts(self):
         pages = dict(xhs="www.xiaohongshu.com/explore/" + "a"*24, zhihu="www.zhihu.com/question/12/answer/34",
                      x="x.com/name/status/12", wiki="zh.wikipedia.org/wiki/%E4%BA%91",

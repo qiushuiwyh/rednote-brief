@@ -12,7 +12,8 @@ function stub(){
     if(request.type!=='agent-status')throw Error('Unexpected native request')
     fake.hosts.push(host)
     fake.statusCalls++
-    return {ok:true,available:true,version:1}
+    const modes=location.hash==='#legacy'?{}:{efforts:location.hash==='#limited'?['low','medium','other']:['low','medium','high','xhigh','max']}
+    return {ok:true,available:true,version:1,...modes}
   }
   chrome.runtime.connectNative=host=>{
     fake.hosts.push(host)
@@ -79,8 +80,34 @@ async function scenario(ctx){
   await page.click('#connect')
   await view('#deep')
   assert.equal(await page.isChecked('#deep'),false)
+  assert.equal(await page.isDisabled('#effortToggle'),true)
   await page.check('#deep')
   await view('#share')
+  const effortValue=()=>page.innerText('#effortValue')
+  assert.equal(await effortValue(),'低')
+  assert.equal(await page.locator('#effortOptions input').count(),5)
+  async function setEffort(effort){
+    await page.click('#effortToggle')
+    await page.locator('#effortOptions label:has([value="'+effort+'"])').click()
+    await hide('#effortList')
+  }
+  await setEffort('high')
+  assert.equal(await effortValue(),'高')
+  await page.reload()
+  await view('#share')
+  assert.equal(await effortValue(),'高')
+  await page.fill('#topic','KV Cache 是什么？')
+  for(const width of [320,390,760,825,1280]){
+    await page.setViewportSize({width,height:870})
+    await page.click('#effortToggle')
+    const menu=await page.locator('#effortList').boundingBox()
+    assert.ok(menu.x>=0&&menu.x+menu.width<=width&&menu.y>=0&&menu.y+menu.height<=871,'menu clipped '+JSON.stringify({width,menu}))
+    assert.equal(await page.evaluate(()=>document.body.scrollWidth-innerWidth),0)
+    if(process.env.SHIDU_UI_DIR&&[390,1280].includes(width))await page.screenshot({path:path.join(process.env.SHIDU_UI_DIR,'agent-'+width+'.png')})
+    await page.keyboard.press('Escape')
+    await hide('#effortList')
+  }
+  assert.equal(await page.evaluate(()=>fake.calls.length),0)
   const topic='KV cache 是什么？'
   const how='如何优化 KV cache？'
   async function start(question,share=false){
@@ -97,7 +124,8 @@ async function scenario(ctx){
     assert.equal(queries[n],'键值缓存原理')
     assert.equal(calls.length,(n+1)*2)
     const [before,after]=calls.slice(-2)
-    assert.deepEqual(before.frame,{type:'agent-call',stage:'plan',data:{topic:question}})
+    assert.deepEqual(before.frame,{type:'agent-call',stage:'plan',effort:'high',data:{topic:question}})
+    assert.equal(after.frame.effort,'high')
     assert.equal(after.frame.stage,'read')
     assert.ok(after.visible,'精选应在请求解读之前出现')
     assert.equal(after.cards,empty?0:1)
@@ -180,6 +208,17 @@ async function scenario(ctx){
   await page.click('#submit')
   await view('#notes article')
   assert.equal(await page.evaluate(()=>fake.calls.length),10)
+  await page.goto('chrome-extension://'+id+'/search.html#limited')
+  await page.reload()
+  await view('#deep')
+  await page.waitForFunction(()=>document.querySelectorAll('#effortOptions input').length===2)
+  assert.equal(await effortValue(),'低')
+  await page.goto('chrome-extension://'+id+'/search.html#legacy')
+  await page.reload()
+  await view('#connectionHint')
+  await page.check('#deep')
+  assert.equal(await page.isDisabled('#effortToggle'),true)
+  assert.equal(await page.locator('#effortOptions input').count(),1)
   assert.deepEqual(errors,[])
 }
 

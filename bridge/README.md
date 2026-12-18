@@ -22,8 +22,8 @@
 
 仅在扩展内启用深读，或本机搜索命令指定 `--codex` 后调用。见[使用方法与数据范围](../README.md#codex)。兼容的 Codex 可来自 /Applications、~/Applications 的 ChatGPT 或 Codex 应用，或 /opt/homebrew/bin、/usr/local/bin、~/.local/bin 下的 codex。先用 ChatGPT 登录。需要系统提供 sandbox-exec 和支持结构化输出、临时会话及忽略用户配置选项的新版 Codex CLI。
 
-- `agent-status` 只检查运行环境和程序位置，不验证登录、额度或网络。
-- `agent-call` 仅支持 `plan` 和 `read`。本机助手检查字段并限制长度，以固定参数在临时目录中启动只读的 Codex 会话，禁用外部命令和工具接入。模型请求会联网。扩展不能通过这条通道指定命令、工作目录或模型参数。
+- `agent-status` 检查运行环境和程序位置，读取本机 Codex 模型目录缓存以返回支持的推理强度（efforts）。优先取默认模型，否则取优先级最高的可见模型，优先级相同则取共同档位。缓存不可用或超过 24 小时时只提供低、中、高三档。探测不会验证登录、额度或联网状态。
+- `agent-call` 仅支持 `plan` 和 `read`。顶层可选字段 effort 仅接受本机可用的 low、medium、high、xhigh、max，默认 low，设置 [Codex 的 model_reasoning_effort](https://developers.openai.com/codex/config-reference/)。这两步只做单次文本处理，不自动派发子任务。助手检查字段并限制长度，以固定参数在临时目录中启动只读的 Codex 会话，禁用外部命令和工具接入。模型请求会联网。扩展不能通过这条通道指定命令、工作目录或模型参数。
 - 每次只允许一个深读阶段运行。中止、超时、登录失败、格式或引用错误时返回状态，不把原始错误日志交给网页。结构检查只能防止编号越界或缺失，不能证明每条结论都成立。
 - 搜索、分享设置和临时任务的行为见[命令行说明](../README.md#从本机-agent-发起搜索)。
 

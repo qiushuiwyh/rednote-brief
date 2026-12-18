@@ -1,13 +1,24 @@
 // Only extension pages have a native channel. Nothing runs on page open.
 const host='org.rednotebrief.local'
+const budgets={low:[32,70],medium:[50,100],high:[80,140],xhigh:[110,180],max:[150,240]}
 export async function agentStatus(){
-  if(globalThis.location.protocol!=='chrome-extension:')return 'web'
+  if(globalThis.location.protocol!=='chrome-extension:')return {code:'web',levels:[]}
+  let timer
   try{
-    const r=await chrome.runtime.sendNativeMessage(host,{type:'agent-status'})
-    return r?.ok&&r.version===1?(r.available?'ready':'not_installed'):'update'
-  }catch{return 'update'}
+    const r=await Promise.race([
+      chrome.runtime.sendNativeMessage(host,{type:'agent-status'}),
+      new Promise(resolve=>{timer=setTimeout(resolve,4000)})
+    ])
+    if(r?.ok&&r.version===1&&r.available){
+      const levels=Array.isArray(r.efforts)?Object.keys(budgets).filter(k=>r.efforts.includes(k)):['low']
+      return {code:'ready',levels,legacy:!Array.isArray(r.efforts)}
+    }
+    return {code:r?.ok&&r.version===1?'not_installed':'update',levels:[]}
+  }catch{return {code:'update',levels:[]}}
+  finally{clearTimeout(timer)}
 }
-export function agentCall(stage,data,signal){
+export function agentCall(stage,data,signal,effort='low'){
+  if(!Object.hasOwn(budgets,effort))return Promise.resolve({ok:false,code:'effort'})
   return new Promise(resolve=>{
     let port,timer,ended=false
     const finish=result=>{
@@ -29,8 +40,8 @@ export function agentCall(stage,data,signal){
         finish({ok:false,code:'unavailable'})
       })
       port.onMessage.addListener(r=>finish(r?.ok&&r.data?{ok:true,data:r.data}:{ok:false,code:r?.code||'update'}))
-      timer=setTimeout(()=>finish({ok:false,code:'timeout'}),stage==='plan'?36000:75000)
-      port.postMessage({type:'agent-call',stage,data})
+      timer=setTimeout(()=>finish({ok:false,code:'timeout'}),(budgets[effort][stage==='plan'?0:1]+5)*1000)
+      port.postMessage({type:'agent-call',stage,data,...(effort==='low'?{}:{effort})})
     }catch{finish({ok:false,code:'unavailable'})}
   })
 }
@@ -52,7 +63,7 @@ export function readPacket(report,share){
   })}
 }
 
-const labels={login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
+const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
   input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新拾读本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 export const agentReason=code=>labels[code]||labels.unavailable

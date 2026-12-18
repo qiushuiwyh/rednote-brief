@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,8 @@ class RunnerError(Exception):
 _BUNDLED = "Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 _SANDBOX = "/usr/bin/sandbox-exec"
 _LIMIT = 96 * 1024
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+_STANDARD = EFFORTS[:3]
 
 
 def _binary():
@@ -54,6 +57,36 @@ def _binary():
 def available() -> bool:
     """Installation probe only. Never launch Codex or inspect a login here."""
     return sys.platform == "darwin" and os.access(_SANDBOX, os.X_OK) and _binary() is not None
+
+
+def supported_efforts():
+    """Read just the local CLI catalog. Do not start a model or expose metadata."""
+    path = Path.home() / ".codex" / "models_cache.json"
+    limit = 4 * 1024 * 1024
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as src:
+            info = os.fstat(src.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o022 or info.st_size > limit
+                    or time.time() - info.st_mtime > 86400):
+                return _STANDARD
+            models = json.loads(src.read(limit + 1))["models"]
+        # exec ignores user configuration. Prefer an explicit catalog default,
+        # otherwise use the highest-priority visible model(s). On a tie expose
+        # only shared levels. Never accept arbitrary flags or names from cache.
+        visible = [m for m in models if m.get("visibility") == "list"]
+        candidates = [m for m in visible if m.get("is_default") is True]
+        if not candidates:
+            if not visible or any(type(m.get("priority")) is not int for m in visible):
+                return _STANDARD
+            first = min(m["priority"] for m in visible)
+            candidates = [m for m in visible if m["priority"] == first]
+        levels = set(EFFORTS)
+        for model in candidates:
+            levels.intersection_update(row["effort"] for row in model["supported_reasoning_levels"])
+        return tuple(name for name in EFFORTS if name in levels) or _STANDARD
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return _STANDARD
 
 
 # project_doc_max_bytes alone need not suppress the global AGENTS.md. Block
@@ -90,7 +123,7 @@ def _environment(tmp):
     }
 
 
-def _command(binary, tmp, env):
+def _command(binary, tmp, env, effort):
     args = [_SANDBOX, "-D", "CLI=" + str(binary), "-D", "HOME=" + env["HOME"],
             "-D", "CODEX=" + env["CODEX_HOME"], "-p", _POLICY, str(binary),
             "--no-daemon", "--ask-for-approval", "never"]
@@ -98,7 +131,7 @@ def _command(binary, tmp, env):
         args.extend(["--disable", flag])
     args.extend(["--enable", "skip_host_skill_discovery"])
     settings = {
-        "model_reasoning_effort": "low", "history.persistence": "none", "web_search": "disabled",
+        "model_reasoning_effort": effort, "history.persistence": "none", "web_search": "disabled",
         "project_doc_max_bytes": 0, "skills.include_instructions": False,
         "skills.bundled.enabled": False, "memories.use_memories": False,
         "memories.generate_memories": False, "mcp_servers": {},
@@ -167,13 +200,13 @@ def _invoke(args, cwd, env, deadline, cancelled, data=None):
         return proc.returncode, err.read(8192).lower()
 
 
-def _execute(tmp, binary, data, schema, deadline, cancelled):
+def _execute(tmp, binary, data, schema, deadline, cancelled, effort):
     env = _environment(tmp)
     cwd = tmp / "empty"
     cwd.mkdir(mode=0o700)
     schema_file, output = tmp / "shape.json", tmp / "reply.json"
     schema_file.write_bytes(schema)
-    args = _command(binary, tmp, env)
+    args = _command(binary, tmp, env, effort)
     # No API fallback, including when a key was previously stored in the CLI.
     code, status = _invoke(args + ["login", "status"], cwd, env, deadline, cancelled)
     if code or b"logged in using chatgpt" not in status:
@@ -203,11 +236,13 @@ def _execute(tmp, binary, data, schema, deadline, cancelled):
     return result
 
 
-def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None) -> dict:
+def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort="low") -> dict:
     """The caller defines the schema and validates all returned fields."""
     if not isinstance(prompt, str) or not prompt.strip() or not isinstance(schema, dict):
         raise RunnerError("invalid")
-    if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or not 0 < timeout <= 180:
+    if effort not in EFFORTS:
+        raise RunnerError("input")
+    if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or not 0 < timeout <= 240:
         raise RunnerError("invalid")
     deadline = time.monotonic() + timeout
     _check(deadline, cancelled)
@@ -221,6 +256,8 @@ def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None) -> dict
     binary = _binary()
     if not binary or sys.platform != "darwin" or not os.access(_SANDBOX, os.X_OK):
         raise RunnerError("not_installed")
+    if effort not in supported_efforts():
+        raise RunnerError("effort")
     try:
         # File lock released by the kernel even if Chrome stops the host.
         with open(__file__, "rb") as handle:
@@ -229,6 +266,6 @@ def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None) -> dict
             except BlockingIOError:
                 raise RunnerError("busy") from None
             with tempfile.TemporaryDirectory(prefix="shidu-") as tmp:
-                return _execute(Path(tmp).resolve(), binary, data, shape, deadline, cancelled)
+                return _execute(Path(tmp).resolve(), binary, data, shape, deadline, cancelled, effort)
     except OSError:
         raise RunnerError("unavailable") from None
