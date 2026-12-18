@@ -1,5 +1,7 @@
 import {learn} from './interest.mjs'
 import {pruneSeen} from './core.mjs'
+import {watchCommunityTabs} from './community.mjs'
+watchCommunityTabs()
 chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id || msg?.op!=='engaged' || !sender.tab?.active || sender.frameId!==0 ||

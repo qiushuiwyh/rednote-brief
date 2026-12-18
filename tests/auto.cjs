@@ -61,7 +61,7 @@ async function test() {
     ui.setDefaultTimeout(6000)
     ui.on('pageerror',error=>errors.push(error.message))
     await ui.goto('chrome://extensions')
-    const ext=ui.locator('extensions-item').filter({hasText:'Rednote Brief'}).first()
+    const ext=ui.locator('extensions-item').filter({hasText:'拾读'}).first()
     const extId=await ext.getAttribute('id')
     await ui.goto('chrome-extension://'+extId+'/index.html')
     await ui.bringToFront()

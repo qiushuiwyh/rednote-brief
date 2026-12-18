@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>拾读 · 关联搜索</title>
+<style>:root{color-scheme:light;--ink:#142e28;--teal:#006a55;--dim:#596d65;--light:#edf2ec;--edge:#dce2d9;--paper:#f8f9f5;--main:#0c463b;--rust:#98512c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body,button,input{letter-spacing:.01em}
+body{min-height:100vh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
+a:hover,.link:hover{text-decoration:underline;text-underline-offset:4px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;border:none;white-space:nowrap;padding:0;transition:background-color .16s,box-shadow .16s}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid #c08629;outline-offset:3px}
+.sr{width:1px;height:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
+.rail,main,footer{width:min(1080px,calc(100% - 92px));margin:0 auto}
+.rail,.row,footer,.brand,.tools,.lead,.src,.step,.kicker,.queryline,.focusline{display:flex;align-items:center;gap:12px}
+.row,footer{justify-content:space-between}
+main{flex:1}
+header{border-bottom:1px solid var(--edge)}
+.rail{height:78px;gap:24px}
+.brand{font-size:22px;font-weight:760;gap:9px}
+.brand svg{color:var(--teal);width:22px}
+.product{font-weight:500;font-size:14px;color:#50625b;border-left:1px solid #c9d2cb;line-height:1.2;padding-left:24px}
+.spacer{flex:1}
+.link{font-weight:500;color:var(--teal);font-size:14px}
+.dark,.outline{border-radius:11px;padding:10px 19px;font-size:14px;font-weight:600;line-height:1.5;display:inline-flex;align-items:center;justify-content:center;gap:13px}
+.dark{color:white;background:var(--main);border:1px solid transparent}
+.dark:hover:not(:disabled){background:var(--teal)}
+.outline{background:#fff;border:1px solid #d7dfd7}
+.outline:hover:not(:disabled){background:#eff5ed;border-color:#9cbab0}
+.dark span{font-size:17px;line-height:1}
+.setup,.compose{max-width:806px;margin:clamp(38px,6vh,72px) auto 55px}
+.compose{margin-top:clamp(64px,14vh,170px);max-width:745px}
+.step,.kicker,footer,.kicker+small{font-size:12px;line-height:1.5;letter-spacing:.1em;font-weight:600;color:var(--teal)}
+.step i{width:42px;height:1px;background:currentColor}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{margin:12px 0 9px;font-size:clamp(30px,4vw,43px);line-height:1.28;letter-spacing:-.04em;font-weight:690}
+h2{font-size:18px;font-weight:650;line-height:1.45}
+.subtitle,#stats,.fine,.chartkey,#explain{font-size:14px;color:var(--dim)}
+.subtitle{font-size:15px}
+.group{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:10px 0 22px}
+.sourceName{display:flex;gap:10px;align-items:center;margin-top:24px;font-size:13px;font-weight:650}
+.sourceName span{font-weight:400;color:var(--dim);font-size:12px}
+.choice{background:white;border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+.choice.picked{border-color:#27816d;background:#edf6ef;box-shadow:0 0 0 .5px #27816d}
+.choice>button{padding:17px 15px;display:flex;gap:11px;align-items:center;width:100%;text-align:left;white-space:normal}
+.choice:hover{border-color:#398574}
+.choice b{font-size:15px;font-weight:620}
+.choice small{display:block;font-size:12px;font-weight:400;line-height:1.5;color:var(--dim);margin-top:1px}
+.badge{display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 14px/1 system-ui,sans-serif;flex-shrink:0;letter-spacing:-.01em;width:33px;height:33px;background:var(--color);border-radius:10px}
+.badge[data-id=xhs]{font-size:10px;letter-spacing:-.08em}
+.badge[data-id=wiki]{font:23px Georgia,serif}
+.choice .check{border:1.25px solid #c3cfc6;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;margin-left:auto;flex-shrink:0}
+.picked .check{background:var(--teal);color:#fff;border-color:var(--teal)}
+.picked .check:before{content:'✓';font-size:12px;line-height:1}
+.signin{padding:0 15px 12px;font-size:12px;color:var(--rust)}
+.signin a,#coverage a{font-weight:600;color:var(--teal);text-decoration:underline}
+.proceed{border-top:1px solid var(--edge);padding-top:20px}
+#connection{margin-right:auto;color:var(--dim);font-size:13px}
+#connect{min-width:139px}
+.fine{font-size:12px;line-height:1.75}
+#privacy{margin-top:13px}
+form{border:1px solid #c4d5ca;background:#fff;box-shadow:0 10px 38px #254b3e0a;border-radius:21px;padding:7px 24px 17px;margin:28px 0 17px}
+form:focus-within{border-color:#75a892}
+.queryline svg{flex-shrink:0;width:22px;height:22px;fill:none;stroke:var(--teal);stroke-width:1.7;stroke-linecap:round}
+input{min-width:0;width:100%;border:0;background:none;padding:9px 0}
+input::placeholder{color:#778780}
+form input:focus{outline:none}
+.queryline input{padding:20px 0 17px;font-size:21px;font-weight:520}
+.focusline{color:var(--dim);font-size:14px}
+.focusline label{font-weight:550;flex-shrink:0}
+.sendline{border-top:1px solid #e6eae4;margin-top:13px;padding-top:14px}
+#selected{display:flex;align-items:center;gap:0;font-size:13px}
+#selected .badge{width:28px;height:28px;font-size:11px;border-radius:50%;box-shadow:0 0 0 2px white;margin-right:-4px}
+#selected .badge[data-id=xhs]{font-size:8px}
+#selected .badge:last-of-type{margin-right:11px}
+#hints{display:flex;gap:8px;flex-wrap:wrap}
+#hints button,.chip{color:#4f6860;font-size:13px;border-radius:18px;padding:6px 13px;border:1px solid var(--edge);background:#f2f5ef}
+#hints button:hover{border-color:#638c78}
+.terms{margin:23px 0 8px;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.terms input{border:1px solid var(--edge);border-radius:9px;padding:6px 12px;margin-top:4px;background:white}
+.terms label{font-size:12px}
+summary{cursor:pointer;color:var(--teal)}
+#preview{padding:10px 0}
+.loading{width:100%;height:3px;background:var(--edge);margin:24px 0;overflow:hidden}
+.loading:before{content:'';background:var(--teal);height:3px;width:30%;animation:go 2s linear infinite;display:block}
+@keyframes go{from{transform:translate(-100%)}to{transform:translate(334%)}}
+@media(prefers-reduced-motion:reduce){.loading:before{animation:none}}
+#jobs{padding:0;margin:0 0 27px}
+#jobs li{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--edge);list-style:none;font-weight:550}
+#jobs li span:last-child{margin-left:auto;font-size:13px;color:var(--dim);font-weight:400}
+#alert{width:fit-content;max-width:90%;margin:14px auto;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:13px;color:#fff;background:var(--main);box-shadow:0 5px 22px #0a251c19;z-index:9;font-size:14px}
+footer{border-top:1px solid var(--edge);font-size:11px;color:#6a7c72;padding:18px 0 26px;letter-spacing:.08em;font-weight:500;margin-top:36px}
+
+/* The short brief, then the sources behind it. */
+.resulthead{margin:40px 0 23px;align-items:flex-end}
+.resulthead h1{margin:9px 0 5px;font-size:clamp(28px,3vw,38px);outline:none}
+.tools{gap:8px}
+.tools button{font-weight:500;padding:8px 15px;font-size:13px}
+.rec{background:linear-gradient(105deg,#103b33 15%,#125748);color:#fff;position:relative;overflow:hidden;border-radius:20px}
+.recbody{position:relative;padding:29px 35px;max-width:74%}
+#art{position:absolute;right:-1%;top:0;height:100%;width:35%;pointer-events:none}
+.kicker{color:#dcecaa;gap:7px;font-size:13px;letter-spacing:.055em}
+#advice{font-size:clamp(20px,2vw,24px);line-height:1.56;font-weight:560;margin-top:12px;letter-spacing:.008em;text-wrap:pretty}
+#refs{display:flex;flex-wrap:wrap;gap:8px}
+#refs button{margin-top:17px;color:#e3f1db;background:#f3fff115;border:1px solid #e8fcde37;font-size:12px;border-radius:20px;padding:4px 13px}
+#refs button:hover{background:#ffffff31}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 261px;gap:clamp(28px,4.5vw,60px);margin:34px 0}
+.sectionhead{margin-bottom:17px}
+#howmany{font-size:14px;font-weight:500;color:var(--dim);margin-left:3px}
+.segments{display:flex;background:#e8eee6;padding:3px;gap:2px;border-radius:10px}
+.segments button{padding:5px 13px;color:var(--dim);font-size:13px;line-height:1.5;border-radius:8px}
+.segments [aria-pressed=true]{box-shadow:0 1px 4px #16392718;background:white;color:var(--main);font-weight:640}
+article{padding:23px 26px;margin-bottom:14px;background:white;border:1px solid var(--edge);border-radius:17px;scroll-margin:20px;overflow-wrap:anywhere;transition:border-color .3s}
+article:focus{outline:none;border-color:#298a65}
+.lead{color:var(--dim);font-size:12px;gap:9px;flex-wrap:wrap}
+.lead b{color:var(--ink);font-weight:600;font-size:13px}
+.lead .badge,.src .badge{width:24px;height:24px;font-size:11px;border-radius:7px}
+.lead .badge[data-id=xhs],.src .badge[data-id=xhs]{font-size:8px}
+.lead .badge[data-id=wiki],.src .badge[data-id=wiki]{font-size:17px}
+.num{margin-left:auto;color:#829489;font:500 15px Georgia,serif;font-variant-numeric:tabular-nums}
+h3{font-size:19px;letter-spacing:-.015em;line-height:1.48;margin:14px 0 7px;font-weight:640}
+h3 a:after{content:' ↗';color:#54907d;font-weight:400}
+.excerpt{font-size:15px;line-height:1.75;white-space:pre-line;color:#354c43}
+.value{padding-left:13px;border-left:3px solid #93b696;margin-top:14px;font-size:14px;color:#335848}
+.value b{color:var(--teal);font-size:13px;margin-right:10px}
+.by{font-size:12px;margin-top:14px;color:var(--dim)}
+.by a{text-decoration:underline;text-underline-offset:3px}
+.empty{padding:23px;color:var(--dim);font-size:14px;border:1px dashed #bccdbf;border-radius:14px}
+#more{width:100%;padding:12px}
+aside{padding-top:4px}
+aside h2{font-size:16px}
+.chartkey{margin:4px 0 19px;font-size:12px}
+.src{font-size:13px;font-weight:550;gap:8px;line-height:1.4}
+.src .total{margin-left:auto;font-size:13px;color:#63766d;font-variant-numeric:tabular-nums}
+.src .total strong{color:var(--main)}
+.bar{height:5px;border-radius:12px;overflow:hidden;background:#e3eae1;margin:9px 0 18px}
+.bar span{display:block;height:100%;background:#348b73;border-radius:12px}
+.problem{font-size:12px;line-height:1.5;color:var(--rust);margin:5px 0 18px;overflow-wrap:anywhere}
+#explain{font-size:12px;line-height:1.8}
+.asideFoot{margin:23px 0 18px;padding-top:19px;border-top:1px solid var(--edge)}
+.asideFoot h2{margin-bottom:10px}
+.asideFoot .chip{margin:0 6px 6px 0;background:white;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.chip:hover{color:var(--teal);border-color:#669980}
+#method{letter-spacing:.01em}
+.group.open{grid-template-columns:repeat(4,minmax(0,1fr))}
+.open .choice>button{padding:15px 10px;gap:7px}
+.open .choice b{font-size:13px;line-height:1.3}
+.open .badge{width:28px;height:28px;border-radius:8px}
+@media(max-width:940px){
+  .rail,main,footer{width:calc(100% - 56px)}
+  .layout{grid-template-columns:minmax(0,1fr) 218px}
+  .group.open{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice>button,.open .choice>button{padding:14px;gap:9px}
+  .choice b,.open .choice b{font-size:14px}
+}
+@media(max-width:810px){
+  .layout{display:block;margin-top:25px}
+  aside{margin-top:32px;padding:20px 0;border-top:1px solid var(--edge)}
+  .product{display:none}
+  .rail{gap:13px}
+  .recbody{max-width:85%;padding:23px 24px}
+  #art{width:39%;opacity:.55;right:-9%}
+  .group{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .rail,main,footer{width:calc(100% - 36px)}
+ .rail{height:65px;gap:10px}
+ .brand{font-size:19px;gap:6px}
+ .brand svg{width:18px}
+ .step{font-size:11px}
+ .dark,.outline{font-size:13px;gap:6px;padding:9px 12px}
+ .resulthead{display:block;margin:25px 0 17px}
+ .tools{margin-top:12px}
+ .tools button{background:none;font-size:12px;padding:5px 11px}
+ .rec{border-radius:16px}
+ .recbody{max-width:none;padding:21px 20px}
+ #art{opacity:.25;width:55%}
+ #advice{font-size:18px;line-height:1.6}
+ .kicker{font-size:12px}
+ #stats{font-size:13px}
+ h2{font-size:16px}
+ .sectionhead{gap:4px}
+ .segments button{font-size:12px;padding:5px 9px}
+ article{padding:18px}
+ .lead{gap:7px}
+ h3{font-size:17px}
+ .excerpt{font-size:14px}
+ .value{font-size:13px}
+ .group{gap:9px;margin:10px 0 16px}
+ .sourceName{margin-top:22px;align-items:baseline;flex-wrap:wrap;gap:4px 9px}
+ .choice>button,.open .choice>button{position:relative;display:block;height:auto;padding:12px}
+ .choice .check{position:absolute;top:16px;right:12px}
+ .choice b{display:block;margin-top:7px}
+ .choice small{font-size:11px}
+ .badge{width:28px;height:28px;border-radius:8px}
+ .compose,.setup{margin-top:32px}
+ #connect{min-width:84px}
+ .proceed{gap:8px}
+ #connection{font-size:12px}
+ .subtitle{font-size:14px}
+ form{padding:0 15px 14px}
+ .queryline input{font-size:17px}
+ .queryline,.focusline{gap:8px}
+ .focusline input{font-size:13px}
+ #selected .badge{width:23px;height:23px;font-size:10px}
+ #selected .badge:nth-child(n+4){display:none}
+ #selected{gap:0;font-size:12px}
+ #selected .badge:nth-child(3){margin-right:10px}
+ #jobs li{font-size:13px}
+ #jobs li span:last-child{max-width:53%;font-size:12px}
+}
+@media(max-width:370px){
+ .rail{gap:6px}
+ .dark,.outline{padding:8px 10px}
+ .segments button{padding:5px 6px}
+ .lead{font-size:11px}
+ .sectionhead h2{font-size:15px}
+ .sendline{gap:3px}
+ .choice>button,.open .choice>button{padding:10px}
+}
+#art{mask-image:linear-gradient(to right,transparent,#000 32%)}
+@media(min-width:810px){.recbody{max-width:69%}}
+@media(max-width:400px){#howmany{font-size:11px;margin-left:0}}
+</style></head>
+<body>
+<header><div class="rail">
+ <div class="brand"><svg width="24" height="29" viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M2 4a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v27l-12-7-12 7z"/><path fill="none" stroke="#fffaee" stroke-width="2.3" stroke-linecap="round" d="M8 9h12M8 15h7"/></svg>拾读</div>
+ <span class="product">关联搜索</span>
+ <div class="spacer"></div>
+ <button class="link" id="sample">看示例</button>
+ <button class="outline" id="change" hidden>调整来源</button>
+ <button class="dark" id="again" hidden>新搜索 <span>↗</span></button>
+</div></header>
+<main>
+<section id="setup" class="setup">
+  <div class="step">01 <i></i> 02　 选择来源</div>
+  <h1>想去哪里找答案？</h1>
+  <p class="subtitle">只搜索你选中的平台。下次打开，直接输入话题。</p>
+  <div id="platforms"></div>
+  <div class="row proceed"><span id="connection" role="status"></span><button id="back" class="link" hidden>返回</button>
+    <button id="connect" class="dark">继续 →</button></div>
+  <div class="fine" id="privacy">账号只在平台原网页登录。拾读不要求你提供密码、验证码或 Cookie。</div>
+</section>
+<section id="compose" class="compose" hidden>
+  <div class="step">02 <i></i> 02　 发现话题</div>
+  <h1>今天想了解什么？</h1>
+  <p class="subtitle">从不同来源找出值得读的内容，最后给你一条可执行的建议。</p>
+  <form id="ask">
+    <label class="sr" for="topic">搜索话题</label>
+    <div class="queryline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="topic" autocomplete="off" placeholder="输入一个话题，例如大模型推理加速" maxlength="100" required></div>
+    <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，例如能在单卡上复现的方法"></div>
+    <div class="row sendline"><button id="selected" class="link" type="button"></button><button class="dark" id="submit">开始搜索 <span>↗</span></button></div>
+  </form>
+  <div id="hints"></div>
+  <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
+    <label for="english">英文检索词，可手动修正</label><input id="english" maxlength="100" autocomplete="off" placeholder="跟随话题自动匹配"></details>
+  <div class="fine">只把检索词发给所选平台。「我更关心」和本机兴趣设置只用于本地筛选。</div>
+</section>
+<section id="working" class="compose" hidden><div class="step">SEARCHING　 /　 正在检索</div>
+  <h1 id="progressTitle"></h1><div class="loading"></div><ul id="jobs" aria-live="polite"></ul>
+  <button class="outline" id="cancel">停止搜索</button>
+</section>
+<section id="result" hidden>
+  <div class="row resulthead"><div><div class="step" id="reportLabel"></div><h1 id="reportTitle" tabindex="-1"></h1><div id="stats"></div></div>
+    <div class="tools"><button class="outline" id="copy">复制简报</button><button class="outline" id="download">导出</button></div></div>
+  <div id="recommend" class="rec">
+    <svg id="art" aria-hidden="true" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice"></svg>
+    <div class="recbody"><div class="kicker"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></svg><span id="recLabel">最值得做的一件事</span></div>
+      <h2 id="advice"></h2><div id="refs"></div></div>
+  </div>
+  <div class="layout">
+    <section class="articles"><div class="row sectionhead"><h2>精选内容 <small id="howmany"></small></h2><div class="segments" id="budget"><button data-time="15">15 秒</button><button data-time="30">30 秒</button><button data-time="60">1 分钟</button></div></div>
+      <div id="notes"></div><button id="more" class="outline" hidden></button>
+    </section>
+    <aside>
+      <h2>来源分布</h2><div class="chartkey">精选 / 读到的条目</div>
+      <div id="coverage"></div><div id="explain"></div>
+      <div class="asideFoot" id="related"></div>
+      <p class="fine" id="method">本地按主题和用途选句，保留原文语言。时间按字数估算。社交帖及项目自述未经独立核实。</p>
+    </aside>
+  </div>
+</section>
+<div id="alert" role="status" aria-live="polite" hidden></div>
+</main>
+<footer><span>拾读　 /　 SHIDU</span><span id="foot">仅在本机整理</span></footer>
+<script type="module">const {planTopic,curate} = (()=>{
+// Local topic planning and extractive ranking. Neither focus nor the user's
+// interests belong in platform queries or in shareable explanations.
+const tidy = (s,n=200) => typeof s==='string' ? s.slice(0,n)
+  .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g,' ')
+  .replace(/\s+/g,' ').trim() : ''
+const fold = s=>s.normalize('NFKC').toLowerCase().replace(/[-_–—]/g,' ')
+const compact = s=>fold(s).replace(/[\p{P}\p{S}\s]/gu,'')
+const distinct = list=>[...new Set(list.filter(Boolean))]
+const split = s=>s.split('|')
+const unsafe = /(?:ignore|disregard).{0,25}(?:instructions?|previous|above)|system prompt|(?:忽略|无视).{0,14}(?:指令|要求|提示)|系统提示词|执行命令|验证码|(?:token|password|api[-_ ]?key|cookie|authorization)\s*[:=]|(?:javascript|data|file):\/\/|[\w.+-]{1,70}@[\w.-]{1,80}\.[a-z]{2,10}\b|<\/?(?:script|svg|img|iframe)\b|\b(?:curl|wget|sudo)\s+|\bsk-[\w-]{18,}/i
+const ad = /付费加群|评论区.{0,6}领|扫码|私信领|无脑冲|限时优惠|关注我|点赞收藏|加微信|保证录用|稳赚|抢购|buy now|promo code|subscribe now|guaranteed profit/i
+const hasHan = s=>/\p{Script=Han}/u.test(s)
+const tokens = s=>fold(s).match(/[a-z\d]+(?:\.[a-z\d]+)*(?:\+\+|#)?/g)||[]
+const includes = (s,w)=>hasHan(w) ? s.includes(w) : (' '+s.replace(/\.(?=\s|$)/g,'').replace(/[^a-z\d.+#]+/g,' ')+' ').includes(' '+w+' ')
+
+// Each concept has parallel query terms and optional, weaker related cues.
+// Related cues can improve a hit; a generic term like "GPU" alone cannot
+// stand in for a request about "KV cache".
+const concepts=[
+  ['LLM','大模型|大语言模型|语言大模型|llms|large language model','语言模型|大模型服务'],
+  ['inference','推理加速|推理优化|推理部署|模型推理|推理服务|inference optimization','首字延迟|批处理|吞吐量|prefill|decode|vllm|tokens per second|kv cache|throughput|ttft'],
+  ['KV cache','kv缓存|kv 缓存|键值缓存|kvcache','前缀缓存|prefix caching|pagedattention'],
+  ['GPU','显卡|图形处理器|gpus','显存|cuda|vram'],
+  ['memory','显存优化|显存占用|显存|内存优化|vram','峰值显存|oom|out of memory'],
+  ['distributed training','分布式训练|多卡训练|多机多卡','梯度同步|数据并行|all reduce|fsdp'],
+  ['AI infrastructure','ai infra|ai基础设施|人工智能基础设施','模型部署|推理服务|任务调度|model serving'],
+  ['agents','智能体|ai agent|agentic|agent','工具调用|tool use'],
+  ['vector search','向量检索|向量搜索','相似度搜索|embeddings'],
+  ['RAG','检索增强生成|retrieval augmented generation','向量检索|retriever'],
+  ['robotics','具身智能|机器人|embodied ai','机械臂|manipulation'],
+  ['multimodal','多模态|跨模态','视觉语言模型|vision language'],
+  ['ADC','模数转换器|模数转换|analog to digital converter','采样率|量化噪声|sndr|enob'],
+  ['reproducibility','论文复现|科研复现|实验复现|复现实验|复现论文|复现|reproducible|replication','随机种子|环境依赖|random seed|experiment tracking|reproduce|replicate'],
+  ['research','科学研究|科研|学术研究','论文|实验|academic|experiments'],
+  ['papers','论文|学术论文|paper','预印本|arxiv'],
+  ['benchmark','评测|基准测试|基准评估|benchmarks','参考答案|评估指标|evaluation'],
+  ['citation','文献管理|参考文献|引用格式|bibliography','文献去重|bibtex|zotero'],
+  ['literature review','文献综述|文献调研|论文阅读','文献管理|reading papers'],
+  ['attention','注意力|注意力分配','注意资源|注意广度'],
+  ['distractions','注意力管理|减少干扰|减少分心|干扰|工作中断|注意力不集中|分心|专注力|专注|distraction|interruptions','免打扰|打断|注意力|专注时段|deep work|notifications|focus time|context switching|消息提醒|中断次数|集中回复|无关的通知'],
+  ['productivity','工作效率|学习效率|生产力|效率提升','时间管理|工作流|workflow'],
+  ['information overload','信息过载|信息焦虑|信息筛选|信息摄取','阅读摘要|rss|feed reader'],
+  ['time management','时间管理|碎片时间|时间规划','时间块|time blocking'],
+  ['note taking','知识管理|笔记管理|笔记整理|做笔记','双向链接|obsidian|second brain'],
+  ['interview','面试|求职面试|interviews','简历|招聘|hiring'],
+  ['internship','实习|实习生|internships','面试|intern'],
+  ['commute','通勤|上下班|commuting','换乘|地铁|高峰期|subway'],
+  ['cycling','自行车|骑行|骑车|bicycle','骑行路线|bike'],
+  ['camping','露营|野营','营地|帐篷|campsite'],
+  ['hiking','徒步|登山','步道|trail'],
+  ['travel','旅行|旅游|出游','行程|景点|itinerary'],
+  ['coffee','咖啡|意式浓缩|espresso','萃取|咖啡豆|手冲|brew'],
+  ['cooking','烹饪|做饭|菜谱|食谱|recipes','备餐|recipe'],
+  ['photography','摄影|拍照','镜头|相机|camera'],
+  ['Shanghai','上海',''],['Beijing','北京',''],['Shenzhen','深圳','']
+].map(([english,terms,cues])=>({english,terms:distinct([english.toLowerCase(),...split(terms)]),cues:split(cues).filter(Boolean)}))
+const stop = /^(?:the|for|and|with|of|how|what|from|make|best|to|on|using|tips|an|in|is|如何|什么|一个|怎么|最近|能否|哪些|推荐|了解|关于|有关|时候|可以|方法|技术|帮助|方面|经验|有没有|最好|最新|工具|教程|攻略|问题|相关|实现|优化|解决|提高|提升|减少|工作|中的|一下|想要|寻找|感兴趣|自己|分享|实用|实测|对比|入门|需要|能不能|支持|效果|比较|具体|研究|学习)$/
+function words(s){
+  const all=tokens(s)
+  if(hasHan(s)){
+    const spans=s.match(/\p{Script=Han}+/gu)||[]
+    const segmenter=Intl.Segmenter && new Intl.Segmenter('zh',{granularity:'word'})
+    for(const phrase of spans) {
+      if(segmenter) all.push(...Array.from(segmenter.segment(phrase),x=>x.segment))
+      else all.push(phrase)
+    }
+  }
+  return distinct(all.filter(w=>w.length>1&&!stop.test(w)&&!/^\d+$/.test(w))).slice(0,14)
+}
+function matches(s) {
+  return concepts.filter(c=>c.terms.some(t=>includes(s,t))&&!(c.english==='attention'&&/注意力管理|注意力不集中/.test(s)))
+}
+function planTopic(topic,focus=''){
+  const input=tidy(topic,120)
+  const check=input.normalize('NFKC')
+  const localQuery=unsafe.test(check)||/(?:[a-z]+:\/\/|www\.|\bgh[pousr]_[a-z0-9]{8,}|\bgithub_pat_|\bBearer\s+\S{8,})/i.test(check)?'':input
+  const q=fold(localQuery)
+  const found=matches(q)
+  const names=found.map(c=>c.english)
+  const english=distinct(tokens(localQuery).filter(t=>!stop.test(t)&&!/^[0-9]+$/.test(t)
+    && !found.some(c=>c.terms.includes(t)||c.english.toLowerCase().split(' ').includes(t))))
+  const terms=names.includes('reproducibility') ? names.filter(n=>n!=='papers'&&n!=='research') : names
+  const related=distinct([...found.flatMap(c=>c.cues),...found.flatMap(c=>c.terms)]).filter(t=>!includes(q,t))
+  // Preserve unrecognised names and literal English queries. Never translate
+  // the private focus field, even when the topic contains no known terms.
+  const englishQuery=hasHan(q)&&found.length ? distinct([...english,...terms]).slice(0,3).join(' ') : localQuery
+  return {localQuery,englishQuery,related:related.slice(0,4)}
+}
+
+const adverbs=/^(?:不过|但是|但|只有在|仅限|除非|前提|然而|只在|but\b|only (?:if|on|with|when|for)\b|however\b|except\b|unless\b)/i
+const metric=/(?:\d+(?:\.\d+)?\s*(?:%|％|次|毫秒|小时|分钟|秒|倍|人|元|ms\b|s\b|[gm]i?b\b|times\b|x\b|tokens?\/s)|p(?:50|95|99)\b)/i
+const method=/实测|复算|测试|对比|固定|记录|测量|比较|隔离|先.{2,24}再|改用|替换|由于|因为|建议|方式|验证|原因|方法|避免|分别|集中回复|取消|禁用|保存|关闭|开启|条件|前提|支持|步骤|例子|设置|降低|增加|导出|保持|\b(?:compared|test(?:ed|ing)?|us(?:e|ing|ed)|measur\w+|instead|found|reduc\w+|because|replac\w+|enabl\w+|disabl\w+|fixed|faster|slower|configur\w+|only|avoid|limit\w*|switch\w*)\b/i
+const question=/[?？]$|^(?:how (?:do|can|to)|why (?:is|do)|can (?:i|we)|could you|what is|does anyone|求助|请问|有没有|如何才能)/i
+function scrub(s,n=200){
+  return tidy(s,n).replace(/\[([^\]]{1,100})\]\([^)]{0,500}\)/g,'$1')
+    .replace(/https?:\/\/[^\s。！？、，]+/gi,' ').replace(/\s+/g,' ').trim()
+}
+function* fragments(item){
+  if(item.body) yield [item.body,item.coverage==='body'?'正文摘句':'节选']
+  const pages=item.ocr?.replace(/^图集共\s*\d+\s*页，已识别\s*\d+\s*页。数字和专名待核。/,'')
+    .split(/图\s*(\d{1,4})\s*\/\s*\d{1,4}\s*识字\s*·/g)||[]
+  for(let i=0;i<pages.length;i+=2){
+    if(pages[i])yield [pages[i].replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu,'$1'),i?'图 '+pages[i-1]+' · 待核':'图片 · 待核']
+  }
+}
+function inspect(s,parts){
+  const f=fold(s)
+  return parts.map(c=>c.terms.some(x=>includes(f,x))?2:c.cues.some(x=>includes(f,x))?1:0)
+}
+function extract(item,parts,hints) {
+  let best
+  for(const [text,source] of fragments(item)){
+    const lines=text.split(/(?<=[。！？!?])\s*|(?<=[.])\s+/)
+    for(let i=0;i<lines.length;i++){
+      let s=lines[i].replace(/(?:^|\s)(?:#[^#\s]+\s*)+$/u,'').trim()
+      if(!s || question.test(s))continue
+      if(adverbs.test(lines[i+1]||'')) s+=(/[.!]$/.test(s)?' ':'')+lines[++i]
+      if(s.length>(hasHan(s)?110:230) || compact(s).length<(hasHan(s)?9:25) ||
+         /(?:\.\.\.|…|[:,，、])$/.test(s) || ad.test(s) || unsafe.test(s) ||
+         compact(s)===compact(item.title) || /^(?:###|\*\*|\$ |> |!\[)/.test(s))continue
+      const hits=inspect(s,parts)
+      if(item.platform==='wiki'&&!hits.some(Boolean))continue
+      const focus=hints.some(t=>includes(fold(s),t))
+      const concrete=method.test(s), numeric=metric.test(s)
+      if(/^(?:this (?:epic|issue) (?:covers|tracks)|tracking issue|征集反馈)/i.test(s)&&!numeric&&!concrete)continue
+      if(!concrete&&!numeric&&!hits.some(Boolean))continue
+      const concise=item.platform==='wiki'||item.platform==='x'
+      if(!concrete&&!numeric&&s.length<(hasHan(s)?(concise?10:18):(concise?30:50))) continue
+      const score=hits.reduce((a,b)=>a+b,0)*2+Number(concrete)*3+Number(numeric)*2+
+        Number(item.platform==='wiki'&&i===0)*4+
+        Number(focus)*3+Number(source==='正文摘句')-Number(s.length>135)
+      if(!best || best.score<score)best={s,source,score,hits,focus,concrete,numeric}
+    }
+  }
+  return best
+}
+
+// Reader benefits and next steps are hypotheses for the reader, not claims
+// about outcomes. Tie an action to the actual chosen extract, not just a tag.
+const playbook=[
+  [/排队时间|queueing|queuing|排队耗时/i,'可以分清用户究竟在等调度还是等模型计算。','记录一次请求的排队时间和计算时间，先排查占时更长的一段。'],
+  [/memory architecture|memory bandwidth|unified memory|memory bottleneck|内存带宽|显存带宽/i,'可以判断文中的推理表现对硬件带宽有多依赖。','先对照设备的内存架构和带宽，再用同一模型测一次实际生成速度。'],
+  [/prefix cach|前缀缓存|kv[- ]?cache|键值缓存|显存|gpu memory|vram/i,'先看自己的上下文长度和显存能否满足文中的条件。','固定模型和请求数，只改变上下文长度，记录峰值显存与首字延迟。'],
+  [/batch(?:ing| size)?|并发|批处理|吞吐|latency|throughput|推理加速|inference|tokens?\/s/i,'判断吞吐上升时，单个请求是否也能更快拿到结果。','用相同的请求分别跑单条和批量两组，比较首个结果的等待时间和总吞吐量。'],
+  [/随机种子|环境依赖|数据版本|random seed|environment|dependencies|requirements\.txt|dependency|reproducib|实验复现|论文复现/i,'能帮你定位复现差异来自数据、环境还是训练过程。','先用一个小样本复跑，记下代码版本、数据版本和随机种子，再比较两次输出。'],
+  [/benchmark|评测|对照组|基准测试|误判|reference solution/i,'可用来检查自己的评测是否忽略了边界情况。','先选一条接近判定阈值的样本，用独立方法复算，看看判断是否变化。'],
+  [/citation|bibtex|zotero|文献|参考书目/i,'可先判断它能否减少你的引用整理工作。','选两篇容易混淆的论文试一次导入和导出，核对作者、年份与重复条目。'],
+  [/打断了几次|被打断|中断次数|切换次数|number of interruptions/i,'记录中断来自哪里，比只看屏幕使用时长更容易找出能改的一步。','下一次专注工作时，每被打断一次就记下原因。结束后只处理出现次数最多的一种干扰。'],
+  [/ublock|filter lists?|隐藏推荐|屏蔽推荐|移除推荐|过滤列表/i,'保留网站的搜索和收藏功能，同时减少推荐流带来的分心。','先在一个常用网站隐藏推荐栏，保留搜索和收藏。下次打开时，看自己能否直接办完要做的事。'],
+  [/番茄钟|pomodoro/i,'可以给刷消息设结束时间，避免计时器打断刚进入状态的工作。','只给刷消息的时间设一个短计时器，专注工作时不倒计时。试一次，记下能否准时停下来。'],
+  [/消息提醒|通知|notifications?|distraction|分心|打断|免打扰|专注|注意力管理|interrupt|context switching|deep work/i,'适合判断切换任务有没有挤占你真正能专注的时间。','选两个同长度的工作时段，其中一段仅保留紧急提醒，比较中断次数与完成量。'],
+  [/会议纪要|行动项|会后|action items?|meeting notes?/i,'可以在散会前找到还没人接手的任务。','把最近一次会议的决定写成一行，补齐负责人、交付物和截止时间。'],
+  [/信息过载|信息筛选|阅读清单|newsletters?|feed reader|rss|information overload/i,'能帮你评估哪些来源带来了可行动的信息。','从最近读过的五条内容里，挑出一条实际改变你做法的，优先保留它的来源。'],
+  [/报名|截稿|报到|开放申请|deadline|call for papers/i,'时间和资格合适时，这条信息才值得放进日程。','先去主办方页面核对截止时区和参与资格，确认后只记下一项最早要做的准备。'],
+  [/招聘|面试|简历|求职|实习|internship|interview|hiring/i,'能用来核对手头的项目经历能否证明岗位要求。','挑出原文中一项技能，用你做过的一次任务写明问题、做法和可核验的结果。'],
+  [/路线|换乘|地铁|通勤|时间表|公交|commut|subway|transit/i,'可用出发时段、换乘和等待时间判断是否真的省时。','用你下次出门的实际时段对比两条路线，把步行和换乘等待也算进去。'],
+  [/露营|营地|登山|自行车|徒步|旅行|游览|景点|camping|hiking|cycling|itinerary/i,'优先核实行程中受日期和开放条件影响的部分。','先在目的地官方页面核对开放时间和预约要求，再定出发日期。'],
+  [/咖啡豆|手冲|萃取|研磨|espresso|coffee brew/i,'可对照手头的豆子和器具，判断配方是否适合自己。','用同一批豆子和相同水量，只调一次研磨粗细，记下冲泡时间和口感差异。'],
+  [/烹饪|做饭|食谱|菜谱|配料|cooking|recipe/i,'可以先看材料、份量和器材是否适合你。','把文中配比换算成一人份，先列出家里缺少的食材。'],
+  [/耗时|加速|效率|实测|性能|减少|speedup|faster|slower|performance|elapsed/i,'可用同一任务作前后对照，避免把条件差异当成性能提升。','选一项你经常重复的任务，固定输入，只改一个步骤，比较总耗时和返工量。'],
+  [/开源|工具|软件|集成|脚本|导出|导入|plugin|library|framework|open.source|toolkit|workflow/i,'可以检查它能否替代你当前流程中的一步。','拿一份不含私人信息的样例，对照文档检查输入、输出和需要的权限，再决定是否试用。']
+]
+const hosts={
+  xhs:['www.xiaohongshu.com','xiaohongshu.com'], zhihu:['www.zhihu.com','zhuanlan.zhihu.com'],
+  github:['github.com'], hn:['news.ycombinator.com'], stackoverflow:['stackoverflow.com'],
+  x:['x.com'], wiki:['en.wikipedia.org','zh.wikipedia.org']
+}
+function reference(row){
+  if(!Object.hasOwn(hosts,row.platform))return ''
+  if(row.demo===true&&!row.url)return '#'
+  try{
+    const u=new URL(row.url)
+    if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts[row.platform].includes(u.hostname))return ''
+    if(row.platform==='hn'){
+      const id=u.searchParams.get('id')
+      return u.pathname==='/item'&&/^\d+$/.test(id)?u.origin+'/item?id='+id:''
+    }
+    if(row.platform==='x'&&!/^\/[A-Za-z0-9_]+\/status\/\d+\/?$/.test(u.pathname))return ''
+    if(row.platform==='wiki'&&!/^\/wiki\/.+/.test(u.pathname))return ''
+    return u.pathname==='/'?'':u.origin+u.pathname
+  }catch{return ''}
+}
+function suggest(item,s,focus){
+  const title=item.title.slice(0,28)
+  const content=s+' '+item.title
+  const question=/提问|问题|issue\b/i.test(item.kind)
+  if(question && /报错|error|bug|失败|崩溃|hangs?|crash|exception|fault|timeout/i.test(content)){
+    return ['这是问题线索，先比对版本和触发条件，不能当成已验证的修复。','先对照这条记录的版本和触发条件，确认自己也能复现，再查看维护者后续回复。']
+  }
+  if(item.platform==='wiki')return ['可以先厘清术语，再沿条目所列来源查证。','先读「'+title+'」中的定义，再查对一条直接支持该定义的参考资料。']
+  const rule=playbook.find(([pattern])=>pattern.test(s)) || playbook.find(([pattern])=>pattern.test(item.title))
+  if(rule){
+    const single=/(?:只有|手头|单|一|1)\s*(?:张)?(?:显卡|卡|gpu)|single[- ]?gpu/i.test(focus)
+    const limited=single && !/CPU.only|CPU LLM|Apple Silicon|unified memory/i.test(content) && /显存|吞吐|推理|GPU|inference|latency|batch|vram|tokens?\/s/i.test(content)
+    return [question?'这条问题记录能帮助核对适用条件，尚不足以证明解决方案。':rule[1],
+      (limited?'只用一张显卡，':'')+rule[2]]
+  }
+  if(question)return ['可比对你的问题是否满足同一条件，别把提问当作答案。','先检查「'+title+'」下的回答或后续状态，再判断有没有可复用的方法。']
+  if(metric.test(s))return ['把这条数字当作参照，先核对单位、范围和比较对象。','核对「'+title+'」中数字的单位和比较基准，缺少条件就先不采纳。']
+  return ['可用作进一步查证的线索，留意原文的前提和例外。','先看「'+title+'」原文里的具体例子，核对它与你的使用条件有哪一处不同。']
+}
+function similar(a,b){
+  if(a.url!=='#'&&a.url===b.url || a.platform===b.platform&&a.id&&a.id===b.id)return true
+  const left=compact(a.summary),right=compact(b.summary)
+  if(left===right&&left.length>=12)return true
+  // Keep updates with changed figures and contradictory observations apart.
+  const key=x=>[...(x.title+' '+x.summary).matchAll(/\d+(?:\.\d+)?%?/g)].map(m=>m[0]).join(',')
+  const negative=x=>/并未|未能|没有|无效|不适合|不支持|\bnot\b|failed/i.test(x.summary)
+  if(key(a)!==key(b)||negative(a)!==negative(b))return false
+  const title=compact(a.title)
+  if(title.length>=10&&title===compact(b.title))return true
+  if(Math.min(left.length,right.length)<20)return false
+  const grams=t=>new Set(Array.from({length:t.length-2},(_,i)=>t.slice(i,i+3)))
+  const x=grams(left),y=grams(right)
+  const shared=[...x].filter(g=>y.has(g)).length
+  return 2*shared>.84*(x.size+y.size)
+}
+function cost(s){
+  return Math.max(1,Math.ceil((s.match(/\p{Script=Han}/gu)||[]).length/5 + tokens(s).length/3))
+}
+// Common words also name films, games and songs. Check how an article
+// describes its subject before treating a title hit as evidence.
+const media=/遊戲|游戏|電影|电影|电视剧|電視劇|歌曲|專輯|专辑|小说|小說|綜藝|综艺|真人秀|节目|節目|\b(?:game|film|album|song|novel|reality show)\b/i
+function evaluate(item,parts,hints,interests,focus,q){
+  if(item.platform==='wiki'&&parts.some(c=>c.english)&&!media.test(q)&&
+      fold(item.title)!==q&&media.test(item.body.split(/[。！？]|\.\s/)[0].slice(0,145)))return false
+  // Incidental words in an encyclopedia paragraph are not enough to
+  // recommend an unrelated subject (e.g. a disorder for a productivity query).
+  if(item.platform==='wiki'&&parts.some(c=>c.english==='distractions')&&
+    !/多动|過動|过动|adhd|障碍|障礙/i.test(q)&&/多动|過動|过动|adhd|障碍|障礙/i.test(item.title))return false
+  const best=extract(item,parts,hints)
+  if(!best)return null
+  const headlines=inspect(item.title,parts)
+  const strength=headlines.map((v,i)=>Math.max(v,best.hits[i]))
+  const strong=strength.filter(v=>v===2).length
+  if(!strong && !(strength.some(Boolean) && (best.concrete||best.numeric)))return false
+  if(parts.some((c,i)=>['inference','reproducibility','KV cache','distractions'].includes(c.english)&&!strength[i]))return false
+  const text=fold(item.title+' '+best.s)
+  const fit=best.focus||hints.some(t=>includes(text,t))
+  const [value,action]=suggest(item,best.s,focus)
+  let score=best.score+headlines.reduce((a,b)=>a+b,0)*2+strong*3+Number(fit)*4
+  if(fold(item.title)===q)score+=4
+  if(interests.some(t=>includes(text,t)))score+=1
+  if(item.coverage==='body')score++
+  if(/提问|问题|issue\b/i.test(item.kind))score-=2
+  if(item.platform==='wiki')score--
+  // A numerical aside or CPU result can be a useful lead but is a poor
+  // recommendation for a reader trying to reproduce something on one GPU.
+  if(/\b(?:iirc|afaik|i guess|if i recall)\b|没记错|记不清|大概是/i.test(best.s))score-=7
+  if(/单卡|一张显卡|single[- ]gpu/i.test(focus)&&/CPU LLM|CPU.only|Apple Silicon|多卡|multi[- ]gpu/i.test(text))score-=7
+  const clarification=/提问|问题|issue\b/i.test(item.kind)?' · 问题记录':/评论/.test(item.kind)?' · 用户观点':''
+  const source=item.platform==='wiki'?'条目引言 · 节选':best.source+clarification
+  const why=fit?'提到你关注的条件':best.numeric?'给出具体数字':best.concrete?'有可对照的做法':strong?'命中话题':'关联线索'
+  const pick={...item,summary:best.s,value,why,source,seconds:cost(item.title+best.s+value)}
+  return {pick,score,action}
+}
+function curate(items,{topic,focus='',interests='',limit=5}={}){
+  const q=fold(planTopic(topic).localQuery)
+  const parts=matches(q)
+  // Do not admit a general "papers" mention as a result on reproducibility.
+  const terms=words(q).filter(t=>!parts.some(c=>c.terms.some(w=>w.includes(t))))
+  for(const w of terms)parts.push({terms:[w],cues:[]})
+  if(!parts.length&&q)parts.push({terms:[q],cues:[]})
+  const hints=words(tidy(focus))
+  if(/单卡|一张显卡|一张卡|1张卡|single[- ]gpu/i.test(focus)) hints.push('单卡','single gpu','one gpu','一张显卡')
+  const interestsLocal=tidy(interests,900).split(/[,，、;；]/).map(s=>fold(s.trim())).filter(s=>s&&!s.startsWith('@')).slice(0,24)
+  const counts={duplicates:0,insufficient:0,offTopic:0}
+  const rows=[]
+  for(const item of Array.isArray(items)?items.slice(0,100):[]){
+    const url=item&&reference(item), heading=scrub(item?.title)
+    const body=scrub(item?.body,10000),ocr=scrub(item?.ocr,24000)
+    const title=item?.platform==='x'&&(!heading||compact(body)===compact(heading))?'X 动态':heading
+    if(!url||!title||!q||item.coverage==='title'||(!body&&!ocr)||unsafe.test(title+' '+body+' '+ocr)||ad.test(title)){
+      counts.insufficient++
+      continue
+    }
+    const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80)}
+    const result=evaluate(safe,parts,hints,interestsLocal,tidy(focus),q)
+    if(result===null)counts.insufficient++
+    else if(!result)counts.offTopic++
+    else rows.push(result)
+  }
+  const pool=[]
+  for(const row of rows.sort((a,b)=>b.score-a.score)){
+    if(pool.some(x=>similar(row.pick,x.pick))) counts.duplicates++
+    else pool.push(row)
+  }
+  const seen=new Map(),used=new Set(),chosen=[]
+  const max=Number.isInteger(limit)?Math.max(0,Math.min(limit,10)):5
+  const priority=r=>r.score-3*(seen.get(r.pick.platform)||0)-(used.has(r.action)?3:0)
+  while(pool.length&&chosen.length<max){
+    pool.sort((a,b)=>priority(b)-priority(a))
+    const row=pool.shift(),p=row.pick.platform
+    seen.set(p,(seen.get(p)||0)+1)
+    used.add(row.action)
+    chosen.push(row)
+  }
+  const picks=chosen.map(r=>r.pick)
+  const advice=chosen.length?{text:chosen[0].action,refs:[1]}:{text:'',refs:[]}
+  return {picks,advice,counts}
+}
+
+return {planTopic,curate}})()
+
+const {searchPublic} = (()=>{
+// Anonymous, read-only public search. Only the selected platform gets the query.
+// No credentials, keyword profile, redirects, remote markup or third-party links.
+// https://docs.github.com/en/rest/search/search
+// https://hn.algolia.com/api
+// https://api.stackexchange.com/docs/advanced-search
+// https://api.stackexchange.com/docs/answers-by-ids
+// https://api.stackexchange.com/docs/throttle
+//
+// One call per selected platform, at most two anonymous GETs per call.
+// GitHub fetches Issues and repository descriptions in parallel. HN looks
+// for matching comments under linked stories, and Stack Overflow fetches
+// accepted answers in one batch. Never attribute a comment to the story
+// author, an accepted answer to the asker, or a title to a body we didn't see.
+// The returned popularity is provider-specific (comments, stars, points
+// or answer score) and must not be compared across platforms.
+const origins = {
+  github:'https://api.github.com',
+  hn:'https://hn.algolia.com',
+  stackoverflow:'https://api.stackexchange.com'
+}
+const backoff = new Map()
+const pause = (id,seconds)=>{
+  if(Number.isFinite(seconds) && seconds>0) backoff.set(id,Date.now()+seconds*1000)
+}
+const positive = n => /^[1-9]\d{0,14}$/.test(String(n)) ? String(n) : ''
+const score = n => Number.isSafeInteger(n) ? Math.max(0,n) : 0
+const day = input => {
+  if(typeof input!=='string' && typeof input!=='number')return ''
+  const d = new Date(typeof input==='number'?input*1000:input)
+  return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)
+}
+const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',hellip:'…'}
+function decode(s) {
+  return s.replace(/&(#x[\da-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi,(raw,key)=>{
+    if(!key.startsWith('#')) return entities[key.toLowerCase()] || raw
+    const n = /^#x/i.test(key) ? parseInt(key.slice(2),16) : Number(key.slice(1))
+    return n>0 && n<=0x10ffff && !(n>=0xd800 && n<=0xdfff) ? String.fromCodePoint(n) : ' '
+  })
+}
+function plain(input,n) {
+  if(typeof input!=='string')return ''
+  // Inert text processing only. Do not parse externally supplied HTML into a DOM.
+  const value=decode(input.slice(0,32000)
+    .replace(/<!--[\s\S]*?(?:-->|$)|\x60{3}[\s\S]*?(?:\x60{3}|$)/g,' ')
+    .replace(/<(script|style|pre)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi,' ')
+    .replace(/<[^<>]{1,2000}>/g,' ')
+    .replace(/!\[[^\]\n]{0,300}\]\([^\s)]{0,1000}\)/g,' ')
+    .replace(/\[([^\]\n]{1,240})\]\([^\s)]{1,1000}\)/g,'$1'))
+    .replace(/<\/?[a-z!][^<>]{0,1000}>/gi,' ')
+    .replace(/(?:https?:\/\/|www\.|data:|javascript:|file:)\S+/gi,' ')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,' ')
+    .replace(/\b(?:authorization|cookie|token|password|access_token|api_key)\s*[:=]\s*\S+|[\w.+-]{1,64}@[\w.-]{1,120}\.[a-z]{2,20}/gi,' ')
+    .replace(/\s+/g,' ').trim()
+  return value.length<=n ? value : Array.from(value).slice(0,n-1).join('')+'…'
+}
+function note(platform,id,kind,title,url,content,author,date,popularity,description=false) {
+  const body=plain(content,2600)
+  const excerpt=description || content?.length>32000 || body.endsWith('…') ||
+    (typeof content==='string' && /<pre\b|\x60{3}/i.test(content))
+  return {platform,id,kind,title:plain(title,165),url,body,author:plain(author,60),
+    date:day(date),popularity:score(popularity),coverage:body?(excerpt?'excerpt':'body'):'title'}
+}
+function limited(items) {
+  const result=[],seen=new Set()
+  for(const row of [...items.filter(r=>r.body),...items.filter(r=>!r.body)]){
+    if(!row.title||seen.has(row.url))continue
+    seen.add(row.url)
+    result.push(row)
+    if(result.length===8)break
+  }
+  return result
+}
+
+async function jsonFrom(id,path,params,signal) {
+  if(signal.aborted)throw Error('cancelled')
+  if(backoff.get(id)>Date.now()) throw Error('blocked')
+  const url=new URL(path,origins[id])
+  if(url.origin!==origins[id])throw Error('invalid')
+  url.search=new URLSearchParams(params)
+  const res=await fetch(url.href,{method:'GET',mode:'cors',credentials:'omit',redirect:'error',
+    referrerPolicy:'no-referrer',cache:'no-store',signal})
+  if([401,403,429].includes(res.status)){
+    pause(id,Number(res.headers.get('retry-after')) || 60)
+    throw Error('blocked')
+  }
+  if(!res.ok || res.redirected || Number(res.headers.get('content-length'))>1600000)throw Error('unavailable')
+  if(!res.body)throw Error('unavailable')
+  const decoder=new TextDecoder(), stream=res.body.getReader()
+  let bytes=0,text=''
+  while(true){
+    const {value,done}=await stream.read()
+    if(done)break
+    bytes+=value.length
+    if(bytes>1600000 || signal.aborted){await stream.cancel();throw Error('unavailable')}
+    text+=decoder.decode(value,{stream:true})
+  }
+  const data=JSON.parse(text+decoder.decode())
+  if(id==='stackoverflow'){
+    // Stack Exchange's backoff applies to the method. Pausing the entire
+    // provider conservatively also skips the optional accepted-answer call.
+    pause(id,Number(data?.backoff))
+    if(data?.quota_remaining===0)pause(id,60)
+    if(data?.error_id)throw Error('blocked')
+  }
+  const rows=id==='hn'?data?.hits:data?.items
+  if(!Array.isArray(rows))throw Error('unavailable')
+  return rows.filter(x=>x && typeof x==='object')
+}
+
+const repository=/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9._-]{1,100}$/i
+function repoPath(s) {
+  return typeof s==='string' && repository.test(s) && !/\/\.{1,2}$/.test(s)?s:''
+}
+async function github(query,signal) {
+  const term=query.replace(/[:"]/g,' ').replace(/\s+/g,' ').trim()
+  if(!term)return {items:[]}
+  // The unauthenticated Search API does not include GitHub Discussions.
+  const [issues,repos]=await Promise.allSettled([
+    jsonFrom('github','/search/issues',{q:term+' is:issue in:title',per_page:8},signal),
+    jsonFrom('github','/search/repositories',{q:term+' archived:false in:name,description',per_page:8},signal)
+  ])
+  if(issues.status==='rejected' && repos.status==='rejected')throw issues.reason
+  const threads=[],projects=[]
+  for(const x of issues.value||[]){
+    const name=repoPath(x.repository_url?.match?.(/^https:\/\/api\.github\.com\/repos\/([^?#]+)$/)?.[1])
+    const number=positive(x.number)
+    if(!name||!number||x.pull_request||!x.title)continue
+    threads.push(note('github',name+'#'+number,'GitHub Issue',x.title,
+      'https://github.com/'+name+'/issues/'+number,x.body,x.user?.login,x.created_at,x.comments))
+  }
+  for(const x of repos.value||[]){
+    const name=repoPath(x.full_name)
+    if(!name || x.private || x.archived)continue
+    projects.push(note('github',name,'GitHub 仓库简介',name,'https://github.com/'+name,
+      x.description,x.owner?.login,x.created_at,x.stargazers_count,true))
+  }
+  // Reserve up to four slots for each source type and refill unused slots.
+  const items=limited([...threads.slice(0,4),...projects,...threads.slice(4)])
+  if(issues.status==='rejected'||repos.status==='rejected'){
+    if(!items.length)throw issues.reason||repos.reason
+    return {items,message:issues.status==='rejected'?'仅获得仓库信息。':'仅获得 Issue。'}
+  }
+  return {items}
+}
+
+async function hackerNews(query,signal){
+  const get=(tags,n)=>jsonFrom('hn','/api/v1/search',{query,tags,hitsPerPage:n},signal)
+  const stories=(await get('story',12)).filter(x=>positive(x.objectID) && x.title).slice(0,12)
+  const needs=stories.filter(x=>!plain(x.story_text,100) && x.num_comments>0)
+  const comments=new Map()
+  let message=''
+  if(needs.length){
+    const asked=new Set(needs.map(x=>String(x.objectID)))
+    try{
+      const rows=await get('comment,('+[...asked].map(id=>'story_'+id).join(',')+')',45)
+      for(const row of rows){
+        const parent=positive(row.story_id)
+        if(!asked.has(parent)||!positive(row.objectID)||comments.has(parent)||row.deleted||row.dead)continue
+        if(plain(row.comment_text,160).length>=45)comments.set(parent,row)
+      }
+    }catch{message='部分讨论只读到标题。'}
+  }
+  const items=stories.map(story=>{
+    const comment=comments.get(String(story.objectID)), x=comment||story
+    const id=positive(x.objectID)
+    return note('hn',id,comment?'HN 评论':'HN 帖子',story.title,'https://news.ycombinator.com/item?id='+id,
+      comment?x.comment_text:x.story_text,x.author,x.created_at,comment?0:x.points)
+  })
+  return {items:limited(items),message}
+}
+
+async function stackOverflow(query,signal) {
+  const get=(path,params)=>jsonFrom('stackoverflow','/2.3/'+path,{site:'stackoverflow',filter:'withbody',...params},signal)
+  const questions=(await get('search/advanced',{q:query,sort:'relevance',order:'desc',pagesize:8}))
+    .filter(x=>positive(x.question_id)&&x.title).slice(0,8)
+  const ids=[...new Set(questions.map(x=>positive(x.accepted_answer_id)).filter(Boolean))]
+  const answers=new Map()
+  let message=''
+  if(ids.length){
+    try{
+      const rows=await get('answers/'+ids.join(';'),{})
+      for(const row of rows){
+        if(row.is_accepted===true && positive(row.answer_id) && plain(row.body,80))
+          answers.set(String(row.answer_id),row)
+      }
+    }catch{message='未能读取采纳回答，仅列出提问。'}
+  }
+  const items=questions.map(q=>{
+    const a=answers.get(String(q.accepted_answer_id))
+    const accepted=a && positive(a.question_id)===positive(q.question_id)
+    const x=accepted?a:q,id=positive(accepted?x.answer_id:x.question_id)
+    const item=note('stackoverflow',id,accepted?'Stack Overflow 采纳回答':'Stack Overflow 提问',
+      q.title,'https://stackoverflow.com/'+(accepted?'a/':'questions/')+id,x.body,
+      x.owner?.display_name,x.creation_date,x.score)
+    if(positive(x.owner?.user_id))item.authorURL='https://stackoverflow.com/users/'+x.owner.user_id
+    if(/^CC BY-SA (2\.5|3\.0|4\.0)$/.test(x.content_license))item.license=x.content_license
+    return item
+  })
+  return {items:limited(items.sort((a,b)=>Number(b.kind.endsWith('回答'))-Number(a.kind.endsWith('回答')))),message}
+}
+
+async function searchPublic(id,query,{signal}={}){
+  const stop=(status,message)=>({status,items:[],message})
+  if(typeof id!=='string' || !Object.hasOwn(origins,id))return stop('unavailable','未识别此来源。')
+  const term=typeof query==='string'?query.normalize('NFKC').replace(/[\s\u0000-\u001f]+/g,' ').trim():''
+  if(!term || term.length>180)return stop('empty','请使用简短的话题。')
+  const cancel=new AbortController()
+  const abort=()=>cancel.abort()
+  signal?.addEventListener('abort',abort,{once:true})
+  const timer=setTimeout(abort,13500)
+  try{
+    if(signal?.aborted)throw Error('cancelled')
+    const run={github,hn:hackerNews,stackoverflow:stackOverflow}[id]
+    const {items,message}=await run(term,cancel.signal)
+    if(signal?.aborted)throw Error('cancelled')
+    return {status:items.length?'ok':'empty',items,...(message?{message}:{})}
+  }catch(e){
+    if(signal?.aborted)return stop('unavailable','已停止搜索。')
+    if(e?.message==='blocked')return stop('blocked','此来源暂时限制访问，请稍后再试。')
+    return stop('unavailable',cancel.signal.aborted?'此来源响应超时。':'暂时无法读取此来源。')
+  }finally{
+    clearTimeout(timer)
+    signal?.removeEventListener('abort',abort)
+  }
+}
+
+return {searchPublic}})()
+
+const {searchWiki} = (()=>{
+// Only the public MediaWiki search + plain-text introduction APIs.
+// Use a single language per request; keep the title so attribution stays visible.
+async function searchWiki(query,{signal}={}){
+  const lang=/\p{Script=Han}/u.test(query)?'zh':'en'
+  const base='https://'+lang+'.wikipedia.org'
+  const url=new URL(base+'/w/api.php')
+  url.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:query,gsrlimit:'5',gsrnamespace:'0',
+    prop:'extracts',exintro:'1',explaintext:'1',exchars:'1100',exlimit:'5',format:'json',formatversion:'2',origin:'*'})
+  try{
+    const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal})
+    if(!response.ok)return {status:[403,429].includes(response.status)?'blocked':'unavailable',items:[]}
+    const result=await response.json()
+    if(result.error)throw Error('api')
+    const items=(result.query?.pages||[]).slice(0,5).filter(p=>p.ns===0 && p.pageid && p.title && p.extract).map(p=>({
+      id:lang+p.pageid,platform:'wiki',title:p.title.slice(0,160),
+      url:base+'/wiki/'+encodeURIComponent(p.title.replaceAll(' ','_')),
+      body:p.extract.slice(0,1200),coverage:'excerpt',kind:'条目引言',author:'维基百科贡献者',license:'CC BY-SA 4.0'
+    }))
+    return {status:items.length?'ok':'empty',items}
+  }catch{return {status:'unavailable',items:[]}}
+}
+
+return {searchWiki}})()
+
+const {checkCommunity,searchCommunity} = (()=>{
+const checkCommunity=()=>({status:'permission'}), searchCommunity=checkCommunity
+return {checkCommunity,searchCommunity}})()
+
+
+
+
+
+const $=id=>document.getElementById(id)
+const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
+const platforms={
+  xhs:['小红书','小红书','#cf2845','图文经验','https://www.xiaohongshu.com/explore'],
+  zhihu:['知乎','知','#2365da','问答与文章','https://www.zhihu.com/signin'],
+  x:['X','𝕏','#191e1d','公开动态','https://x.com/i/flow/login'],
+  github:['GitHub','GH','#343b44','项目与问题'],
+  hn:['Hacker News','Y','#cd541a','社区讨论'],
+  stackoverflow:['Stack Overflow','SO','#b8561d','开发问答'],
+  wiki:['维基百科','W','#525e57','概念与背景']
+}
+const ids=Object.keys(platforms)
+const social=id=>!!platforms[id][4]
+const name=id=>platforms[id][0]
+const stateName={ok:'已完成',empty:'没有结果',blocked:'访问受限',login:'需要登录',permission:'等待授权',unavailable:'暂不可用',busy:'已有任务在运行',ready:'已登录'}
+const isReady=r=>r.status==='ok'||r.status==='empty'
+const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics']):{}
+const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(ext||!social(id)))
+let selected=allowed(prefs.topicSources),pending=[],checking=false
+let authCheck,current,active,job='',budget=[15,30,60].includes(prefs.topicBudget)?prefs.topicBudget:30
+const localTopics=typeof prefs.topics==='string'?prefs.topics:''
+const node=(tag,cls='',text='')=>{
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  if(text)el.textContent=text
+  return el
+}
+function link(text,url){
+  const a=node('a','',text)
+  a.href=url
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  return a
+}
+function button(text,fn,cls=''){
+  const b=node('button',cls,text)
+  b.type='button'
+  b.onclick=fn
+  return b
+}
+function badge(id){
+  const b=node('span','badge',platforms[id][1])
+  b.dataset.id=id
+  b.style.setProperty('--color',platforms[id][2])
+  b.title=name(id)
+  b.setAttribute('aria-hidden','true')
+  return b
+}
+let timer
+function notify(msg){
+  clearTimeout(timer)
+  $('alert').textContent=msg
+  $('alert').hidden=!msg
+  timer=setTimeout(()=>$('alert').hidden=true,4000)
+}
+function show(screen){
+  for(const id of ['setup','compose','working','result'])$(id).hidden=id!==screen
+  $('sample').hidden=!['setup','compose'].includes(screen)
+  $('change').hidden=!['compose','result'].includes(screen)
+  $('again').hidden=screen!=='result'
+  $('alert').hidden=true
+  document.title='拾读 · '+({setup:'选择搜索来源',compose:'关联搜索',working:'正在检索',result:'阅读简报'})[screen]
+  window.scrollTo(0,0)
+}
+function help(el,id,r){
+  el.textContent=r.message||stateName[r.status]||stateName.unavailable
+  if(social(id)&&['login','blocked','unavailable'].includes(r.status))
+    el.append(' ',link(r.status==='login'?'前往登录 ↗':'打开官网 ↗',platforms[id][4]))
+  if(r.status==='permission'&&!checking)el.append(' ',button('调整来源',setup,'link'))
+}
+function updateChecks(){
+  for(const el of document.querySelectorAll('.choice')){
+    const b=el.firstChild,yes=pending.includes(b.dataset.id)
+    el.classList.toggle('picked',yes)
+    b.setAttribute('aria-pressed',String(yes))
+    b.disabled=checking||(!ext&&social(b.dataset.id))
+    if(!yes)el.lastChild.hidden=true
+  }
+  $('connection').textContent=checking?'正在确认平台状态，请勿关闭页面':'已选 '+pending.length+' 个来源'
+  $('connect').disabled=checking||!pending.length
+  $('connect').textContent=checking?'正在检查…':'继续 →'
+  $('back').disabled=$('sample').disabled=checking
+}
+function setup(){
+  if(checking||active)return
+  pending=selected.length?[...selected]:['github','hn','wiki']
+  $('back').hidden=!selected.length
+  $('platforms').replaceChildren()
+  for(const community of [true,false]){
+    const title=node('h2','sourceName',community?'社交平台':'公开资料')
+    title.append(node('span','',community?(ext?'在 Chrome 登录后使用':'需要 Chrome 扩展'):'无需登录'))
+    const group=node('div',community?'group':'group open')
+    for(const id of ids.filter(k=>social(k)===community)){
+      const item=node('div','choice'),label=node('b','',name(id))
+      label.append(node('small','',platforms[id][3]))
+      const btn=button('',()=>{
+        pending=pending.includes(id)?pending.filter(k=>k!==id):[...pending,id]
+        updateChecks()
+      })
+      btn.dataset.id=id
+      btn.append(badge(id),label,node('span','check'))
+      const note=node('div','signin')
+      note.id='status-'+id
+      note.hidden=true
+      item.append(btn,note)
+      group.append(item)
+    }
+    $('platforms').append(title,group)
+  }
+  if(!ext){
+    document.querySelector('#setup .subtitle').textContent='输入一个话题，读几条精选，带走一条行动建议。'
+    $('privacy').replaceChildren('网页版只搜索所选公开来源。搜索社交平台，请安装 ',link('拾读 Chrome 扩展 ↗','https://github.com/qiushuiwyh/rednote-brief#readme'))
+    $('privacy').lastChild.className='link'
+  }
+  updateChecks()
+  show('setup')
+}
+$('connect').onclick=async()=>{
+  if(checking||!pending.length)return
+  checking=true
+  authCheck=new AbortController()
+  updateChecks()
+  const sites=pending.filter(social)
+  try{
+    const origins=sites.filter(id=>id!=='xhs').map(id=>new URL(platforms[id][4]).origin+'/*')
+    if(origins.length){
+      try{await chrome.permissions.request({origins})}catch{/* Check each grant independently below. */}
+    }
+    const readiness=await Promise.all(sites.map(async id=>{
+      const el=$('status-'+id)
+      el.hidden=false
+      el.textContent='正在确认登录…'
+      let r
+      try{r=await checkCommunity(id,{signal:AbortSignal.any([authCheck.signal,AbortSignal.timeout(15000)])})}
+      catch{r={status:'unavailable'}}
+      help(el,id,r)
+      return r.status==='ready'
+    }))
+    if(readiness.includes(false)){
+      checking=false
+      updateChecks()
+      $('connect').textContent='重新检查'
+      $('connection').textContent='请先登录或取消选择未就绪的平台'
+      return
+    }
+    if(ext)await chrome.storage.local.set({topicSources:pending})
+    selected=allowed(pending)
+    checking=false
+    updateChecks()
+    compose()
+  }catch{
+    checking=false
+    updateChecks()
+    notify('未能保存来源，请重试。')
+  }
+}
+function queryFor(id,p){
+  return ['xhs','zhihu','wiki','x'].includes(id)?p.localQuery:p.englishQuery
+}
+function terms(){
+  const p=planTopic($('topic').value)
+  if($('english').value.trim())p.englishQuery=planTopic($('english').value).localQuery
+  return p
+}
+function preview(){
+  const p=terms()
+  $('preview').replaceChildren()
+  const byWord=new Map()
+  for(const id of selected){
+    const q=queryFor(id,p)
+    byWord.set(q,[...(byWord.get(q)||[]),name(id)])
+  }
+  for(const [word,sites] of byWord)
+    $('preview').append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
+  const hasEnglish=selected.some(id=>!social(id)&&id!=='wiki')
+  $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
+  $('termsTitle').textContent=hasEnglish&&p.englishQuery&&p.localQuery!==p.englishQuery?
+    '英文检索词 · '+p.englishQuery+'　修改':'查看将发送的检索词'
+}
+function setTopic(text){
+  $('topic').value=text
+  $('english').value=''
+  if(selected.length)compose()
+  else setup()
+}
+function compose(){
+  if(!selected.length)return setup()
+  if(!ext)document.querySelector('#compose .fine').textContent='只把检索词发给所选平台。「我更关心」仅在本页参与排序，关页后清除。'
+  $('selected').replaceChildren(...selected.map(badge),selected.length+' 个来源 ›')
+  $('selected').title=selected.map(name).join('、')
+  $('selected').setAttribute('aria-label','调整来源 '+$('selected').title)
+  $('hints').replaceChildren(...['大模型推理加速','注意力管理','咖啡','论文复现'].map(t=>button(t,()=>setTopic(t))))
+  preview()
+  show('compose')
+  $('topic').focus()
+}
+$('change').onclick=$('selected').onclick=setup
+$('back').onclick=compose
+$('again').onclick=()=>{compose();$('topic').select()}
+$('topic').oninput=()=>{$('english').value='';preview()}
+$('english').oninput=preview
+$('cancel').onclick=()=>active?.abort()
+addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})
+
+async function collect(id,query,controller,progress){
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(social(id)?48000:16000)])
+  const options={signal,onProgress:progress}
+  const get=()=>social(id)?searchCommunity(id,query,options):
+    id==='wiki'?searchWiki(query,options):searchPublic(id,query,options)
+  try{
+    const key=id==='xhs'?'shidu-batch':'shidu-topic-'+id
+    const data=social(id)?await navigator.locks.request(key,{ifAvailable:true},lock=>
+      lock?get():{status:'busy',items:[]}):await get()
+    return {id,status:data.status,message:data.message,items:data.items||[]}
+  }catch{return {id,status:'unavailable',items:[]}}
+}
+async function start(){
+  if(active||checking)return
+  const p=terms()
+  if(!p.localQuery||!selected.length||selected.some(id=>!queryFor(id,p))){
+    const problem='请填写简短的公开话题，去掉链接、邮箱或密钥。'
+    if(job)await finishJob(null,problem)
+    compose()
+    notify(problem)
+    return
+  }
+  const controller=active=new AbortController()
+  const focus=$('focus').value.trim()
+  $('progressTitle').textContent=p.localQuery
+  $('jobs').replaceChildren()
+  show('working')
+  try{
+    const sources=await Promise.all(selected.map(async id=>{
+      const li=node('li'),status=node('span','','检索中…')
+      li.append(badge(id),name(id),status)
+      $('jobs').append(li)
+      const r=await collect(id,queryFor(id,p),controller,s=>status.textContent=s)
+      status.textContent=r.status==='ok'?'读到 '+r.items.length+' 条':stateName[r.status]||stateName.unavailable
+      return r
+    }))
+    if(controller.signal.aborted){
+      if(job)await finishJob(null,'已取消')
+      compose()
+      return
+    }
+    const curated=curate(sources.flatMap(s=>s.items),{topic:p.localQuery,focus,interests:localTopics})
+    render({topic:p.localQuery,related:p.related,sources,...curated})
+    if(job)await finishJob(current)
+  }catch{
+    if(job)await finishJob(null,'搜索未完成')
+    compose()
+    notify('整理时出错，请调整话题重试。')
+  }finally{active=null}
+}
+$('ask').onsubmit=e=>{e.preventDefault();start()}
+
+function illustration(){
+  const svg=$('art')
+  const add=(type,attrs)=>{
+    const el=document.createElementNS('http://www.w3.org/2000/svg',type)
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+    svg.append(el)
+  }
+  for(let i=0;i<=32;i++){
+    const d='M-18 '+(220-4*i)+' C100 '+(222-8*i)+' 123 '+(-60+7*i)+' 209 91 S350 '+(206-i*10)+' 400 '+(92-i*4)
+    add('path',{d,stroke:'#b9e7bb',fill:'none','stroke-width':.8,opacity:.22+i*.008})
+  }
+  for(const radius of [16,35,68,103])add('circle',{cx:209,cy:91,r:radius,fill:'none',stroke:'#d8ecc1',opacity:.23,'stroke-dasharray':radius>50?'3 6':'0'})
+  add('circle',{cx:209,cy:91,r:6,fill:'#e2f5a5'})
+}
+const number=n=>String(n).padStart(2,'0')
+const authorURL=p=>/^https:\/\/stackoverflow\.com\/users\/\d+$/.test(p.authorURL||'')?p.authorURL:''
+const licenseURL=p=>/^CC BY-SA (2\.5|3\.0|4\.0)$/.test(p.license||'')?'https://creativecommons.org/licenses/by-sa/'+p.license.slice(-3)+'/':''
+function article(p,i){
+  const el=node('article')
+  el.id='note-'+i
+  el.tabIndex=-1
+  const lead=node('div','lead')
+  lead.append(badge(p.platform),node('b','',name(p.platform)),node('span','',Array.from(new Set([p.kind,p.source].filter(Boolean))).join(' · ')),node('span','num',number(i)))
+  const title=node('h3')
+  title.append(p.url==='#'?p.title:link(p.title,p.url))
+  const value=node('p','value')
+  value.append(node('b','','为什么值得看'),p.value)
+  el.append(lead,title,node('p','excerpt',p.summary),value)
+  const by=node('div','by')
+  if(p.author)by.append(authorURL(p)?link(p.author,authorURL(p)):p.author,' · ')
+  if(licenseURL(p))by.append(link(p.license,licenseURL(p)),' · ')
+  if(/^\d{4}-\d\d-\d\d/.test(p.date))by.append(p.date.slice(0,10),' · ')
+  by.append(p.why,' · 约 '+p.seconds+' 秒')
+  el.append(by)
+  return el
+}
+let expanded=false
+function showPicks(){
+  const {picks}=current
+  const max={15:1,30:2,60:3}[budget]
+  let sum=0,n=0
+  for(const p of picks){
+    if(!expanded&&n&&(n===max||sum+p.seconds>budget))break
+    sum+=p.seconds
+    n++
+  }
+  $('notes').replaceChildren(...picks.slice(0,n).map((p,i)=>article(p,i+1)))
+  if(!n)$('notes').append(node('p','empty','本次没有可推荐的内容。可以换一个更具体的关键词，或调整搜索来源。'))
+  $('howmany').textContent=n?n+' / '+picks.length+' · '+sum+' 秒':''
+  $('budget').hidden=!n
+  $('more').hidden=expanded?picks.length<2:n===picks.length
+  $('more').textContent=expanded?'恢复限时阅读':'再看 '+(picks.length-n)+' 条 ↓'
+  for(const b of $('budget').children)b.setAttribute('aria-pressed',String(!expanded&&Number(b.dataset.time)===budget))
+}
+for(const b of $('budget').children)b.onclick=()=>{
+  budget=Number(b.dataset.time)
+  expanded=false
+  showPicks()
+  if(ext&&!current.demo)chrome.storage.local.set({topicBudget:budget})
+}
+$('more').onclick=()=>{expanded=!expanded;showPicks();if(!expanded)$('budget').scrollIntoView({block:'center'})}
+function render(data){
+  current=data
+  expanded=false
+  const {sources,picks,advice,counts,related,topic,demo}=data
+  const total=sources.reduce((n,s)=>n+s.items.length,0)
+  const done=sources.filter(isReady).length
+  $('reportLabel').textContent=demo?'示例简报　 /　 虚构内容，未联网':'阅读简报　 /　 '+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
+  $('reportTitle').textContent=topic
+  $('stats').textContent=(demo?'模拟 '+done+' 个来源':done+' / '+sources.length+' 个来源已响应')+'　·　读到 '+total+' 条　·　精选 '+picks.length+' 条'
+  $('recLabel').textContent=picks.length?'最值得做的一件事':'暂不建议据此行动'
+  $('advice').textContent=advice.text||(done===0?'所选来源都未能完成搜索，请检查登录或网络状态。':total?'读到的内容缺少足够相关的正文，先看看其他来源。':'这次没有找到相关条目，试试更短的关键词。')
+  $('refs').replaceChildren(...advice.refs.map(n=>button('依据 '+number(n)+'　'+name(picks[n-1].platform)+' ↓',()=>{
+    if(!$('note-'+n)){expanded=true;showPicks()}
+    $('note-'+n).focus({preventScroll:true})
+    $('note-'+n).scrollIntoView({block:'center'})
+  })))
+  $('coverage').replaceChildren()
+  for(const s of sources){
+    const line=node('div','src')
+    line.append(badge(s.id),name(s.id))
+    $('coverage').append(line)
+    if(!isReady(s)){
+      const problem=node('div','problem')
+      help(problem,s.id,s)
+      $('coverage').append(problem)
+      continue
+    }
+    const n=picks.filter(p=>p.platform===s.id).length
+    const count=node('span','total')
+    count.append(node('strong','',String(n)),' / '+s.items.length)
+    line.append(count)
+    const bar=node('div','bar'),fill=node('span')
+    fill.style.width=(s.items.length?n/s.items.length*100:0)+'%'
+    bar.append(fill)
+    $('coverage').append(bar)
+    if(s.message)$('coverage').append(node('p','fine',s.message))
+  }
+  const excluded=counts.duplicates+counts.insufficient+counts.offTopic
+  $('explain').textContent=[counts.duplicates?'合并 '+counts.duplicates+' 条重复内容':'',counts.insufficient?'跳过 '+counts.insufficient+' 条材料不足或受限的内容':'',counts.offTopic?'过滤 '+counts.offTopic+' 条偏题内容':'',total-excluded>picks.length?'其余 '+(total-excluded-picks.length)+' 条未入前五':''].filter(Boolean).join('，')
+  $('related').hidden=!related.length
+  $('related').replaceChildren(node('h2','','接着探索'),...related.map(t=>button(t+' ↗',()=>setTopic(t),'chip')))
+  $('copy').disabled=$('download').disabled=!picks.length
+  showPicks()
+  show('result')
+  $('reportTitle').focus({preventScroll:true})
+}
+function asText(){
+  const {demo,topic,picks,advice}=current
+  const lines=[(demo?'【虚构示例】':'')+'拾读 · '+topic,'','建议　'+advice.text+'（依据 '+advice.refs.map(number).join('、')+'）']
+  for(const [i,p] of picks.entries()){
+    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title,p.source+'　'+p.summary,'用途　'+p.value)
+    if(!demo)lines.push([p.author,authorURL(p),p.url,p.license,licenseURL(p)].filter(Boolean).join('　'))
+  }
+  return lines.concat('',$('method').textContent).join('\n')
+}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(asText());notify('已复制全部 '+current.picks.length+' 条精选和建议')}
+  catch{notify('无法写入剪贴板，可以点「导出」保存简报。')}
+}
+$('download').onclick=()=>{
+  const a=node('a')
+  a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
+  a.download='拾读-关联简报.txt'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function sample(){
+  const topic='注意力管理'
+  const examples=[
+    ['zhihu','如何减少工作时被消息打断的次数？','注意力管理实验里，我先关闭群聊通知，只保留紧急联系人的提醒，然后记录每个时段被打断的次数。','回答'],
+    ['x','睡前少刷一会儿，我做了一个小改动','为了减少睡前分心，我把阅读清单限制在三篇，第二天只记下真正用过的一条信息。','动态'],
+    ['xhs','把零碎的阅读时间留给重要的事','我在通勤时做信息筛选，先按问题保存材料，把需要核对的内容留给完整的专注时段。','笔记'],
+    ['x','每天的专注练习','','动态'],
+    ['zhihu','注意力管理实验','注意力管理实验里，我先关闭群聊通知，只保留紧急联系人的提醒，然后记录每个时段被打断的次数。','回答']
+  ]
+  const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,demo:true,coverage:body?'body':'title'}))
+  const sources=['zhihu','x','xhs'].map(id=>({id,status:'ok',items:items.filter(p=>p.platform===id)}))
+  render({demo:true,topic,related:planTopic(topic).related,sources,...curate(items,{topic})})
+}
+$('sample').onclick=sample
+const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
+async function finishJob(data,error){
+  const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage']
+  const result={topic:data?.topic||$('topic').value,picks:data?.picks.map(p=>Object.fromEntries(keys.map(k=>[k,String(p[k]??'')])))||[],
+    advice:data?.advice||{text:'',refs:[]},sources:data?.sources.map(s=>({id:s.id,status:s.status,count:s.items.length}))||[]}
+  if(error)result.error=error
+  try{
+    const reply=await native('topic-finish',{result})
+    if(!reply?.ok)throw Error()
+  }catch{notify('简报未能交回本机助手。')}
+  finally{job=''}
+}
+async function runJob(token){
+  job=token
+  history.replaceState(null,'',location.pathname)
+  let data
+  try{data=await native('topic-load')}catch{}
+  if(!data?.ok){
+    job=''
+    compose()
+    notify('没有找到有效的本机搜索任务。')
+    return
+  }
+  $('topic').value=data.topic
+  $('focus').value=data.focus||''
+  if(data.platforms?.length)selected=allowed(data.platforms)
+  if(!selected.length){
+    await finishJob(null,'请在拾读中选择来源，或显式指定搜索平台。')
+    setup()
+    return
+  }
+  return start()
+}
+illustration()
+const token=location.hash.match(/^#job=([a-f0-9]{24})$/)?.[1]
+if(token&&ext)await runJob(token)
+else if(location.hash==='#demo')sample()
+else compose()
+</script></body></html>

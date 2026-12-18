@@ -1,13 +1,16 @@
 #!/usr/bin/python3 -I
 """One local Native Messaging frame in, one receipt out. No network or user-provided commands."""
 import base64
+import fcntl
 import json
 import os
 import re
 import secrets
+import stat
 import struct
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -151,11 +154,13 @@ def validate(frame):
     return result
 
 
-def inbox():
+def inbox(folder="inbox"):
+    if folder not in ("inbox", "jobs"):
+        raise ValueError
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     directory = os.open(Path.home(), flags)
     try:
-        for name in ("Library", "Application Support", "RednoteBrief", "inbox"):
+        for name in ("Library", "Application Support", "RednoteBrief", folder):
             try:
                 os.mkdir(name, mode=0o700, dir_fd=directory)
             except FileExistsError:
@@ -163,7 +168,7 @@ def inbox():
             child = os.open(name, flags, dir_fd=directory)
             os.close(directory)
             directory = child
-            if name in ("RednoteBrief", "inbox"):
+            if name in ("RednoteBrief", folder):
                 if os.fstat(directory).st_uid != os.getuid():
                     raise PermissionError
                 os.fchmod(directory, 0o700)
@@ -242,6 +247,121 @@ def ocr(frame):
     return {"ok": True, "text": text}
 
 
+JOB_TTL = 180
+JOB_NAME = re.compile(r"[a-f0-9]{24}")
+POST_LINK = {
+    "github": r"github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:/issues/[0-9]+)?",
+    "hn": r"news\.ycombinator\.com/item\?id=[0-9]+",
+    "stackoverflow": r"stackoverflow\.com/(?:questions|a)/[0-9]+",
+    "wiki": r"(?:zh|en)\.wikipedia\.org/wiki/[^\s?#\\]+",
+    "xhs": r"(?:www\.)?xiaohongshu\.com/explore/[0-9a-f]{24}",
+    "zhihu": r"(?:www\.zhihu\.com/question/[0-9]+(?:/answer/[0-9]+)?|zhuanlan\.zhihu\.com/p/[0-9]+)",
+    "x": r"x\.com/[A-Za-z0-9_]+/status/[0-9]+",
+}
+
+
+def topic_request(topic, focus, platforms):
+    for text in (topic, focus):
+        if not isinstance(text, str) or len(text.encode("utf-16-le")) > 200 or not text.isprintable():
+            raise ValueError
+    if (not topic.strip() or not isinstance(platforms, list)
+            or any(p not in POST_LINK for p in platforms) or len(platforms) != len(set(platforms))):
+        raise ValueError
+    return {"topic": " ".join(topic.split()), "focus": focus.strip(), "platforms": platforms}
+
+
+def topic_text(value, limit=1000):
+    # A name like llama.cpp isn't a lookup target. Retain names and code terms.
+    if not isinstance(value, str) or len(value) > 4096:
+        raise ValueError
+    value = re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]", " ", value)
+    value = re.sub(r"(?i)(?:[a-z][a-z0-9+.-]{0,19}://|mailto:|www\.)[^\s<>。！？、，]+", "", value)
+    return OPAQUE.sub("", SECRET.sub("", value)).strip()[:limit]
+
+
+def topic_result(data, request):
+    """Keep citations and extracts as untrusted JSON strings. Never resolve URLs or run content."""
+    if data["topic"] != request["topic"] and not (data.get("error") and data["topic"] == "" and not data["picks"]):
+        raise ValueError
+    picks, sources, advice = data["picks"], data["sources"], data["advice"]
+    if not isinstance(picks, list) or len(picks) > 10 or not isinstance(sources, list):
+        raise ValueError
+    result = {"topic": data["topic"], "picks": [], "sources": []}
+    seen = set()
+    for entry in sources:
+        pid, count, status = entry["id"], entry["count"], entry["status"]
+        if (pid not in (request["platforms"] or POST_LINK) or pid in seen or
+                type(count) is not int or not 0 <= count <= 10000 or
+                status not in ("ok", "empty", "blocked", "login", "permission", "unavailable", "busy", "ready")):
+            raise ValueError
+        seen.add(pid)
+        result["sources"].append({"id": pid, "count": count, "status": status})
+    for item in picks:
+        pid, url = item["platform"], item["url"]
+        if (pid not in seen or len(url) > 4096 or not re.fullmatch("https://" + POST_LINK[pid], url)
+                or not re.fullmatch(r"[A-Za-z0-9_./#-]{1,180}", item["id"])):
+            raise ValueError
+        pick = {"platform": pid, "id": item["id"], "url": url}
+        for key in ("title", "summary", "source", "kind", "why", "value", "author", "license", "coverage"):
+            if key in item:
+                pick[key] = topic_text(item[key])
+        if item.get("authorURL"):
+            if pid != "stackoverflow" or not re.fullmatch(r"https://stackoverflow\.com/users/[0-9]+", item["authorURL"]):
+                raise ValueError
+            pick["authorURL"] = item["authorURL"]
+        result["picks"].append(pick)
+    refs = advice["refs"]
+    if (not isinstance(refs, list) or len(refs) > len(picks)
+            or any(type(i) is not int or not 1 <= i <= len(picks) for i in refs)):
+        raise ValueError
+    result["advice"] = {"text": topic_text(advice["text"]), "refs": refs}
+    if data.get("error"):
+        result["error"] = topic_text(data["error"], 500)
+    return result
+
+
+def write_job(stream, data):
+    raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+    if len(raw) > LIMIT:
+        raise ValueError
+    stream.seek(0)
+    stream.write(raw)
+    stream.truncate()
+    stream.flush()
+
+
+def topic_message(frame):
+    """Exactly one load and one finish. A Chrome message cannot create a job."""
+    job = frame["job"]
+    loading = frame["type"] == "topic-load"
+    keys = {"type", "job"} if loading else {"type", "job", "result"}
+    if set(frame) != keys or not JOB_NAME.fullmatch(job):
+        raise ValueError
+    directory = inbox("jobs")
+    try:
+        fd = os.open(job, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    finally:
+        os.close(directory)
+    with os.fdopen(fd, "r+b") as stream:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > LIMIT):
+            raise PermissionError
+        payload = json.loads(stream.read(LIMIT))
+        if not 0 < payload["expires"] - time.time() <= JOB_TTL:
+            raise ValueError
+        request = topic_request(**payload["request"])
+        if loading and payload["state"] == "queued":
+            write_job(stream, dict(payload, state="claimed"))
+            return {"ok": True, **request}
+        if not loading and payload["state"] == "claimed":
+            result = topic_result(frame["result"], request)
+            write_job(stream, {"state": "done", "result": result})
+            return {"ok": True}
+        raise ValueError
+
+
 def main():
     os.umask(0o077)
     try:
@@ -254,6 +374,8 @@ def main():
         frame = json.loads(raw.decode("utf-8"))
         if isinstance(frame, dict) and frame.get("type") == "ocr":
             response = ocr(frame)
+        elif isinstance(frame, dict) and frame.get("type") in ("topic-load", "topic-finish"):
+            response = topic_message(frame)
         else:
             data = validate(frame)
             save(data)

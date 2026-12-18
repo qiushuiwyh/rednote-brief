@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "拾读 · Rednote Brief",
-  "version": "0.3.0",
-  "description": "把小红书笔记整理成两句短卡。选 15、30 或 60 秒，先看讲了什么、对你有什么用。",
+  "name": "拾读 · Shidu",
+  "version": "0.4.0",
+  "description": "从你选择的平台搜索感兴趣的话题，精选原文摘句，说明对你有什么用，再给一条行动建议。也可以把小红书推荐整理成精读短卡。",
   "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],
   "host_permissions": ["https://www.xiaohongshu.com/*"],
+  "optional_host_permissions": ["https://www.zhihu.com/*", "https://x.com/*"],
   "background": {"service_worker":"feedback.mjs","type":"module"},
   "content_scripts":[{"matches":["https://www.xiaohongshu.com/explore*","https://www.xiaohongshu.com/search_result*","https://www.xiaohongshu.com/discovery/item/*"], "js":["attention.js"], "run_at":"document_idle"}],
-  "action": {"default_popup": "index.html", "default_title": "拾读 · 整理小红书"}
+  "options_page": "search.html",
+  "action": {"default_popup": "launcher.html", "default_title": "拾读 · 关联搜索与推荐精读"}
 }
