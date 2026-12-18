@@ -62,13 +62,77 @@ class Topic(unittest.TestCase):
             for invalid in (dict(result, topic="其他"), dict(result, picks=[dict(picked, url="file:///tmp")]),
                             dict(result, sources=[dict(id="x", status="ok", count=0)])):
                 self.assertFalse(message("finish", job, result=invalid)["ok"])
-            data = dict(result, picks=[dict(picked, body="hidden", cmd="ignore")])
+            # An ordinary job must not accept an extension's attempt to opt into Codex.
+            data = dict(result, picks=[dict(picked, body="hidden", cmd="ignore")],
+                        agent="complete", plan={"unrequested": True}, insight={"unrequested": True})
             self.assertTrue(message("finish", job, result=data)["ok"])
             self.assertFalse(message("finish", job, result=result)["ok"])
 
         with patch.object(topic, "launch", fake_launch), redirect_stdout(io.StringIO()) as output:
             self.assertEqual(topic.main([TITLE, "--sources", "github", "hn", "stackoverflow", "--focus", "单卡"]), 0)
         self.assertEqual(json.loads(output.getvalue()), result)
+        self.assertEqual(list(self.jobs.iterdir()), [])
+
+    def test_codex_roundtrip_and_focus_consent(self):
+        plan = dict(intent="concept", zh=TITLE, en="LLM inference", project="vLLM", related=["显存预算"])
+        card = dict(ref=1, summary="项目演示了缓存复用。", value="可核对显存开销。")
+        insight = dict(intent="concept", summary="项目展示了推理时如何复用缓存。", refs=[1],
+                       answer="推理加速是让模型更快生成输出。", example="例如缓存前文可减少重复计算。",
+                       cards=[card], steps=[])
+        result = dict(topic=TITLE, agent="complete", plan=plan, insight=insight,
+                      picks=[dict(platform="github", id="demo/cache", title="缓存示例",
+                                  summary="演示缓存复用。", url="https://github.com/demo/cache")],
+                      advice=dict(text=insight["answer"], refs=[1]),
+                      sources=[dict(id="github", status="ok", count=1)])
+
+        def fake_launch(url):
+            self.assertRegex(url, "^" + ORIGIN + "search.html#job=[a-f0-9]{24}$")
+            job = url.split("=")[1]
+            self.assertEqual(message("load", job), dict(ok=True, topic=TITLE, focus="单卡",
+                             platforms=["github"], codex=True, share_focus=share))
+            if not share:
+                for changes in (dict(agent="unknown"), dict(insight=None), dict(plan=None),
+                                dict(plan=dict(plan, project="https://example.org")),
+                                dict(insight=dict(insight, refs=[2])),
+                                dict(insight=dict(insight, intent="explore")),
+                                dict(insight=dict(insight, cards=[dict(card, ref=2)]))):
+                    with self.subTest(changes=changes):
+                        self.assertFalse(message("finish", job, result=dict(result, **changes))["ok"])
+            self.assertTrue(message("finish", job, result=dict(result, focus="单卡"))["ok"])
+
+        for share in (False, True):
+            args = [TITLE, "--sources", "github", "--focus", "单卡", "--codex"]
+            if share:
+                args.append("--share-focus")
+            with self.subTest(share=share), patch.object(topic, "launch", fake_launch), \
+                    redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(topic.main(args), 0)
+                self.assertEqual(json.loads(output.getvalue()), result)
+                self.assertEqual(list(self.jobs.iterdir()), [])
+
+    def test_no_implicit_codex_permission(self):
+        with patch.object(topic, "launch", side_effect=AssertionError("Unexpected launch")) as launch:
+            with self.assertRaises(SystemExit) as failure, redirect_stderr(io.StringIO()) as error:
+                topic.main([TITLE, "--focus", "单卡", "--share-focus"])
+            self.assertEqual(failure.exception.code, 2)
+            self.assertIn("--codex", error.getvalue())
+            for codex, share in ((False, True), (1, False), ("false", False), (True, 1)):
+                with self.subTest(codex=codex, share=share), self.assertRaises(ValueError):
+                    topic.search(TITLE, "单卡", codex=codex, share_focus=share)
+            launch.assert_not_called()
+            self.assertFalse(self.jobs.exists())
+
+    def test_codex_offline_keeps_basic_result(self):
+        result = dict(topic=TITLE, advice=dict(text="核对原文", refs=[]), picks=[], sources=[])
+
+        def fake_launch(url):
+            job = url.split("=")[1]
+            self.assertTrue(message("load", job)["codex"])
+            self.assertTrue(message("finish", job, result=result)["ok"])
+
+        with patch.object(topic, "launch", fake_launch), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(topic.main([TITLE, "--codex"]), 0)
+        self.assertEqual(json.loads(output.getvalue()), dict(result, agent="unavailable"))
         self.assertEqual(list(self.jobs.iterdir()), [])
 
     def test_public_links_and_extracts(self):

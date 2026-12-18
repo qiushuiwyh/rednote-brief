@@ -1,6 +1,6 @@
-# macOS 本地简报收件箱
+# 拾读 macOS 本机助手
 
-本地助手可以识别单张 JPEG 图片中的文字，或把整理好的简报保存在本机。没有常驻进程，不访问网络，不读取浏览器资料。需配备系统 Vision 框架及简体中文识别支持的 macOS、/usr/bin/python3 3.9 或更高版本和 /usr/bin/osascript。无需安装第三方包。
+本地助手可以识别单张 JPEG 图片中的文字，或把整理好的简报保存在本机。识图与保存离线运行。关联搜索可选用本机 Codex 联网解读。助手按需启动，不常驻。需配备系统 Vision 框架及简体中文识别支持的 macOS、/usr/bin/python3 3.9 或更高版本和 /usr/bin/osascript。无需安装第三方包。
 
 ## 安装与移除
 
@@ -8,12 +8,24 @@
 
     /usr/bin/python3 -IB bridge/install.py --extension-id abcdefghijklmnopabcdefghijklmnop
 
-安装程序只为该 ID 写入或更新用户级的 Chrome 描述文件。安装程序会将 host.py 和 ocr.js 复制到 ~/Library/Application Support/RednoteBrief/bin/ 。更新助手或更换扩展 ID 后需重新安装。扩展本身需要 nativeMessaging 权限。移除时删除以下三个文件并重新加载扩展即可，已保存的简报单独保留。
+安装程序只为该 ID 写入或更新用户级的 Chrome 描述文件。安装程序会将 host.py、ocr.js、agent_schema.py 和 codex_runner.py 复制到 ~/Library/Application Support/RednoteBrief/bin/ 。更新助手或更换扩展 ID 后需重新安装。扩展本身需要 nativeMessaging 权限。移除时删除以下五个文件并重新加载扩展即可，已保存的简报单独保留。
 
     ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.rednotebrief.local.json
 
     ~/Library/Application Support/RednoteBrief/bin/host.py
     ~/Library/Application Support/RednoteBrief/bin/ocr.js
+
+    ~/Library/Application Support/RednoteBrief/bin/agent_schema.py
+    ~/Library/Application Support/RednoteBrief/bin/codex_runner.py
+
+## Codex 深读
+
+仅在扩展内启用深读，或本机搜索命令指定 `--codex` 后调用。见[使用方法与数据范围](../README.md#codex)。兼容的 Codex 可来自 /Applications、~/Applications 的 ChatGPT 或 Codex 应用，或 /opt/homebrew/bin、/usr/local/bin、~/.local/bin 下的 codex。先用 ChatGPT 登录。需要系统提供 sandbox-exec 和支持结构化输出、临时会话及忽略用户配置选项的新版 Codex CLI。
+
+- `agent-status` 只检查运行环境和程序位置，不验证登录、额度或网络。
+- `agent-call` 仅支持 `plan` 和 `read`。本机助手检查字段并限制长度，以固定参数在临时目录中启动只读的 Codex 会话，禁用外部命令和工具接入。模型请求会联网。扩展不能通过这条通道指定命令、工作目录或模型参数。
+- 每次只允许一个深读阶段运行。中止、超时、登录失败、格式或引用错误时返回状态，不把原始错误日志交给网页。结构检查只能防止编号越界或缺失，不能证明每条结论都成立。
+- 搜索、分享设置和临时任务的行为见[命令行说明](../README.md#从本机-agent-发起搜索)。
 
 ## 在内存中识别单张图片
 
@@ -49,4 +61,4 @@
 
 在项目根目录执行下方命令。每个测试单独设置临时 HOME，使用合成数据，不启动 Chrome，也不改用户安装。
 
-    /usr/bin/python3 -IB bridge/test_bridge.py -v
+    /usr/bin/python3 -IB -m unittest discover -s bridge -v

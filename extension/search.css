@@ -221,3 +221,74 @@ aside h2{font-size:16px}
 #art{mask-image:linear-gradient(to right,transparent,#000 32%)}
 @media(min-width:810px){.recbody{max-width:69%}}
 @media(max-width:400px){#howmany{font-size:11px;margin-left:0}}
+
+/* Agent controls and a source-bound reading layer. */
+#agentControls{padding-top:11px;color:var(--dim);font-size:13px}
+.agentSwitch,.agentSwitch label,#deepInfo label,.recTop,#agentBar{display:flex;align-items:center;gap:8px}
+.agentSwitch{gap:13px;flex-wrap:wrap}
+#agentControls input{height:16px;width:16px;accent-color:var(--teal);flex:none;margin:0}
+#agentControls label{cursor:pointer;color:var(--main)}
+#connectionHint{font-size:12px}
+#connectionHint a,#disclosure a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+#deepInfo{padding:11px 13px;background:#f3f7f1;border-radius:11px;margin-top:10px;font-size:12px}
+#deepInfo p{margin-bottom:7px}
+.jobName{overflow-wrap:anywhere}
+.jobName small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+#agentBar{padding:0 0 14px;color:#926131;font-size:13px;justify-content:space-between;line-height:1.6}
+#agentBar.waiting{color:var(--teal)}
+.waiting #agentText:before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;border:2px solid #afcfc2;border-left-color:var(--teal);vertical-align:middle;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.waiting #agentText:before{animation:none}}
+#art{width:31%;opacity:.74}
+.recbody{max-width:none;padding:22px 30px 25px}
+.recTop{justify-content:space-between}
+#makePrompt{display:inline-flex;align-items:center;gap:9px;border:1px solid #ecffd471;background:#e1efb9;color:#12392b;border-radius:10px;padding:7px 14px;font-size:13px;font-weight:600}
+#makePrompt:hover{background:#f2f9d9}
+#makePrompt span{font-size:16px;line-height:1}
+#advice,#example{max-width:78%;line-height:1.55;margin-top:8px;text-wrap:pretty}
+#advice{font-size:clamp(19px,1.8vw,24px)}
+#example{font-size:15px;color:#d5e9da;line-height:1.72}
+#refs button{margin-top:12px}
+#answerPanel{padding:21px 26px;background:white;border:1px solid var(--edge);border-top:0;border-radius:0 0 19px 19px}
+#recommend:has(+ #answerPanel:not([hidden])){border-radius:19px 19px 0 0}
+#synthesis{display:flex;align-items:baseline;gap:18px}
+#synthesisLabel{font-size:14px;color:var(--teal);flex:none}
+#summary{line-height:1.7;font-size:15px;color:#23483c}
+#steps{list-style:none;display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));padding:0;margin:0}
+#synthesis:not([hidden])+#steps{padding-top:16px;border-top:1px solid var(--edge);margin-top:15px}
+#steps li{padding:0 12px 0 16px;position:relative;overflow-wrap:anywhere;border-left:1px solid var(--edge)}
+#steps li:first-child{padding-left:0;border-left:none}
+#steps b{font-size:13px;color:var(--teal);font-variant-numeric:tabular-nums}
+#steps p{font-size:14px;color:#1d392f;margin:5px 0;line-height:1.6}
+#steps small{font-size:12px;color:var(--dim);display:block}
+.original,#ranQueries{font-size:13px;margin:14px 0 0}
+.original p,#sent p{color:var(--dim);margin:6px 0;overflow-wrap:anywhere}
+dialog{border:none;width:min(650px,calc(100% - 28px));padding:24px;border-radius:21px;background:var(--paper);color:var(--ink);box-shadow:0 26px 88px #071e1c42}
+dialog::backdrop{background:#0e282275;backdrop-filter:blur(5px)}
+#closePrompt{font-size:24px;line-height:1;width:32px;height:32px;color:var(--dim);border-radius:50%}
+#closePrompt:hover{background:var(--light)}
+#promptHelp{margin-top:6px}
+#promptText{width:100%;resize:vertical;min-height:156px;height:min(50vh,440px);padding:14px 16px;border:1px solid #bdcfc3;border-radius:13px;color:var(--ink);font-family:inherit;font-size:14px;line-height:1.75;margin:16px 0}
+#promptState{font-size:12px;color:var(--dim)}
+#promptTitle{font-size:20px}
+@media(max-width:780px){
+ #steps{display:block}
+ #steps li,#steps li:first-child{border:none;border-left:2px solid #c1d8c4;margin:0 0 16px;padding:0 0 0 12px}
+ #steps li:last-child{margin-bottom:0}
+ #steps p{margin:2px 0}
+ #synthesis{display:block}
+ #synthesisLabel{margin-bottom:5px}
+ .recbody{padding:19px}
+ #answerPanel{padding:17px 18px}
+ #advice,#example{max-width:100%}
+ #art{opacity:.24;width:46%}
+ #summary{font-size:14px}
+ #makePrompt{font-size:12px;gap:4px;padding:6px 9px}
+ #example{font-size:14px}
+ .kicker{letter-spacing:0}
+ dialog{padding:17px}
+ .agentSwitch{gap:4px 8px}
+ #reportLabel{font-size:11px}
+ #agentBar{align-items:baseline}
+}
+@media(max-width:380px){.recbody{padding:16px}#makePrompt{padding:6px 7px}.kicker svg{display:none}.recTop{gap:3px}}

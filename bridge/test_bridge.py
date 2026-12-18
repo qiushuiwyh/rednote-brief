@@ -182,7 +182,10 @@ jpeg.base64EncodedStringWithOptions(0).js;
             changed = jpeg[:start] + struct.pack(">HH", *dimensions) + jpeg[start+4:]
             self.assertEqual(recognize(changed), {"ok": False})
         self.assertFalse(self.inbox.exists())
-        self.assertEqual(sorted(p.name for p in binary.parent.iterdir()), ["host.py", "ocr.js"])
+        installed = ["agent_schema.py", "codex_runner.py", "host.py", "ocr.js"]
+        self.assertEqual(sorted(p.name for p in binary.parent.iterdir()), installed)
+        for name in installed:
+            self.assertEqual((binary.parent / name).read_bytes(), (HERE / name).read_bytes())
 
     def test_install(self):
         def install(ident):

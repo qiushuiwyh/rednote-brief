@@ -24,30 +24,43 @@
 <section id="compose" class="compose" hidden>
   <div class="step">02 <i></i> 02　 发现话题</div>
   <h1>今天想了解什么？</h1>
-  <p class="subtitle">从不同来源找出值得读的内容，最后给你一条可执行的建议。</p>
+  <p class="subtitle">输入一个概念了解它的原理，或提出一个问题，拿到具体做法。</p>
   <form id="ask">
     <label class="sr" for="topic">搜索话题</label>
     <div class="queryline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="topic" autocomplete="off" placeholder="输入一个话题，例如大模型推理加速" maxlength="100" required></div>
     <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，例如能在单卡上复现的方法"></div>
+    <div id="agentControls" hidden>
+      <div class="agentSwitch"><label for="deep"><input type="checkbox" id="deep"><strong>Codex 深读</strong></label><span id="connectionHint"></span></div>
+      <div id="deepInfo" hidden>
+       <p>用本机登录的 Codex 拆解问题，再归纳精选。话题和精选标题、摘录将发给模型，消耗账户额度。</p>
+       <label for="share"><input type="checkbox" id="share">本次解读也参考「我更关心」</label>
+      </div>
+    </div>
     <div class="row sendline"><button id="selected" class="link" type="button"></button><button class="dark" id="submit">开始搜索 <span>↗</span></button></div>
   </form>
   <div id="hints"></div>
   <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
     <label for="english">英文检索词，可手动修正</label><input id="english" maxlength="100" autocomplete="off" placeholder="跟随话题自动匹配"></details>
-  <div class="fine">只把检索词发给所选平台。「我更关心」和本机兴趣设置只用于本地筛选。</div>
+  <div class="fine" id="disclosure">只把检索词发给所选平台。个人兴趣设置留在本机。</div>
 </section>
-<section id="working" class="compose" hidden><div class="step">SEARCHING　 /　 正在检索</div>
+<section id="working" class="compose" hidden><div id="phase" class="step">正在检索</div>
   <h1 id="progressTitle"></h1><div class="loading"></div><ul id="jobs" aria-live="polite"></ul>
   <button class="outline" id="cancel">停止搜索</button>
 </section>
 <section id="result" hidden>
   <div class="row resulthead"><div><div class="step" id="reportLabel"></div><h1 id="reportTitle" tabindex="-1"></h1><div id="stats"></div></div>
     <div class="tools"><button class="outline" id="copy">复制简报</button><button class="outline" id="download">导出</button></div></div>
+  <div id="agentBar" role="status" hidden><span id="agentText"></span><button id="stopReading" class="link">停止深读</button></div>
   <div id="recommend" class="rec">
     <svg id="art" aria-hidden="true" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice"></svg>
-    <div class="recbody"><div class="kicker"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></svg><span id="recLabel">最值得做的一件事</span></div>
-      <h2 id="advice"></h2><div id="refs"></div></div>
+    <div class="recbody"><div class="recTop"><div class="kicker"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></svg><span id="recLabel">最值得做的一件事</span></div>
+       <button id="makePrompt" type="button" aria-haspopup="dialog">生成 Prompt <span>↗</span></button></div>
+      <h2 id="advice"></h2><p id="example" hidden></p><div id="refs"></div></div>
   </div>
+  <section id="answerPanel" hidden>
+    <div id="synthesis" hidden><h2 id="synthesisLabel">精选共读</h2><p id="summary"></p></div>
+    <ol id="steps" hidden></ol>
+  </section>
   <div class="layout">
     <section class="articles"><div class="row sectionhead"><h2>精选内容 <small id="howmany"></small></h2><div class="segments" id="budget"><button data-time="15">15 秒</button><button data-time="30">30 秒</button><button data-time="60">1 分钟</button></div></div>
       <div id="notes"></div><button id="more" class="outline" hidden></button>
@@ -55,11 +68,18 @@
     <aside>
       <h2>来源分布</h2><div class="chartkey">精选 / 读到的条目</div>
       <div id="coverage"></div><div id="explain"></div>
+      <details id="ranQueries" hidden><summary>实际检索词</summary><div id="sent"></div></details>
       <div class="asideFoot" id="related"></div>
       <p class="fine" id="method">本地按主题和用途选句，保留原文语言。时间按字数估算。社交帖及项目自述未经独立核实。</p>
     </aside>
   </div>
 </section>
+<dialog id="promptDialog" aria-labelledby="promptTitle">
+  <div class="row"><h2 id="promptTitle">带着精选继续问</h2><button id="closePrompt" aria-label="关闭">×</button></div>
+  <p id="promptHelp" class="fine">已根据本次问题和精选整理。可以直接编辑，复制前请核对个人信息。</p>
+  <textarea id="promptText" aria-label="可编辑的 Prompt" spellcheck="false"></textarea>
+  <div class="row dialogFoot"><span id="promptState" role="status"></span><button id="copyPrompt" class="dark">复制 Prompt</button></div>
+</dialog>
 <div id="alert" role="status" aria-live="polite" hidden></div>
 </main>
 <footer><span>拾读　 /　 SHIDU</span><span id="foot">仅在本机整理</span></footer>

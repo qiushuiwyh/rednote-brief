@@ -1,7 +1,10 @@
 #!/usr/bin/python3 -I
-"""One local Native Messaging frame in, one receipt out. No network or user-provided commands."""
+"""One local Native Messaging frame in, one receipt out. Only the separate Codex path calls a model. No user-provided commands."""
 import base64
 import fcntl
+import importlib.util
+import select
+import signal
 import json
 import os
 import re
@@ -260,14 +263,17 @@ POST_LINK = {
 }
 
 
-def topic_request(topic, focus, platforms):
+def topic_request(topic, focus, platforms, codex=False, share_focus=False):
     for text in (topic, focus):
         if not isinstance(text, str) or len(text.encode("utf-16-le")) > 200 or not text.isprintable():
             raise ValueError
     if (not topic.strip() or not isinstance(platforms, list)
             or any(p not in POST_LINK for p in platforms) or len(platforms) != len(set(platforms))):
         raise ValueError
-    return {"topic": " ".join(topic.split()), "focus": focus.strip(), "platforms": platforms}
+    if type(codex) is not bool or type(share_focus) is not bool or (share_focus and not codex):
+        raise ValueError
+    options = {"codex": True, "share_focus": share_focus} if codex else {}
+    return {"topic": " ".join(topic.split()), "focus": focus.strip(), "platforms": platforms, **options}
 
 
 def topic_text(value, limit=1000):
@@ -315,6 +321,20 @@ def topic_result(data, request):
             or any(type(i) is not int or not 1 <= i <= len(picks) for i in refs)):
         raise ValueError
     result["advice"] = {"text": topic_text(advice["text"]), "refs": refs}
+    if request.get("codex") and not data.get("error"):
+        contract = local_module("agent_schema")
+        state = data.get("agent", "unavailable")
+        if state not in ("complete", "partial", "unavailable", "cancelled"):
+            raise ValueError
+        result["agent"] = state
+        if data.get("plan") is not None:
+            result["plan"] = contract.validate("plan", data["plan"], {"topic": request["topic"]})
+        if data.get("insight") is not None:
+            read = data["insight"]
+            intent = result.get("plan", {}).get("intent", read["intent"])
+            result["insight"] = contract.validate("read", read, {"picks": picks, "intent": intent})
+        if state == "complete" and not ("plan" in result and "insight" in result):
+            raise ValueError
     if data.get("error"):
         result["error"] = topic_text(data["error"], 500)
     return result
@@ -362,6 +382,52 @@ def topic_message(frame):
         raise ValueError
 
 
+def local_module(name):
+    # Only installed siblings, never a module name, cwd or executable chosen by the page.
+    if name not in ("agent_schema", "codex_runner"):
+        raise ValueError
+    file = Path(__file__).resolve().with_name(name + ".py")
+    if file.is_symlink() or not file.is_file():
+        raise OSError
+    spec = importlib.util.spec_from_file_location(name, file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def agent_message(frame, cancelled):
+    if set(frame) != {"type", "stage", "data"} or frame["stage"] not in ("plan", "read"):
+        raise ValueError
+    contract = local_module("agent_schema")
+    runner = local_module("codex_runner")
+    stage = frame["stage"]
+    try:
+        prompt, schema, data = contract.prepare(stage, frame["data"])
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return {"ok": False, "code": "input"}
+    if cancelled():
+        return {"ok": False, "code": "cancelled"}
+    try:
+        raw = runner.run(prompt, schema, timeout=32 if stage=="plan" else 70, cancelled=cancelled)
+        return {"ok": True, "data": contract.validate(stage, raw, data)}
+    except runner.RunnerError as exc:
+        return {"ok": False, "code": exc.code}
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return {"ok": False, "code": "invalid"}
+
+
+def native_agent(frame):
+    # connectNative keeps the input open until the user cancels/closes the page.
+    interrupted = False
+    def stop(*_):
+        nonlocal interrupted
+        interrupted = True
+    signal.signal(signal.SIGTERM, stop)
+    def cancelled():
+        return interrupted or bool(select.select([sys.stdin], [], [], 0)[0])
+    return agent_message(frame, cancelled)
+
+
 def main():
     os.umask(0o077)
     try:
@@ -372,7 +438,11 @@ def main():
         if len(raw) != size:
             raise ValueError
         frame = json.loads(raw.decode("utf-8"))
-        if isinstance(frame, dict) and frame.get("type") == "ocr":
+        if isinstance(frame, dict) and frame.get("type") == "agent-call":
+            response = native_agent(frame)
+        elif isinstance(frame, dict) and frame.get("type") == "agent-status" and len(frame)==1:
+            response = {"ok": True, "version": 1, "available": local_module("codex_runner").available()}
+        elif isinstance(frame, dict) and frame.get("type") == "ocr":
             response = ocr(frame)
         elif isinstance(frame, dict) and frame.get("type") in ("topic-load", "topic-finish"):
             response = topic_message(frame)

@@ -267,13 +267,17 @@ function evaluate(item,parts,hints,interests,focus,q){
   const pick={...item,summary:best.s,value,why,source,seconds:cost(item.title+best.s+value)}
   return {pick,score,action}
 }
-export function curate(items,{topic,focus='',interests='',limit=5}={}){
+export function curate(items,{topic,focus='',interests='',limit=5,aliases=[]}={}){
   const q=fold(planTopic(topic).localQuery)
   const parts=matches(q)
   // Do not admit a general "papers" mention as a result on reproducibility.
   const terms=words(q).filter(t=>!parts.some(c=>c.terms.some(w=>w.includes(t))))
   for(const w of terms)parts.push({terms:[w],cues:[]})
   if(!parts.length&&q)parts.push({terms:[q],cues:[]})
+  // Include the actual search phrases as alternate topic names, never the
+  // personal goal. Do not treat individual words of each phrase as new hits.
+  const extra=distinct(aliases.slice(0,4).map(x=>fold(tidy(x,100))).filter(x=>x.length>1&&x!==q))
+  if(extra.length)parts.push({terms:extra,cues:[]})
   const hints=words(tidy(focus))
   if(/单卡|一张显卡|一张卡|1张卡|single[- ]gpu/i.test(focus)) hints.push('单卡','single gpu','one gpu','一张显卡')
   const interestsLocal=tidy(interests,900).split(/[,，、;；]/).map(s=>fold(s.trim())).filter(s=>s&&!s.startsWith('@')).slice(0,24)

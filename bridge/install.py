@@ -32,7 +32,8 @@ def main():
         parser.error('安装目录所有者不匹配')
     base.chmod(0o700)
     executable = base / "host.py"
-    for filename, mode in (("ocr.js", 0o600), ("host.py", 0o700)):
+    for filename, mode in (("ocr.js", 0o600), ("codex_runner.py", 0o600),
+                           ("agent_schema.py", 0o600), ("host.py", 0o700)):
         source = host.with_name(filename)
         target = base / filename
         if not source.is_file() or source.is_symlink() or target.is_symlink():
@@ -45,7 +46,7 @@ def main():
             os.replace(copied.name, target)
         finally:
             Path(copied.name).unlink(missing_ok=True)
-    manifest = {"name": NAME, "description": "Rednote Brief local inbox",
+    manifest = {"name": NAME, "description": "Shidu local reader and Codex bridge",
                 "path": str(executable), "type": "stdio",
                 "allowed_origins": ["chrome-extension://" + ident + "/"]}
     directory = Path.home()

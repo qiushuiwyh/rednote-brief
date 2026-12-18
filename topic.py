@@ -46,8 +46,8 @@ def expire(directory):
                 pass
 
 
-def search(topic, focus="", platforms=None):
-    request = host.topic_request(topic, focus, platforms or [])
+def search(topic, focus="", platforms=None, *, codex=False, share_focus=False):
+    request = host.topic_request(topic, focus, platforms or [], codex, share_focus)
     origin = daily.extension()
     directory = host.inbox("jobs")
     job = secrets.token_hex(12)
@@ -88,10 +88,14 @@ def main(argv=None):
     parser.add_argument("--focus", default="", help="希望优先了解的内容，最多 100 字")
     parser.add_argument("--sources", choices=tuple(host.POST_LINK), nargs="+", default=[],
                         help="省略时沿用扩展里已选的平台")
+    parser.add_argument("--codex", action="store_true", help="启用本机 Codex 拆解话题与解读精选。话题和精选摘录会发给模型。")
+    parser.add_argument("--share-focus", action="store_true", help="允许解读时也把关注条件交给 Codex")
     args = parser.parse_args(argv)
+    if args.share_focus and not args.codex:
+        parser.error("--share-focus 需要 --codex")
     os.umask(0o077)
     try:
-        result = search(args.topic, args.focus, args.sources)
+        result = search(args.topic, args.focus, args.sources, codex=args.codex, share_focus=args.share_focus)
     except RuntimeError as exc:
         result = {"error": str(exc)}
     except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError, KeyboardInterrupt):

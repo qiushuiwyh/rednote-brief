@@ -1,3 +1,5 @@
+import {understand,readingPrompt,localInsight} from './intent.mjs'
+import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
 import {planTopic,curate} from './relevance.mjs'
 import {searchPublic} from './public.mjs'
 import {searchWiki} from './wiki.mjs'
@@ -19,7 +21,7 @@ const social=id=>!!platforms[id][4]
 const name=id=>platforms[id][0]
 const stateName={ok:'已完成',empty:'没有结果',blocked:'访问受限',login:'需要登录',permission:'等待授权',unavailable:'暂不可用',busy:'已有任务在运行',ready:'已登录'}
 const isReady=r=>r.status==='ok'||r.status==='empty'
-const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics']):{}
+const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent']):{}
 const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(ext||!social(id)))
 let selected=allowed(prefs.topicSources),pending=[],checking=false
 let authCheck,current,active,job='',budget=[15,30,60].includes(prefs.topicBudget)?prefs.topicBudget:30
@@ -159,28 +161,55 @@ $('connect').onclick=async()=>{
     notify('未能保存来源，请重试。')
   }
 }
-function queryFor(id,p){
-  return ['xhs','zhihu','wiki','x'].includes(id)?p.localQuery:p.englishQuery
+let jobSettings=null
+const reasonText=code=>agentReason(code)+'，保留普通搜索结果。'
+function assistantMode(){
+  if(jobSettings)return jobSettings
+  return {enabled:ext&&$('deep').checked,share:$('share').checked}
 }
 function terms(){
-  const p=planTopic($('topic').value)
-  if($('english').value.trim())p.englishQuery=planTopic($('english').value).localQuery
-  return p
+  const topic=planTopic($('topic').value).localQuery
+  const basic=understand(topic)
+  const base=planTopic(basic.subject||topic)
+  const manual=$('english').hidden?'':$('english').value.trim()
+  const validManual=planTopic(manual).localQuery
+  const p=enrichedTerms(base,null,validManual)
+  return {topic,basic,base,manual:validManual,invalid:!!manual&&!validManual,p}
+}
+function describeQueries(root,entries){
+  const byWord=new Map()
+  root.replaceChildren()
+  for(const {id,query} of entries)
+    byWord.set(query,[...(byWord.get(query)||[]),name(id)])
+  for(const [word,sites] of byWord)root.append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
 }
 function preview(){
-  const p=terms()
-  $('preview').replaceChildren()
-  const byWord=new Map()
-  for(const id of selected){
-    const q=queryFor(id,p)
-    byWord.set(q,[...(byWord.get(q)||[]),name(id)])
-  }
-  for(const [word,sites] of byWord)
-    $('preview').append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
   const hasEnglish=selected.some(id=>!social(id)&&id!=='wiki')
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
-  $('termsTitle').textContent=hasEnglish&&p.englishQuery&&p.localQuery!==p.englishQuery?
-    '英文检索词 · '+p.englishQuery+'　修改':'查看将发送的检索词'
+  const {p,manual}=terms()
+  const deep=assistantMode().enabled
+  $('deepInfo').hidden=!deep
+  $('foot').textContent=deep?'本机 Codex · 账户额度':'本地整理'
+  $('submit').firstChild.textContent=deep?'搜索并解读 ':'开始搜索 '
+  describeQueries($('preview'),selected.map(id=>({id,query:platformTerm(id,p)})))
+  if(deep)$('preview').append(node('p','','上面是基础词。Codex 会按话题调整，手填的英文词优先。'))
+  $('termsTitle').textContent=deep?'基础检索词与手动调整':hasEnglish&&p.english&&p.local!==p.english?
+    '英文检索词 · '+p.english+'　修改':'查看将发送的检索词'
+  if(manual)$('termsTitle').textContent='手动英文检索词 · '+manual
+}
+$('agentControls').hidden=!ext
+if(ext){
+  $('deep').checked=prefs.topicAgent===true
+  $('connectionHint').textContent='先拆词，再总结与建议'
+  agentStatus().then(code=>{
+    if(code==='ready')return
+    $('connectionHint').replaceChildren(agentReason(code)+' ',link('配置 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
+  })
+}
+$('deep').onchange=()=>{
+  if(!$('deep').checked)$('share').checked=false
+  if(ext)chrome.storage.local.set({topicAgent:$('deep').checked}).catch(()=>notify('未能记住设置，本次仍可使用。'))
+  preview()
 }
 function setTopic(text){
   $('topic').value=text
@@ -190,18 +219,18 @@ function setTopic(text){
 }
 function compose(){
   if(!selected.length)return setup()
-  if(!ext)document.querySelector('#compose .fine').textContent='只把检索词发给所选平台。「我更关心」仅在本页参与排序，关页后清除。'
+  if(!ext)$('disclosure').replaceChildren('网页提供普通搜索和 Prompt。自动拆词、跨帖归纳与计划需要 ',link('Chrome 扩展和本机 Codex ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
   $('selected').replaceChildren(...selected.map(badge),selected.length+' 个来源 ›')
   $('selected').title=selected.map(name).join('、')
   $('selected').setAttribute('aria-label','调整来源 '+$('selected').title)
-  $('hints').replaceChildren(...['大模型推理加速','注意力管理','咖啡','论文复现'].map(t=>button(t,()=>setTopic(t))))
+  $('hints').replaceChildren(...['KV Cache 是什么？','如何做好注意力管理？','开源推理框架对比'].map(t=>button(t,()=>setTopic(t))))
   preview()
   show('compose')
   $('topic').focus()
 }
 $('change').onclick=$('selected').onclick=setup
 $('back').onclick=compose
-$('again').onclick=()=>{compose();$('topic').select()}
+$('again').onclick=()=>{$('share').checked=false;compose();$('topic').select()}
 $('topic').oninput=()=>{$('english').value='';preview()}
 $('english').oninput=preview
 $('cancel').onclick=()=>active?.abort()
@@ -221,8 +250,8 @@ async function collect(id,query,controller,progress){
 }
 async function start(){
   if(active||checking)return
-  const p=terms()
-  if(!p.localQuery||!selected.length||selected.some(id=>!queryFor(id,p))){
+  const {topic,basic,base,manual,invalid}=terms()
+  if(!topic||!base.localQuery||!selected.length||invalid){
     const problem='请填写简短的公开话题，去掉链接、邮箱或密钥。'
     if(job)await finishJob(null,problem)
     compose()
@@ -230,33 +259,76 @@ async function start(){
     return
   }
   const controller=active=new AbortController()
+  const mode=assistantMode()
   const focus=$('focus').value.trim()
-  $('progressTitle').textContent=p.localQuery
+  const {signal}=controller
+  const phase=$('phase')
+  $('progressTitle').textContent=topic
   $('jobs').replaceChildren()
   show('working')
+  let report
   try{
-    const sources=await Promise.all(selected.map(async id=>{
-      const li=node('li'),status=node('span','','检索中…')
-      li.append(badge(id),name(id),status)
-      $('jobs').append(li)
-      const r=await collect(id,queryFor(id,p),controller,s=>status.textContent=s)
-      status.textContent=r.status==='ok'?'读到 '+r.items.length+' 条':stateName[r.status]||stateName.unavailable
-      return r
-    }))
-    if(controller.signal.aborted){
-      if(job)await finishJob(null,'已取消')
-      compose()
-      return
+    let plan=null,planError=''
+    if(mode.enabled){
+      phase.textContent='01　/　Codex 正在拆解问题'
+      $('jobs').append(node('li','','匹配检索词，区分概念、行动和比较问题'))
+      const call=await agentCall('plan',{topic},signal)
+      if(signal.aborted)throw Error('cancelled')
+      if(call.ok&&['zh','en','project'].every(k=>planTopic(call.data[k]).localQuery)){
+        plan=call.data
+      }else planError=call.code||'invalid'
     }
-    const curated=curate(sources.flatMap(s=>s.items),{topic:p.localQuery,focus,interests:localTopics})
-    render({topic:p.localQuery,related:p.related,sources,...curated})
-    if(job)await finishJob(current)
+    phase.textContent=plan?'02　/　按平台检索':planError?agentReason(planError)+' · 使用基础词检索':'正在检索'
+    $('jobs').replaceChildren()
+    const words=enrichedTerms(base,plan,manual)
+    const sources=await Promise.all(selected.map(async id=>{
+      const query=platformTerm(id,words)
+      const li=node('li'),status=node('span','','检索中…')
+      const label=node('div','jobName',name(id))
+      label.append(node('small','',query))
+      li.append(badge(id),label,status)
+      $('jobs').append(li)
+      const r=await collect(id,query,controller,s=>status.textContent=s)
+      status.textContent=r.status==='ok'?'读到 '+r.items.length+' 条':stateName[r.status]||stateName.unavailable
+      return {...r,query}
+    }))
+    if(signal.aborted)throw Error('cancelled')
+    const aliases=plan||manual?[...new Set(sources.map(s=>s.query))]:[]
+    const curated=curate(sources.flatMap(s=>s.items),{topic:base.localQuery,focus,interests:localTopics,aliases})
+    const intent=plan?.intent||basic.intent
+    const canRead=mode.enabled&&(!planError||planError==='invalid')
+    report={topic,focus,related:words.related,intent,plan,planError,sources,...curated,
+      pending:canRead,requested:mode.enabled,shared:mode.enabled&&mode.share,issue:canRead?'':planError}
+    render(report)
+    if(canRead){
+      // Let the reader see the selections while Codex is working on them.
+      const packet=readPacket(report,mode.share)
+      const result=await agentCall('read',packet,signal)
+      report.pending=false
+      if(signal.aborted)report.issue='cancelled'
+      else if(!result.ok||!attachReading(report,result.data))report.issue=result.code||'invalid'
+      else report.picks.forEach((p,i)=>{p.readExcerpt=packet.picks[i].excerpt})
+      showAnswer(report)
+      showPicks()
+    }
+    if(job)await finishJob(report)
   }catch{
-    if(job)await finishJob(null,'搜索未完成')
-    compose()
-    notify('整理时出错，请调整话题重试。')
-  }finally{active=null}
+    if(job)await finishJob(null,signal.aborted?'已取消':'搜索未完成')
+    if(report){
+      report.pending=false
+      report.issue='unavailable'
+      showAnswer(report)
+    }else{
+      compose()
+      if(!signal.aborted)notify('整理时出错，请调整话题重试。')
+    }
+  }finally{
+    active=null
+    $('share').checked=false
+    $('change').disabled=$('again').disabled=false
+  }
 }
+$('stopReading').onclick=()=>active?.abort()
 $('ask').onsubmit=e=>{e.preventDefault();start()}
 
 function illustration(){
@@ -285,8 +357,14 @@ function article(p,i){
   const title=node('h3')
   title.append(p.url==='#'?p.title:link(p.title,p.url))
   const value=node('p','value')
-  value.append(node('b','','为什么值得看'),p.value)
-  el.append(lead,title,node('p','excerpt',p.summary),value)
+  value.append(node('b','','为什么值得看'),p.agentValue||p.value)
+  el.append(lead,title,node('p','excerpt',p.agentSummary||p.summary),value)
+  if(p.agentSummary){
+    lead.querySelector('b + span').textContent=p.kind+' · 中文归纳'
+    const original=node('details','original')
+    original.append(node('summary','',p.source+' · 展开摘录'),node('p','',p.readExcerpt||p.summary))
+    el.append(original)
+  }
   const by=node('div','by')
   if(p.author)by.append(authorURL(p)?link(p.author,authorURL(p)):p.author,' · ')
   if(licenseURL(p))by.append(link(p.license,licenseURL(p)),' · ')
@@ -320,22 +398,81 @@ for(const b of $('budget').children)b.onclick=()=>{
   if(ext&&!current.demo)chrome.storage.local.set({topicBudget:budget})
 }
 $('more').onclick=()=>{expanded=!expanded;showPicks();if(!expanded)$('budget').scrollIntoView({block:'center'})}
+function showAnswer(data){
+  const {sources,picks,advice,demo,issue,pending,intent}=data
+  const total=sources.reduce((n,s)=>n+s.items.length,0)
+  const noAccess=sources.every(s=>!isReady(s))
+  const local=!pending&&!data.insight&&picks.length?localInsight(data):null
+  const insight=data.insight||local
+  const mode=demo?'演示 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
+    pending?(picks.length?'精选已到 · 正在解读':'正在解答'):data.plan?'Codex 拆词 · 本地整理':'本地整理'
+  $('reportLabel').textContent=mode+'　/　'+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
+  $('foot').textContent=demo?'演示未联网':data.insight?'本机 Codex · 已完成':data.requested?'已请求 Codex':'本地整理'
+  $('change').disabled=$('again').disabled=!!pending
+  $('stopReading').hidden=!pending
+  $('agentBar').hidden=!(pending||issue||data.planError||data.insight&&!picks.length)
+  $('agentBar').classList.toggle('waiting',!!pending)
+  $('agentText').textContent=pending?(picks.length?'Codex 正在归纳 '+picks.length+' 条精选，可先浏览原文。':'没有合适的帖子，Codex 正在单独解答。'):
+      issue?reasonText(issue):data.insight&&!picks.length?'未读到合适的资料。以下是一般性说明，未获得本轮来源支持。':
+      data.planError?'已按基础词检索，Codex 补充了解读。':''
+  $('recLabel').textContent=insight?({concept:'概念解释',howto:'执行计划',explore:'我的建议'})[intent]:
+    !picks.length?'暂不建议据此行动':pending?'先看一条原文线索':'最值得做的一件事'
+  $('advice').textContent=insight?.answer||(pending?picks[0]?.summary:'')||advice.text||
+    (noAccess?'所选来源都未能完成搜索，请检查登录或网络状态。':total?'读到的内容缺少足够相关的正文，先看看其他来源。':'这次没有找到相关条目，试试更短的关键词。')
+  $('example').hidden=!insight?.example
+  $('example').textContent=insight?.example||''
+  $('refs').replaceChildren(...(insight?.refs||advice.refs).map(n=>button('依据 '+number(n)+'　'+name(picks[n-1].platform)+' ↓',()=>{
+    if(!$('note-'+n)){expanded=true;showPicks()}
+    $('note-'+n).focus({preventScroll:true})
+    $('note-'+n).scrollIntoView({block:'center'})
+  })))
+  $('makePrompt').disabled=!!pending
+  $('answerPanel').hidden=!(insight?.summary||insight?.steps?.length)
+  $('synthesis').hidden=!insight?.summary
+  $('synthesisLabel').textContent=data.insight?(picks.length?'精选摘要':'补充说明'):'原文线索'
+  $('summary').textContent=insight?.summary||''
+  $('steps').hidden=!insight?.steps?.length
+  $('steps').replaceChildren(...(insight?.steps||[]).map((step,i)=>{
+    const li=node('li')
+    li.append(node('b','',number(i+1)+'　'+step.when),node('p','',step.action),node('small','','验收　'+step.check))
+    return li
+  }))
+  $('method').textContent=demo?'内容仅作功能演示，未调用模型。':data.insight&&!picks.length?'Codex 根据通用知识回答，缺少本轮来源佐证。':data.insight?
+    'Codex 依据本轮摘录归纳，可能出错。点击依据查看相应卡片，展开摘录核对。':
+    '本地按主题摘句，保留原文语言。时间按字数估算。帖子及项目自述未经独立核实。'
+  $('copy').disabled=$('download').disabled=!!pending||(!picks.length&&!insight)
+  for(const b of $('related').querySelectorAll('button'))b.disabled=!!pending
+}
+function openPrompt(){
+  if(!current||current.pending)return
+  const answer=current.insight||localInsight(current)
+  $('promptTitle').textContent=({concept:'继续理解这个概念',howto:'把建议变成行动',explore:'继续核对与比较'})[current.intent]||'带着精选继续问'
+  $('promptText').value=readingPrompt({...current,focus:current.shared?current.focus:'',insight:answer})
+  $('promptState').textContent='本地生成 · 可编辑'
+  $('promptDialog').showModal()
+  $('promptText').scrollTop=0
+}
+$('makePrompt').onclick=openPrompt
+$('closePrompt').onclick=()=>$('promptDialog').close()
+$('copyPrompt').onclick=async()=>{
+  const field=$('promptText')
+  if(!field.value.trim())return
+  try{await navigator.clipboard.writeText(field.value);$('promptState').textContent='已复制，可粘贴到 Codex'}
+  catch{field.select();$('promptState').textContent='已选中，请手动复制'}
+}
+$('promptText').oninput=()=>$('promptState').textContent='已编辑，尚未复制'
+$('promptDialog').onclose=()=>{$('promptText').value=''}
 function render(data){
   current=data
   expanded=false
   const {sources,picks,advice,counts,related,topic,demo}=data
   const total=sources.reduce((n,s)=>n+s.items.length,0)
   const done=sources.filter(isReady).length
-  $('reportLabel').textContent=demo?'示例简报　 /　 虚构内容，未联网':'阅读简报　 /　 '+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
   $('reportTitle').textContent=topic
   $('stats').textContent=(demo?'模拟 '+done+' 个来源':done+' / '+sources.length+' 个来源已响应')+'　·　读到 '+total+' 条　·　精选 '+picks.length+' 条'
-  $('recLabel').textContent=picks.length?'最值得做的一件事':'暂不建议据此行动'
-  $('advice').textContent=advice.text||(done===0?'所选来源都未能完成搜索，请检查登录或网络状态。':total?'读到的内容缺少足够相关的正文，先看看其他来源。':'这次没有找到相关条目，试试更短的关键词。')
-  $('refs').replaceChildren(...advice.refs.map(n=>button('依据 '+number(n)+'　'+name(picks[n-1].platform)+' ↓',()=>{
-    if(!$('note-'+n)){expanded=true;showPicks()}
-    $('note-'+n).focus({preventScroll:true})
-    $('note-'+n).scrollIntoView({block:'center'})
-  })))
+  showAnswer(data)
+  $('ranQueries').hidden=!!demo
+  if(!demo)describeQueries($('sent'),sources)
   $('coverage').replaceChildren()
   for(const s of sources){
     const line=node('div','src')
@@ -361,22 +498,30 @@ function render(data){
   $('explain').textContent=[counts.duplicates?'合并 '+counts.duplicates+' 条重复内容':'',counts.insufficient?'跳过 '+counts.insufficient+' 条材料不足或受限的内容':'',counts.offTopic?'过滤 '+counts.offTopic+' 条偏题内容':'',total-excluded>picks.length?'其余 '+(total-excluded-picks.length)+' 条未入前五':''].filter(Boolean).join('，')
   $('related').hidden=!related.length
   $('related').replaceChildren(node('h2','','接着探索'),...related.map(t=>button(t+' ↗',()=>setTopic(t),'chip')))
-  $('copy').disabled=$('download').disabled=!picks.length
+  for(const b of $('related').querySelectorAll('button'))b.disabled=!!data.pending
   showPicks()
   show('result')
   $('reportTitle').focus({preventScroll:true})
 }
 function asText(){
   const {demo,topic,picks,advice}=current
-  const lines=[(demo?'【虚构示例】':'')+'拾读 · '+topic,'','建议　'+advice.text+'（依据 '+advice.refs.map(number).join('、')+'）']
+  const insight=current.insight||localInsight(current)
+  const lines=[(demo?'【虚构示例】':'')+'拾读 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
+  if(insight?.example)lines.push(insight.example)
+  if(insight?.summary)lines.push('','摘要　'+insight.summary)
+  const refs=insight?.refs||advice.refs
+  if(refs.length)lines.push('依据　'+refs.map(number).join('、'))
+  for(const s of insight?.steps||[])lines.push('',s.when+'　'+s.action,'验收　'+s.check)
   for(const [i,p] of picks.entries()){
-    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title,p.source+'　'+p.summary,'用途　'+p.value)
+    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title)
+    if(p.agentSummary)lines.push('归纳　'+p.agentSummary)
+    lines.push(p.source+'　'+p.summary,'用途　'+(p.agentValue||p.value))
     if(!demo)lines.push([p.author,authorURL(p),p.url,p.license,licenseURL(p)].filter(Boolean).join('　'))
   }
   return lines.concat('',$('method').textContent).join('\n')
 }
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(asText());notify('已复制全部 '+current.picks.length+' 条精选和建议')}
+  try{await navigator.clipboard.writeText(asText());notify(current.picks.length?'已复制简报和 '+current.picks.length+' 条精选':'已复制本轮解答')}
   catch{notify('无法写入剪贴板，可以点「导出」保存简报。')}
 }
 $('download').onclick=()=>{
@@ -397,7 +542,18 @@ function sample(){
   ]
   const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,demo:true,coverage:body?'body':'title'}))
   const sources=['zhihu','x','xhs'].map(id=>({id,status:'ok',items:items.filter(p=>p.platform===id)}))
-  render({demo:true,topic,related:planTopic(topic).related,sources,...curate(items,{topic})})
+  const report={demo:true,topic:'如何做好注意力管理？',intent:'howto',related:planTopic(topic).related,sources,...curate(items,{topic})}
+  const reviews={
+    zhihu:['只留紧急通知，分别记录每个工作时段的中断次数。','测清楚一天里最常打断你的消息来自哪里。'],
+    xhs:['通勤时按问题收集资料，留到整段时间核实。','把筛选和深读分开，减少任务切换。'],
+    x:['睡前只选三篇，第二天回顾真正用到的内容。','用有没有改变做法来判断阅读价值。']
+  }
+  attachReading(report,{intent:'howto',summary:'三条经验分别限制消息打扰、碎片阅读和睡前阅读量。共同点是先给注意力设一个可观察的边界。',answer:'先做两轮各 25 分钟的对照，看看关掉非紧急通知能少被打断几次。',example:'',refs:[1],steps:[
+    {when:'第一轮',action:'照常工作，边做边记每次中断的原因。',check:'得到一份中断清单。'},
+    {when:'第二轮',action:'只留紧急提醒，再做一段同类任务。',check:'记录中断数和完成量。'},
+    {when:'收工前',action:'对照两轮记录，决定明天保留哪些提醒。',check:'中断减少，完成量未降。'}
+  ],cards:report.picks.map((p,i)=>({ref:i+1,summary:reviews[p.platform][0],value:reviews[p.platform][1]}))})
+  render(report)
 }
 $('sample').onclick=sample
 const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
@@ -405,12 +561,17 @@ async function finishJob(data,error){
   const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage']
   const result={topic:data?.topic||$('topic').value,picks:data?.picks.map(p=>Object.fromEntries(keys.map(k=>[k,String(p[k]??'')])))||[],
     advice:data?.advice||{text:'',refs:[]},sources:data?.sources.map(s=>({id:s.id,status:s.status,count:s.items.length}))||[]}
+  if(data?.requested){
+    result.agent=data.insight&&data.plan?'complete':data.issue==='cancelled'?'cancelled':data.plan||data.insight?'partial':'unavailable'
+    if(data.plan)result.plan=data.plan
+    if(data.insight)result.insight=data.insight
+  }
   if(error)result.error=error
   try{
     const reply=await native('topic-finish',{result})
     if(!reply?.ok)throw Error()
   }catch{notify('简报未能交回本机助手。')}
-  finally{job=''}
+  finally{job='';jobSettings=null}
 }
 async function runJob(token){
   job=token
@@ -423,9 +584,11 @@ async function runJob(token){
     notify('没有找到有效的本机搜索任务。')
     return
   }
+  jobSettings={enabled:data.codex===true,share:data.share_focus===true}
   $('topic').value=data.topic
   $('focus').value=data.focus||''
   if(data.platforms?.length)selected=allowed(data.platforms)
+  preview()
   if(!selected.length){
     await finishJob(null,'请在拾读中选择来源，或显式指定搜索平台。')
     setup()
