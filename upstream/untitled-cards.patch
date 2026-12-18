@@ -1,0 +1,130 @@
+diff --git a/src/content.ts b/src/content.ts
+index e23a426d47af2582946108acc2bb2e7ec402106a..ec7e8c098c3c22437850df9999746ce880497253 100644
+--- a/src/content.ts
++++ b/src/content.ts
+@@ -232,6 +232,19 @@ function noteTitle(link: HTMLAnchorElement): string {
+   return (link.textContent || "").replace(/\s+/g, " ").trim();
+ }
+ 
++// Modified by Rednote Brief: keep untitled, already rendered image cards.
++// Only admit canonical note paths on the extension's host. Ignore unrelated empty links.
++function isUntitledImageCard(link: HTMLAnchorElement): boolean {
++  return link.matches("section.note-item a.cover") && Boolean(link.querySelector("img"))
++    && link.origin === "https://www.xiaohongshu.com" && !link.username && !link.password
++    && /^\/(?:explore|search_result|discovery\/item|user\/profile\/[a-f\d]{24})\/[a-f\d]{24}\/?$/i.test(link.pathname);
++}
++
++// UI only. The candidate remains untitled for keyword matching, task data and export.
++function candidateLabel(item: AutoClipCandidate): string {
++  return item.title || `无标题图卡 · ${noteIdFromXiaohongshuUrl(item.url).slice(-6)}`;
++}
++
+ function candidatePreview(
+   link: HTMLAnchorElement,
+   cache: WeakMap<Element, CandidatePreview>
+@@ -265,7 +278,7 @@ function collectCandidates(): void {
+     const noteId = noteIdFromXiaohongshuUrl(link.href);
+     if (!noteId) continue;
+     const title = noteTitle(link);
+-    if (!title || title.length > 180) continue;
++    if (title.length > 180 || (!title && !isUntitledImageCard(link))) continue;
+     const existing = next.get(noteId);
+     const preview = workspaceMode ? candidatePreview(link, previewCache) : {};
+     if (!existing || title.length > existing.title.length) {
+@@ -517,7 +530,7 @@ function renderTaskState(): void {
+     : "任务状态";
+   panelElement<HTMLElement>("[data-role='progress-value']").textContent = `${panelState.progress}%`;
+   summary.textContent = panelState.running
+-    ? `${current?.title || "准备任务"} · ${stageLabels[panelState.stage || ""] || statusLabels[current?.status || ""] || "处理中"}`
++    ? `${current ? candidateLabel(current) : "准备任务"} · ${stageLabels[panelState.stage || ""] || statusLabels[current?.status || ""] || "处理中"}`
+     : panelState.queue.length > 0
+       ? panelState.stopRequested
+         ? `任务已停止，完成 ${completed + skipped} 篇，未处理 ${canceled} 篇，失败 ${failed} 篇`
+@@ -547,7 +560,7 @@ function renderTaskState(): void {
+       status.textContent = statusLabels[item.status] || item.status;
+       const detail = document.createElement("span");
+       detail.className = "queue-title";
+-      detail.textContent = `${item.title}${item.error ? ` · ${displayError(item.error)}` : ""}`;
++      detail.textContent = `${candidateLabel(item)}${item.error ? ` · ${displayError(item.error)}` : ""}`;
+       row.append(status, detail);
+       return row;
+     }));
+@@ -680,7 +693,8 @@ function renderMatches(query: string): void {
+     list.replaceChildren(empty);
+   } else {
+     const completedIds = historyNoteIds();
+-    list.replaceChildren(...matches.map(([noteId, item]) => {
++    list.replaceChildren(...matches.map(([noteId, candidate]) => {
++      const item = { ...candidate, title: candidateLabel(candidate) };
+       const row = document.createElement("div");
+       row.className = "match-row";
+       const checkbox = document.createElement("input");
+diff --git a/tests/untitled-cards.mjs b/tests/untitled-cards.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed0260e0b5166595703133dd423537bee336a14c
+--- /dev/null
++++ b/tests/untitled-cards.mjs
+@@ -0,0 +1,63 @@
++// SPDX-License-Identifier: Apache-2.0
++// Rednote Brief regression. Only synthetic HTML in an offline temporary Chromium profile.
++import { strict as assert } from "node:assert";
++import { readFileSync } from "node:fs";
++import { stripTypeScriptTypes } from "node:module";
++import test from "node:test";
++import { chromium } from "playwright-core";
++
++test("untitled image cards remain selectable without inventing searchable titles", async (t) => {
++  const source = readFileSync("src/content.ts", "utf8");
++  const end = source.indexOf("chrome.runtime.onMessage.addListener");
++  assert.ok(end > 0, "Review content script startup before updating this fixture");
++  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ offline: true, serviceWorkers: "block" });
++  const requests = [];
++  await page.route("**/*", route => { requests.push(route.request().url()); return route.abort(); });
++  const id = "abcdef0123456789abcdef01";
++  const href = "https://www.xiaohongshu.com/explore/" + id;
++  const cover = url => '<a class="cover" href="' + url + '"><img alt="untrusted text"></a>';
++  await page.setContent('<main></main><section class="note-item">' + cover(href) +
++    cover(href + "?from=feed") + cover(href.replace(id, "5".repeat(24)) + "-invalid") +
++    cover(href.replace(id, "6".repeat(24)) + "/extra") +
++    cover(href.replace("www.", "bad.").replace(id, "4".repeat(24))) + cover(href.replace(id, "123")) +
++    '<a class="cover" href="' + href.replace(id, "2".repeat(24)) + '"></a></section>' +
++    cover(href.replace(id, "3".repeat(24))));
++  // Load declarations only. No extension startup, messaging or batch processing.
++  await page.addScriptTag({ content: stripTypeScriptTypes(source.slice(0, end)) });
++  await page.evaluate(() => {
++    root = document.querySelector("main").attachShadow({ mode: "open" });
++    root.innerHTML = '<div id="' + PANEL_ID + '"><div data-role="matches"></div>' +
++      '<i data-role="source-count"></i><i data-role="match-count"></i>' +
++      '<i data-role="selected-count"></i><button data-action="start"></button></div>';
++    renderMatches("");
++  });
++  const box = page.locator(".match-row input");
++  assert.equal(await box.count(), 1);
++  assert.equal(await box.isChecked(), false);
++  assert.match(await page.locator(".match-title").textContent(), /无标题图卡/);
++  assert.equal(await page.locator(".match-link").getAttribute("href"), href);
++  assert.equal(await page.evaluate(key => candidates.get(key).title, id), "");
++  await box.check();
++  await page.evaluate(() => renderMatches("无标题图卡"));
++  assert.equal(await box.count(), 0);
++  await page.evaluate(url => {
++    const link = document.createElement("a");
++    link.href = url;
++    link.textContent = "A";
++    document.querySelector("section").append(link);
++    renderMatches("");
++  }, href);
++  assert.equal(await box.count(), 1);
++  assert.equal(await box.isChecked(), true);
++  assert.equal(await page.locator(".match-title").textContent(), "A");
++  await page.evaluate(() => {
++    const card = document.querySelector("section");
++    card.prepend(card.lastElementChild);
++    renderMatches("");
++  });
++  assert.equal(await box.count(), 1);
++  assert.equal(await page.locator(".match-title").textContent(), "A");
++  assert.deepEqual(requests, []);
++});

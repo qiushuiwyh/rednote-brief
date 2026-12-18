@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>拾读 · Rednote Brief</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><strong><svg class="logo" viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M2 4a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v27l-12-7-12 7z"/><path fill="none" stroke="#fffaee" stroke-width="2.3" stroke-linecap="round" d="M8 9h12M8 15h7"/></svg>拾读</strong><span class="sub">REDNOTE BRIEF</span><button class="plain" id="clear" disabled>清空本轮</button></header>
+<main>
+  <div class="timebar"><span>我有</span><div id="budget" role="group" aria-label="阅读时间预算">
+    <button data-seconds="15" aria-pressed="false">15 秒</button>
+    <button data-seconds="30" aria-pressed="true">30 秒</button>
+    <button data-seconds="60" aria-pressed="false">1 分钟</button>
+  </div></div>
+  <section id="reading" aria-label="精读短卡" hidden>
+    <div class="lead"><span id="edition"></span><button id="exitSample" class="plain" hidden>退出示例</button></div>
+    <div class="overview"><h1 id="leadTitle"></h1><span id="estimate"></span></div>
+    <div id="cards"></div>
+    <div class="endline"><span id="endnote"></span><button class="plain" id="expandCards" hidden></button></div>
+    <button class="plain" id="copyCards" hidden>复制这份简报</button>
+  </section>
+  <section id="controls" aria-label="阅读材料与设置">
+  <div class="bar">
+    <button id="scan" class="primary">读取本页</button>
+    <button id="import">导入</button><input id="files" type="file" accept=".json,.jsonl,.md,.markdown" multiple hidden>
+    <label>挑出最多 <select id="limit"><option>3</option><option>5</option><option>10</option></select> 条</label>
+  </div>
+  <div id="help" hidden>可直接导入 Mac 截图识字稿，也支持 OpenCLI、xhs-favorites 的推荐列表和 REDnote Clipper、Xiaohongshu Importer 的 Markdown。最多 20 个文件，每个 1 MiB。</div>
+  <details class="filter"><summary>兴趣词<span id="terms"></span></summary>
+    <label for="topics">用逗号分隔，最多 24 个。用 @昵称 精确匹配作者。</label>
+    <textarea id="topics" rows="2" maxlength="320"></textarea>
+    <label for="mute">排除词与作者</label>
+    <input id="mute" maxlength="320" placeholder="例如 抽奖，带货，@示例作者">
+    <button id="forget" class="plain">忘记已读</button>
+    <button id="reset" class="plain">恢复默认兴趣</button>
+  </details>
+  <details id="auto" hidden>
+    <summary id="headline">每日精读与兴趣学习</summary>
+    <label><input id="daily" type="checkbox"> 允许本机早报自动读取精选笔记</label><br>
+    <label><input id="learning" type="checkbox"> 根据主动阅读和反馈调整排序</label>
+    <div id="description"></div>
+    <div id="lately"></div>
+    <button id="unlearn" class="plain">清空兴趣记录</button>
+  </details>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="list"></div>
+  <button id="mark" hidden class="plain">将所选标为已读</button>
+  <details id="rest" hidden><summary id="more"></summary><div id="others"></div></details>
+  </section>
+</main>
+<footer><div><button class="primary" id="copy" disabled>复制材料给 ChatGPT</button><button id="save" disabled>导出 .md</button></div>
+<small>本地摘句和用途建议未经外部核实。复制材料后请检查再发送。</small></footer>
+<script type="module" src="popup.mjs"></script>
+</body></html>

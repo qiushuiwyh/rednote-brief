@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "拾读 · Rednote Brief",
+  "version": "0.3.0",
+  "description": "把小红书笔记整理成两句短卡。选 15、30 或 60 秒，先看讲了什么、对你有什么用。",
+  "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],
+  "host_permissions": ["https://www.xiaohongshu.com/*"],
+  "background": {"service_worker":"feedback.mjs","type":"module"},
+  "content_scripts":[{"matches":["https://www.xiaohongshu.com/explore*","https://www.xiaohongshu.com/search_result*","https://www.xiaohongshu.com/discovery/item/*"], "js":["attention.js"], "run_at":"document_idle"}],
+  "action": {"default_popup": "index.html", "default_title": "拾读 · 整理小红书"}
+}
