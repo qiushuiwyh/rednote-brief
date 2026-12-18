@@ -45,8 +45,11 @@ function button(text,fn,cls=''){
   b.onclick=fn
   return b
 }
+const githubMark=()=>$('gitIcon').content.cloneNode(true)
+$('repo').append(githubMark())
 function badge(id){
   const b=node('span','badge',platforms[id][1])
+  if(id==='github')b.replaceChildren(githubMark())
   b.dataset.id=id
   b.style.setProperty('--color',platforms[id][2])
   b.title=name(id)
@@ -92,8 +95,7 @@ function updateChecks(){
 }
 function setup(draft){
   $('setup').hidden=false
-  pending=draft??(selected.length?[...selected]:['github','hn','wiki'])
-  $('back').hidden=!selected.length
+  pending=draft??[...selected]
   $('platforms').replaceChildren()
   for(const community of [false,true]){
     const title=node('h2','sourceName',community?'社交平台':'公开资料')
@@ -153,6 +155,7 @@ async function confirmSources(searchNow=false){
     }
     if(ext)await chrome.storage.local.set({topicSources:pending})
     selected=allowed(pending)
+    prefs.topicSources=selected
     checking=false
     updateChecks()
     $('setup').hidden=true
@@ -193,9 +196,10 @@ function preview(){
   const sources=open?pending:selected
   const chooser=$('selected')
   chooser.setAttribute('aria-expanded',String(open))
-  chooser.replaceChildren(...sources.map(badge),node('span','totalSites',sources.length+' 个来源'),node('span','chevron',open?'⌃':'⌄'))
+  chooser.replaceChildren(...sources.slice(0,3).map(badge),node('span','totalSites',sources.length+' 个来源'),node('span','chevron'))
   chooser.title=open?'收起来源并确认选择':'调整搜索来源'
   chooser.setAttribute('aria-label',chooser.title+' '+sources.map(name).join('、'))
+  $('hints').hidden=open
   const hasEnglish=sources.some(id=>!social(id)&&id!=='wiki')
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
   const {p,manual}=terms()
@@ -204,7 +208,9 @@ function preview(){
   $('effortToggle').disabled=!deep||levels.length<2||checking
   $('foot').textContent=deep?'Codex · '+(efforts[assistantMode().effort]?.[0]||'低')+'强度':'本地整理'
   if(ext)$('disclosure').textContent=deep?'所选平台只收到检索词。已保存的兴趣词留在本机。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
-  $('submit').firstChild.textContent=deep?'搜索并解读 ':'开始搜索 '
+  $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
+  $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
+  $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
   describeQueries($('preview'),sources.map(id=>({id,query:platformTerm(id,p)})))
   if(deep)$('preview').append(node('p','','上面是基础词。Codex 会按话题调整，手填的英文词优先。'))
   $('termsTitle').textContent=deep?'基础检索词与手动调整':hasEnglish&&p.english&&p.local!==p.english?
@@ -214,11 +220,11 @@ function preview(){
 // The installed agent advertises which reasoning levels are available.
 // Browser-only searches never contact a local agent.
 const efforts={
-  low:['低','快速浏览，了解一个名词'],
-  medium:['中','日常归纳，整理几篇材料'],
-  high:['高','比较方案，制定行动计划'],
-  xhigh:['超高','交叉核对有分歧的观点'],
-  max:['最高','分析条件多、取舍复杂的问题']
+  low:['低','快速了解概念'],
+  medium:['中','归纳几篇材料'],
+  high:['高','比较方案，制定计划'],
+  xhigh:['超高','交叉核对不同观点'],
+  max:['最高','分析复杂取舍']
 }
 let levels=[],chosenEffort='low'
 function meter(el,value){
@@ -228,6 +234,7 @@ function meter(el,value){
 function selectEffort(value,remember=false){
   chosenEffort=value
   $('effortValue').textContent=efforts[value][0]
+  $('effortToggle').setAttribute('aria-label','推理强度，当前为'+efforts[value][0])
   meter($('effortToggle').querySelector('.meter'),value)
   for(const input of $('effortOptions').querySelectorAll('input'))input.checked=input.value===value
   if(remember&&ext)chrome.storage.local.set({topicEffort:value}).catch(()=>notify('仅本次使用这个强度。'))
@@ -238,9 +245,9 @@ function effortPanel(open){
   $('effortToggle').setAttribute('aria-expanded',String(open))
   if(open){
     const list=$('effortList')
-    list.classList.remove('above')
-    if(list.getBoundingClientRect().bottom>innerHeight-8&&$('effortBox').getBoundingClientRect().top>list.offsetHeight+12)
-      list.classList.add('above')
+    const room=innerHeight-$('effortToggle').getBoundingClientRect().bottom-16
+    // Keep the question visible on short screens. Scroll the menu if needed.
+    list.classList.toggle('above',room<180&&$('effortToggle').getBoundingClientRect().top>list.offsetHeight+16)
     list.querySelector(':checked')?.focus({preventScroll:true})
     list.scrollIntoView({block:'nearest'})
   }
@@ -300,18 +307,20 @@ function setTopic(text){
   $('topic').focus()
 }
 function compose(open=false,draft=null){
-  if(!ext)$('disclosure').replaceChildren('网页支持普通搜索和生成 Prompt。要自动总结并制定计划，请使用 ',link('Mac 版 Chrome 扩展与 Codex ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
+  if(!selected.length)selected=['github','hn','wiki']
+  if(!ext)$('disclosure').replaceChildren('只向已选平台发送检索词。',link('接入 Codex 深读 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
   const examples=[['KV Cache','KV Cache 是什么？'],['注意力管理','如何做好注意力管理？'],['推理框架对比','开源推理框架对比']]
-  $('hints').replaceChildren(node('span','','试试'),...examples.map(([short,t])=>{
+  const icons=$('hintIcons').content.children
+  $('hints').replaceChildren(...examples.map(([short,t],i)=>{
     const b=button('',()=>setTopic(t))
-    b.append(node('span','wideHint',t),node('span','shortHint',short))
+    b.append(icons[i].cloneNode(true),node('span','wideHint',t),node('span','shortHint',short))
     b.title=t
     return b
   }))
   show('compose')
   $('setup').hidden=true
   $('submit').disabled=false
-  if(open||!selected.length||draft)setup(draft)
+  if(open||draft)setup(draft)
   else preview()
 }
 function takeDraft(){
@@ -329,7 +338,26 @@ $('selected').onclick=()=>{
   }else if(pending.length)confirmSources()
   else notify('请至少选择一个来源。')
 }
-$('back').onclick=()=>{compose();$('selected').focus()}
+$('back').onclick=()=>{
+  $('setup').hidden=true
+  $('submit').disabled=false
+  preview()
+  $('selected').focus()
+}
+$('customize').onclick=()=>{
+  const preferences=$('preferences')
+  preferences.hidden=!preferences.hidden
+  $('customize').setAttribute('aria-expanded',String(!preferences.hidden))
+  if(!preferences.hidden)$('focus').focus()
+}
+$('compose').addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||checking)return
+  if(!$('setup').hidden)$('back').click()
+  else if(!$('preferences').hidden){
+    $('customize').click()
+    $('customize').focus()
+  }
+})
 $('again').onclick=()=>{$('share').checked=false;compose(false,takeDraft());$('topic').select()}
 $('about').onclick=$('footAbout').onclick=()=>{
   if(location.hash!=='#demo')history.replaceState(null,'','#about')
@@ -340,7 +368,7 @@ $('story').onclose=()=>{
 }
 $('storyDone').onclick=$('closeStory').onclick=()=>$('story').close()
 $('topic').oninput=()=>{$('english').value='';preview()}
-$('english').oninput=preview
+$('english').oninput=$('focus').oninput=preview
 $('cancel').onclick=()=>active?.abort()
 addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})
 
@@ -443,23 +471,13 @@ $('ask').onsubmit=e=>{
   e.preventDefault()
   if(checking||active)return
   if(!$('setup').hidden)confirmSources(true)
-  else start()
+  else if(ext&&!allowed(prefs.topicSources).length){
+    // Persist the initial public choices only when first used.
+    pending=[...selected]
+    confirmSources(true)
+  }else start()
 }
 
-function illustration(){
-  const svg=$('art')
-  const add=(type,attrs)=>{
-    const el=document.createElementNS('http://www.w3.org/2000/svg',type)
-    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
-    svg.append(el)
-  }
-  for(let i=0;i<=32;i++){
-    const d='M-18 '+(220-4*i)+' C100 '+(222-8*i)+' 123 '+(-60+7*i)+' 209 91 S350 '+(206-i*10)+' 400 '+(92-i*4)
-    add('path',{d,stroke:'#b9e7bb',fill:'none','stroke-width':.8,opacity:.22+i*.008})
-  }
-  for(const radius of [16,35,68,103])add('circle',{cx:209,cy:91,r:radius,fill:'none',stroke:'#d8ecc1',opacity:.23,'stroke-dasharray':radius>50?'3 6':'0'})
-  add('circle',{cx:209,cy:91,r:6,fill:'#e2f5a5'})
-}
 const number=n=>String(n).padStart(2,'0')
 const authorURL=p=>/^https:\/\/stackoverflow\.com\/users\/\d+$/.test(p.authorURL||'')?p.authorURL:''
 const licenseURL=p=>/^CC BY-SA (2\.5|3\.0|4\.0)$/.test(p.license||'')?'https://creativecommons.org/licenses/by-sa/'+p.license.slice(-3)+'/':''
@@ -526,7 +544,7 @@ function showPicks(){
     return entry
   }))
   if(!n)$('notes').append(node('p','empty','本次没有可推荐的内容。可以换一个更具体的关键词，或调整搜索来源。'))
-  $('howmany').textContent=n?n+' / '+picks.length+' · '+sum+' 秒':''
+  $('howmany').textContent=n?n+' / '+picks.length+' · 约 '+sum+' 秒':''
   $('budget').hidden=!n
   $('more').hidden=expanded?picks.length<2:n===picks.length
   $('more').textContent=expanded?'恢复限时阅读':'再看 '+(picks.length-n)+' 条 ↓'
@@ -563,7 +581,7 @@ function showAnswer(data){
     (noAccess?'所选来源都未能完成搜索，请检查登录或网络状态。':total?'读到的内容缺少足够相关的正文，先看看其他来源。':'这次没有找到相关条目，试试更短的关键词。')
   $('example').hidden=!insight?.example
   $('example').textContent=insight?.example||''
-  $('refs').replaceChildren(...(insight?.refs||advice.refs).map(n=>button('依据 '+number(n)+'　'+name(picks[n-1].platform)+' ↓',()=>{
+  $('refs').replaceChildren(...(insight?.refs||advice.refs).map(n=>button('依据 '+number(n)+' · '+name(picks[n-1].platform)+' ↓',()=>{
     if(!$('note-'+n)){expanded=true;showPicks()}
     $('note-'+n).focus({preventScroll:true})
     $('note-'+n).scrollIntoView({block:'center'})
@@ -573,7 +591,9 @@ function showAnswer(data){
   $('synthesis').hidden=!insight?.summary
   $('synthesisLabel').textContent=data.insight?(picks.length?'精选摘要':'补充说明'):'原文线索'
   $('summary').textContent=insight?.summary||''
-  $('steps').hidden=!insight?.steps?.length
+  $('plan').hidden=!insight?.steps?.length
+  $('plan').open=false
+  $('planLabel').textContent='分 '+(insight?.steps?.length||0)+' 步执行'
   $('steps').replaceChildren(...(insight?.steps||[]).map((step,i)=>{
     const li=node('li')
     li.append(node('b','',number(i+1)+'　'+step.when),node('p','',step.action),node('small','','验收　'+step.check))
@@ -694,7 +714,7 @@ function sample(){
     xhs:['通勤时按问题收集资料，留到整段时间核实。','把筛选和深读分开，减少任务切换。'],
     x:['睡前只选三篇，第二天回顾真正用到的内容。','用有没有改变做法来判断阅读价值。']
   }
-  attachReading(report,{intent:'howto',summary:'三位作者分别试了关提醒、通勤时筛选资料和睡前只读三篇。可以先记录一天，看看哪种打扰最常发生。',answer:'先做两轮各 25 分钟的对照，看看关掉非紧急通知能少被打断几次。',example:'',refs:[1],steps:[
+  attachReading(report,{intent:'howto',summary:'工作时只留紧急提醒，通勤时按问题筛选资料，睡前只读三篇。',answer:'做两轮 25 分钟的对照，看看关掉普通通知后能少被打断几次。',example:'',refs:[1],steps:[
     {when:'第一轮',action:'照常工作，边做边记每次中断的原因。',check:'得到一份中断清单。'},
     {when:'第二轮',action:'只留紧急提醒，再做一段同类任务。',check:'记录中断数和完成量。'},
     {when:'收工前',action:'对照两轮记录，决定明天保留哪些提醒。',check:'中断减少且完成量未降，再保留新设置。'}
@@ -742,7 +762,6 @@ async function runJob(token){
   }
   return start()
 }
-illustration()
 const token=location.hash.match(/^#job=([a-f0-9]{24})$/)?.[1]
 if(token&&ext)await runJob(token)
 else if(location.hash==='#demo')sample()

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "拾读 · Shidu",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "让本机 Codex 拆解问题、跨平台搜集资料、逐条总结，按需解释概念或给出可执行的计划。支持一键生成 Prompt。",
   "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],
   "host_permissions": ["https://www.xiaohongshu.com/*"],

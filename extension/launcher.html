@@ -8,25 +8,23 @@
 </head>
 <body>
   <header>
-    <svg width="19" height="23" viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M2 4a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v27l-12-7-12 7z"/><path fill="none" stroke="#fffaee" stroke-width="2.3" stroke-linecap="round" d="M8 9h12M8 15h7"/></svg>
-    <strong>拾读</strong><span>SHIDU</span><small id="sources"></small>
+    <svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6.5 15 11v17L2 22.5Z" fill="#668aff"/><path d="M6 2.5 15 10v18L6 20Z" fill="#3457ed"/><path d="m17 11 13-4.5v16L17 28Z" fill="#2443d2"/><path d="m17 10 9-7.5V20l-9 8Z" fill="#5581ff"/></svg>
+    <strong>拾读</strong><span>Shidu</span><small id="sources"></small>
   </header>
   <main>
     <button id="search" aria-label="关联搜索，在新标签页打开">
-      <svg class="orbit" aria-hidden="true" viewBox="0 0 112 132">
-        <g fill="none" stroke="currentColor">
-          <circle cx="88" cy="94" r="77"/><circle cx="88" cy="94" r="61"/>
-          <circle cx="88" cy="94" r="45"/><circle cx="88" cy="94" r="29"/>
-        </g>
-        <circle cx="66" cy="55" r="4" fill="#c0dfad"/>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 4a7 7 0 1 0 7 7m-2 5 5 5"/>
+        <path d="M18 2q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z" fill="currentColor" stroke="none"/>
       </svg>
-      <b>关联搜索</b>
-      <span>让 Codex 解读精选，<br>解释概念或制定计划。</span>
+      <span><b>关联搜索</b>跨平台搜索，可用 Codex 解读</span>
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
     </button>
     <button id="read">
-      <b>小红书推荐精读</b>
-      <span>把当前页面的笔记整理成短卡</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
+      </svg>
+      <span><b>小红书推荐精读</b>把当前页的笔记整理成短卡</span>
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     </button>
     <p id="error" role="alert" hidden>未能打开搜索页，请重试。</p>

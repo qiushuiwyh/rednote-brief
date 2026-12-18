@@ -5,181 +5,101 @@
 <link rel="stylesheet" href="search.css"></head>
 <body>
 <header><div class="rail">
- <div class="brand"><svg width="24" height="29" viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M2 4a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v27l-12-7-12 7z"/><path fill="none" stroke="#fffaee" stroke-width="2.3" stroke-linecap="round" d="M8 9h12M8 15h7"/></svg>拾读</div>
- <span class="product">SHIDU</span>
+ <div class="brand"><svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6.5 15 11v17L2 22.5Z" fill="#668aff"/><path d="M6 2.5 15 10v18L6 20Z" fill="#3457ed"/><path d="m17 11 13-4.5v16L17 28Z" fill="#2443d2"/><path d="m17 10 9-7.5V20l-9 8Z" fill="#5581ff"/></svg>拾读<span>Shidu</span></div>
+ <template id="gitIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.12.78-.24.78-.55v-2.14c-3.22.7-3.9-1.36-3.9-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.72.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.75 2.7 1.24 3.36.95.1-.74.4-1.24.73-1.53-2.57-.29-5.26-1.28-5.26-5.7 0-1.26.46-2.3 1.2-3.1-.12-.29-.53-1.46.12-3.05 0 0 .97-.32 3.16 1.18a11.1 11.1 0 0 1 5.77 0c2.19-1.5 3.16-1.18 3.16-1.18.65 1.59.24 2.76.12 3.05.75.8 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.13v3.14c0 .31.2.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></svg></template>
  <div class="spacer"></div>
- <button class="toplink" id="about" aria-haspopup="dialog">为什么做拾读</button>
- <a class="toplink" id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
- <button class="outline" id="sample"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55"><circle cx="10" cy="10" r="8.5"/><path d="M8 6.5L13 10L8 13.5Z" fill="currentColor" stroke-linejoin="round"/></svg>看 30 秒示例</button>
+ <button class="toplink" id="about" aria-haspopup="dialog">关于拾读</button>
+ <button class="outline" id="sample"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="m8.5 7 4.4 3-4.4 3Z" fill="currentColor" stroke-linejoin="round"/></svg>看示例</button>
+ <a id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" aria-label="GitHub 项目主页" rel="noopener noreferrer"></a>
  <button class="outline" id="change" hidden>调整来源</button>
- <button class="dark" id="again" hidden>新搜索 <span>↗</span></button>
+ <button class="dark" id="again" hidden>新搜索 <span>＋</span></button>
 </div></header>
 <main>
 <section id="compose" hidden>
   <div class="intro">
-    <h1>把注意力留给<br><em>值得读的内容。</em></h1>
-    <div class="landscape" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" class="bookplate" viewBox="0 0 480 250" aria-hidden="true">
- <defs>
-  <linearGradient id="sdb-sun" x2="0" y2="1">
-   <stop stop-color="#edaa53"/><stop offset="1" stop-color="#f6d393"/>
-  </linearGradient>
-  <linearGradient id="sdb-sheet">
-   <stop stop-color="#fbf3d9"/><stop offset=".24" stop-color="#fffdf0"/>
-   <stop offset=".48" stop-color="#f8efcf"/><stop offset=".5" stop-color="#dbceb0"/>
-   <stop offset=".54" stop-color="#fff6de"/><stop offset=".81" stop-color="#fffdf0"/>
-   <stop offset="1" stop-color="#f2e8c8"/>
-  </linearGradient>
-  <linearGradient id="sdb-leaves">
-   <stop stop-color="#efdfbc"/><stop offset=".23" stop-color="#fff6dc"/>
-   <stop offset=".5" stop-color="#b8ae8e"/><stop offset=".76" stop-color="#fbefd0"/>
-   <stop offset="1" stop-color="#c9b997"/>
-  </linearGradient>
-  <path id="sdb-pine" d="m0 0-4 12 2-1-5 9 4-1-7 10 5-1-8 11 7-2-10 12 10-3-12 14 16-4 1 11h2l1-11 16 4L7 46l9 3L6 37l7 2-8-11 5 1-7-10 4 1-5-9 2 1Z"/>
-  <path id="sdb-bird" d="M0 0q7 0 10 4Q13-1 22-2q-8 3-12 9Q7 3 0 0"/>
-  <path id="sdb-page" d="M34 179c82-23 136-3 206 18 55-20 118-42 206-18"/>
- </defs>
- <!-- Gold sun and vapor -->
- <g transform="translate(300 65)">
-  <circle r="57" fill="none" stroke="#dda351" stroke-width=".65" stroke-dasharray=".8 4.7"/>
-  <circle r="49" fill="none" stroke="#e6ba70" stroke-width=".55"/>
-  <circle r="41" fill="url(#sdb-sun)"/>
-  <g stroke="#fff6d9" fill="none" stroke-width=".65">
-   <path d="M-40 8h80m-79 4h78m-77 4h76m-73 4h70m-68 4h66m-63 4h60m-56 4h52"/>
-  </g>
- </g>
- <g fill="#eadab9">
-  <path d="M325 47h82c-9-1-22 0-27-5-3-3-9-3-12 0-5-5-14-4-20 1-3 2-15 3-23 4ZM50 101h77q-31-2-35-6t-13 0q-4-2-8 1t-21 5Z"/>
-  <path d="M295 51h66l-36 1.5ZM60 106h48l-20 1Z"/>
- </g>
- <g fill="#1a4940">
-  <use href="#sdb-bird" transform="translate(151 32) rotate(-7) scale(1.06)"/>
-  <use href="#sdb-bird" transform="translate(176 23) rotate(9) scale(.64)"/>
-  <use href="#sdb-bird" transform="translate(135 49) rotate(4) scale(.55)"/>
-  <use href="#sdb-bird" transform="translate(370 66) rotate(-10) scale(.69)"/>
-  <use href="#sdb-bird" transform="translate(387 57) scale(.42)"/>
- </g>
- <!-- Bound cloth, fore edges and folded marker -->
- <ellipse cx="240" cy="215" rx="158" ry="5" fill="#153e35" opacity=".055"/>
- <path d="M17 189 72 126l170 15 165-16 56 63v7c-81-14-138 4-204 23q-20 14-39 0c-79-25-136-33-203-22Z" fill="#102f2b"/>
- <path d="M17 189 69 123l174 18 167-20 53 67c-63-11-131-1-203 22l-8 6q-12 6-24 0l-9-6c-81-25-141-32-202-21Z" fill="#20634e"/>
- <path d="M31 179 79 120l158 37 163-38 49 58v9c-77-15-138 3-192 20q-18 13-34 0c-68-21-117-33-192-19Z" fill="url(#sdb-leaves)" stroke="#b1a47c" stroke-width=".7"/>
- <g fill="none" stroke="#a59b7a" stroke-width=".65">
-  <use href="#sdb-page" y="3"/><use href="#sdb-page" y="6"/><use href="#sdb-page" y="8"/>
-  <path d="M38 185q55-9 99-1m156 9q81-22 145-10"/>
- </g>
- <path d="M141 180q13-1 23 4l-22 50-8-12-17 6Z" fill="#993e2b"/>
- <path d="M138 180q12-1 23 4l-21 48-7-12-18 6Z" fill="#d86340"/>
- <path d="m142 182-19 37m32-36-14 35" stroke="#f2a269" fill="none" stroke-width=".8"/>
- <path d="M34 179 85 111c50-16 105-6 155 31 47-29 106-50 159-31l47 68c-88-24-151-2-206 18-70-21-124-41-206-18Z" fill="url(#sdb-sheet)" stroke="#b7ad8a" stroke-width=".8"/>
- <g stroke="#ae9c73" stroke-width=".7" fill="none">
-  <path d="M35 179q85-30 197 15M445 179q-76-31-194 14M58 163q24-6 47-5m-41 0q10-3 22-4m295 5q24-1 42 5m-38-10q21 0 32 4"/>
- </g>
- <!-- Distant ridges -->
- <path d="m87 129 45-50 10 2 21-20 23 12 38-32 37 28 11-5 20 16 18-6 29 13 20-8 49 57Z" fill="#d0dfce"/>
- <path d="m105 129 55-51 10 1 32-27 9 2 13-13 14 10 6 9 4-1 20 20 7-2 28 21 13-6 24 13 32-1 24 35Z" fill="#8eb7a6"/>
- <path d="m137 105 65-53 9 2 13-13-17 27 1 6-25 21 12-14-19 7Zm87-64 14 10 6 9 4-1 20 20-23-14 5 10-17-16 1 8Z" fill="#faf5df"/>
- <path d="m224 41-7 24-14 15 17-10-12 20-30 19 28-11-18 22 56-2 16-6-17-24-4-3-7-14-6-2Z" fill="#528d7e"/>
- <path d="m225 61 8 21 7 5 8 15-8-10-10-6-5-11Zm-3 8-9 19-26 18 27-14Z" fill="#b9d5be"/>
- <path d="M66 145 99 106l15-5 18-20 8 6 28-18 27 25 8 2 19 14 33 9 53-36 13-1 26-20 34 29 30 49Z" fill="#6da38d"/>
- <path d="m262 117 46-34 13-1 26-20-28 34-7-2-11 11-21 8Zm-94-48-12 20-12 11-32 10 29-22Z" fill="#b8d2b2"/>
- <path d="m347 62-9 27-13 10-31 11-22 15 78-2 41 10-13-44-15-9Z" fill="#417f73"/>
- <g fill="#ecf0d5">
-  <path d="M166 99h79q14-1 18 1l34 1-124 2Zm33-7 29-1 15 2Z"/>
-  <path d="M261 84h45q18 0 24-3h-18q-3-3-12-1l-13-1q-9 5-26 5Z"/>
- </g>
- <!-- Lake and rolling woodland -->
- <path d="M92 126q45-20 96-14l127-1 42 29-96 33-32 10-88-40Z" fill="#d1dec4"/>
- <path d="M161 123q55-10 121-7l-29 3q-17 3 1 4l36 3-20 11-53-3Z" fill="#fffae1"/>
- <path d="M80 130 90 119q27-6 52-18c22-12 39 1 58 7l30 6-48 1q20 9 54 13l-29 7Z" fill="#468f7c"/>
- <path d="M263 113q53-2 83-20 21-11 44 10l16 27-97 5-52-12q18-3 37-4Z" fill="#2d7365"/>
- <g fill="#fff6da">
-  <path d="M211 117h20l8 1h-18Zm-5 5h22l-3 1Zm32-9h26l-8 1Zm-6 2h16l-8 1Zm28 3h19l-6 1Z"/>
- </g>
- <path fill="#a9c482" d="M75 142c63-23 111-10 145-11l22-4c25-3 45-3 77-8q55-12 84 27-94 0-163 51-84-49-165-55Z"/>
- <path fill="#5f996b" d="M93 142c61-34 112-21 153-14l-43 3 61 13-46 18-125-20Z"/>
- <path fill="#3a8162" d="M398 147q-66-52-143-17c35 0 43 3 61 7l-51 5-33 17 29 19q70-26 137-31Z"/>
- <!-- The trail reaches the center fold -->
- <path fill="#fff5d0" d="M240 197C263 165 154 155 219 141l44-7q23-7-42-11l-4-1c29 1 107 9 47 16C177 148 344 153 240 197Z"/>
- <path fill="#f3d493" d="M240 197C311 153 169 151 261 137l12-1C192 147 346 154 240 197Z"/>
- <g fill="#235f51">
-  <use href="#sdb-pine" transform="translate(106 90) scale(.57)"/>
-  <use href="#sdb-pine" transform="translate(116 101) scale(.48)"/>
-  <use href="#sdb-pine" transform="translate(129 95) scale(.59)"/>
-  <use href="#sdb-pine" transform="translate(143 109) scale(.4)"/>
-  <use href="#sdb-pine" transform="translate(363 88) scale(.69)"/>
-  <use href="#sdb-pine" transform="translate(350 98) scale(.49)"/>
-  <use href="#sdb-pine" transform="translate(336 109) scale(.37)"/>
-  <use href="#sdb-pine" transform="translate(382 94) scale(.76)"/>
- </g>
- <g stroke="#c7d89b" fill="none" stroke-width=".85" opacity=".87">
-  <path d="M148 124q26-5 62 1m-49 1q15-2 29 1m-11 4l27 3m-12 2 9 1M282 135q14-6 36-9m-50 16q34-10 45-10m-38 13 27-8"/>
- </g>
- <path d="M61 149c47-14 89-46 167 27l12 21c-67-36-106-51-179-48Z" fill="#235f51"/>
- <path d="M412 148C378 122 332 111 285 159Q266 184 240 197q86-45 172-49Z" fill="#194e46"/>
- <g stroke-linecap="round" fill="none" stroke-width=".8">
-  <path d="M125 138q45-8 92 34m-92-30q40-6 74 22m-55-19q15 1 33 13M394 143q-48-22-109 18m78-20q-28-2-48 12" stroke="#94b27c"/>
- </g>
- <g fill="#103f39">
-  <use href="#sdb-pine" transform="translate(90 76) scale(1.17)"/>
-  <use href="#sdb-pine" transform="translate(70 101) scale(.79)"/>
-  <use href="#sdb-pine" transform="translate(112 113) scale(.68)"/>
-  <use href="#sdb-pine" transform="translate(129 124) scale(.43)"/>
-  <use href="#sdb-pine" transform="translate(345 115) scale(.58)"/>
-  <use href="#sdb-pine" transform="translate(367 109) scale(.7)"/>
-  <use href="#sdb-pine" transform="translate(393 70) scale(1.22)"/>
-  <use href="#sdb-pine" transform="translate(412 99) scale(.83)"/>
- </g>
- <g stroke-linecap="round" fill="none" stroke-width=".8">
-  <path d="M77 160q60-11 134 20M104 161q30-2 59 9M324 169q36-11 74-7M283 178q34-17 75-21" stroke="#b9ad87"/>
-  <path d="M90 105v49m-6-30 6 6 9-11m-22 14 13 9 11-10m292-37v55m-11-27 11 11 11-13m-11-2 6-9" stroke="#6c9880"/>
- </g>
-</svg></div>
-    <p>写下一个问题。拾读从你选的平台里挑出最多 5 条内容，<br class="wide">告诉你每条讲了什么，为什么值得看。</p>
+    <svg class="crane" viewBox="0 0 164 108" width="142" height="94" aria-hidden="true">
+      <defs>
+        <linearGradient id="wing" x1="0" x2=".83" y1=".15" y2="1"><stop stop-color="#98cfff"/><stop offset=".45" stop-color="#538dff"/><stop offset="1" stop-color="#273eee"/></linearGradient>
+        <linearGradient id="body" x1=".1" x2=".94" y1="0" y2="1"><stop stop-color="#688dff"/><stop offset="1" stop-color="#112dc6"/></linearGradient>
+        <linearGradient id="fold" x1="0" x2="1" y1=".6" y2=".1"><stop stop-color="#99b8ff"/><stop offset="1" stop-color="#daeaff"/></linearGradient>
+        <radialGradient id="shade"><stop stop-color="#375bce" stop-opacity=".21"/><stop offset="1" stop-color="#375bce" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse cx="80" cy="100" rx="40" ry="6" fill="url(#shade)"/>
+      <path d="m69 62 32-58 3 52-15 18Z" fill="url(#fold)"/>
+      <path d="m101 4-5 44-19 15Z" fill="#779fff"/>
+      <path d="M5 48 77 61l8 26Z" fill="url(#body)"/>
+      <path d="M5 48 61 65l24 22Z" fill="#1733b7"/>
+      <path d="m45 73 36-21 25 9-21 26Z" fill="url(#wing)"/>
+      <path d="m45 73 40 14-16-20Z" fill="#87adff"/>
+      <path d="M17 6 88 54 69 67 45 73Z" fill="url(#wing)"/>
+      <path d="m17 6 52 61-24 6Z" fill="url(#fold)"/>
+      <path d="m69 67 19-13-3 33Z" fill="url(#body)"/>
+      <path d="M85 87 104 50l30-20-25 40Z" fill="url(#wing)"/>
+      <path d="m85 87 49-57-25 40Z" fill="url(#body)"/>
+      <path d="M134 30 158 49l-33-5Z" fill="#2850e1"/>
+      <path d="m134 30 24 19-27-10Z" fill="#8db5ff"/>
+    </svg>
+    <h1>今天想读懂什么？</h1>
+    <p>跨平台精选，先看结论，再读原文。</p>
   </div>
   <form id="ask">
     <label class="sr" for="topic">搜索话题</label>
-    <div class="queryline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="topic" autocomplete="off" placeholder="今天想弄明白什么？" maxlength="100" required></div>
-    <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，比如每天只有半小时"></div>
+    <div class="queryline">
+      <input id="topic" autocomplete="off" placeholder="输入话题，或直接提问…" maxlength="100" required>
+    </div>
     <div class="toolbar">
+      <button id="selected" type="button" aria-controls="setup" aria-expanded="false"></button>
+      <button id="customize" type="button" title="关注点和检索词" aria-label="设置关注点和检索词" aria-controls="preferences" aria-expanded="false">
+        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>搜索偏好</span>
+      </button>
       <div id="agentControls" hidden>
         <label class="mode" for="deep">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4Z"/><path d="M19 1Q19 5 23 5Q19 5 19 9Q19 5 15 5Q19 5 19 1Z"/></svg>
           Codex 深读<input type="checkbox" role="switch" id="deep" aria-controls="deepInfo">
         </label>
         <div id="effortBox">
-          <button type="button" id="effortToggle" aria-controls="effortList" aria-expanded="false" disabled>
-            <span class="meter" aria-hidden="true"></span>推理强度 <strong id="effortValue">低</strong>
+          <button type="button" id="effortToggle" aria-label="推理强度" aria-controls="effortList" aria-expanded="false" disabled>
+            <span class="meter" aria-hidden="true"></span><span class="effortName">推理强度</span> <strong id="effortValue">低</strong>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
           </button>
           <fieldset id="effortList" hidden>
             <legend class="sr">推理强度</legend>
             <div class="cap">推理强度</div>
             <div id="effortOptions"></div>
-            <p>强度越高，可能等待越久、消耗更多额度。</p>
+            <p>强度越高，可能越慢、消耗更多额度。</p>
           </fieldset>
         </div>
       </div>
-      <button id="selected" class="link" type="button" aria-controls="setup" aria-expanded="false"></button>
-      <button class="dark" id="submit">开始搜索 <span>↗</span></button>
+      <button class="dark" id="submit" type="submit">
+        <span>搜索</span><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div id="preferences" hidden>
+      <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，例如能在单卡上复现的方法"></div>
+      <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
+      <label for="english">英文检索词</label><input id="english" maxlength="100" autocomplete="off" placeholder="跟随话题自动匹配"></details>
     </div>
     <div id="connectionHint" role="status" hidden></div>
     <div id="deepInfo" hidden>
-      <p>话题和精选摘录将发给 Codex，使用你的账户额度。</p>
-      <label for="share"><input type="checkbox" id="share">本次也参考「我更关心」</label>
+      <p>Codex 会收到话题和精选摘录，使用你的账户额度。</p>
+      <label for="share"><input type="checkbox" id="share">本次同时发送关注点</label>
     </div>
   </form>
-  <div id="hints"></div>
   <section id="setup" class="setup" aria-labelledby="sourceTitle" hidden>
     <div class="row pickerHead">
       <h2 id="sourceTitle">搜索来源</h2><span id="connection" role="status"></span>
-      <button id="back" class="link" hidden>取消</button>
-      <button id="connect" class="link">确认来源</button>
+      <button id="back" class="link">取消</button>
+      <button id="connect" class="dark">确认来源</button>
     </div>
     <div id="platforms"></div>
     <div class="fine" id="privacy">登录只在原平台完成，拾读不需要你的密码或验证码。</div>
   </section>
-  <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
-    <label for="english">英文检索词，可手动修正</label><input id="english" maxlength="100" autocomplete="off" placeholder="跟随话题自动匹配"></details>
+  <template id="hintIcons">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14q6-1 10 1 4-2 10-1V5q-6-1-10 1v14"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 4 4 4-4 4M4 8h16M8 12l-4 4 4 4m-4-4h16"/></svg>
+  </template>
+  <div id="hints" aria-label="示例问题"></div>
   <div class="fine" id="disclosure">只把检索词发给所选平台。个人兴趣设置留在本机。</div>
 </section>
 <section id="working" class="compose" hidden><div id="phase" class="step">正在检索</div>
@@ -190,18 +110,19 @@
   <div class="row resulthead"><div><div class="step" id="reportLabel"></div><h1 id="reportTitle" tabindex="-1"></h1><div id="stats"></div></div>
     <div class="tools"><button class="outline" id="copy">复制简报</button><button class="outline" id="download">导出</button></div></div>
   <div id="agentBar" role="status" hidden><span id="agentText"></span><button id="stopReading" class="link">停止深读</button></div>
-  <div id="recommend" class="rec">
-    <svg id="art" aria-hidden="true" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice"></svg>
-    <div class="recbody"><div class="recTop"><div class="kicker"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></svg><span id="recLabel">最值得做的一件事</span></div>
+  <section class="answer">
+    <div id="recommend">
+      <div class="recTop"><div class="kicker"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor"/></svg><span id="recLabel">最值得做的一件事</span></div>
        <button id="makePrompt" type="button" aria-haspopup="dialog">生成 Prompt <span>↗</span></button></div>
-      <h2 id="advice"></h2><p id="example" hidden></p><div id="refs"></div></div>
-  </div>
-  <section id="answerPanel" hidden>
-    <div id="synthesis" hidden><h2 id="synthesisLabel">精选共读</h2><p id="summary"></p></div>
-    <ol id="steps" hidden></ol>
+      <h2 id="advice"></h2><p id="example" hidden></p><div id="refs" role="group" aria-label="查看依据"></div>
+    </div>
+    <section id="answerPanel" hidden>
+      <div id="synthesis" hidden><h2 id="synthesisLabel">精选共读</h2><p id="summary"></p></div>
+      <details id="plan" hidden><summary id="planLabel"></summary><ol id="steps"></ol></details>
+    </section>
   </section>
   <div class="layout">
-    <section class="articles"><div class="row sectionhead"><h2>精选内容 <small id="howmany"></small></h2><div class="segments" id="budget"><button data-time="15">15 秒</button><button data-time="30">30 秒</button><button data-time="60">1 分钟</button></div></div>
+    <section class="articles"><div class="row sectionhead"><h2>精选内容 <small id="howmany"></small></h2><div class="segments" id="budget" role="group" aria-label="阅读时长"><button data-time="15">15 秒</button><button data-time="30">30 秒</button><button data-time="60">1 分钟</button></div></div>
       <div id="notes"></div><button id="more" class="outline" hidden></button>
     </section>
     <aside>
@@ -214,11 +135,11 @@
   </div>
 </section>
 <dialog id="story" aria-labelledby="storyTitle">
-  <div class="row"><span class="step">拾读　 /　 SHIDU</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
+  <div class="row"><span class="step">拾读　/　Shidu</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
   <h2 id="storyTitle">为什么做拾读？</h2>
-  <p>我把一天里最清醒的几个小时留给了工作和研究。等我想看看外面的世界，往往只剩下两场会之间的几分钟，或者睡前的那一小会儿。</p>
-  <p>越是忙，我越不想错过一篇能改变思路的论文，或是一个能帮我少走弯路的工具。可偏偏在注意力最分散的时候，我还得在几个平台之间来回切换，反复读同一条消息的不同版本。</p>
-  <p>所以我做了拾读。带着一个问题来，选几个你信任的平台。拾读帮你挑出最多五条，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
+  <p>我把一天里最清醒的几个小时留给了工作和研究。等我想看看外面的世界，往往只能在工位摸鱼的时候，或者睡前的那一小会儿。</p>
+  <p>越是忙，我越不想错过一篇能改变思路的论文，或是一个能帮我少走弯路的工具。可偏偏在这些注意力最分散的时候，我还得在几个平台之间来回切换，反复读同一条消息的不同版本。</p>
+  <p>所以我做了拾读。如果你带着一个问题来，再选几个你信任的平台。拾读能帮你挑出最多五条，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
   <p class="closing">我希望，哪怕只读两分钟，也能带走一个有用的想法，然后安心地放下手机。</p>
   <button type="button" id="storyDone" class="dark">读完了 <span>→</span></button>
 </dialog>
@@ -230,5 +151,5 @@
 </dialog>
 <div id="alert" role="status" aria-live="polite" hidden></div>
 </main>
-<footer><span><button class="toplink" id="footAbout">关于拾读</button>　/　<a href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" rel="noopener noreferrer">GitHub ↗</a></span><span id="foot">仅在本机整理</span></footer>
+<footer><button class="toplink" id="footAbout">为什么做拾读</button><span id="foot">在本机整理</span></footer>
 <script type="module" src="search.mjs"></script></body></html>
