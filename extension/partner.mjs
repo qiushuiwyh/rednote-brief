@@ -1,6 +1,25 @@
 // Only extension pages have a native channel. Nothing runs on page open.
 const host='org.rednotebrief.local'
-const budgets={low:[32,70],medium:[50,100],high:[80,140],xhigh:[110,180],max:[150,240]}
+const budgets={low:[32,70],medium:[50,100],high:[80,140],xhigh:[110,180],max:[150,240],ultra:[150,240],persistent:[150,240]}
+const detailChoices=['brief','standard','detailed']
+const supported=levels=>Object.keys(budgets).filter(id=>Array.isArray(levels)&&levels.includes(id))
+export function catalog(status){
+  const levels=Array.isArray(status.efforts)?supported(status.efforts):['low']
+  const details=detailChoices.filter(d=>Array.isArray(status.details)&&status.details.includes(d))
+  const models=[]
+  const seen=new Set()
+  for(const entry of Array.isArray(status.models)?status.models:[]){
+    const id=entry?.id
+    if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(id)||seen.has(id))continue
+    const efforts=supported(entry.efforts)
+    if(!efforts.length)continue
+    const name=typeof entry.name==='string'&&entry.name.trim()?entry.name.trim().slice(0,96):id
+    const defaultEffort=efforts.includes(entry.defaultEffort)?entry.defaultEffort:efforts[0]
+    models.push({id,name,efforts,defaultEffort})
+    seen.add(id)
+  }
+  return {code:'ready',levels,models,details,legacy:!Array.isArray(status.efforts)}
+}
 export async function agentStatus(){
   if(globalThis.location.protocol!=='chrome-extension:')return {code:'web',levels:[]}
   let timer
@@ -10,14 +29,13 @@ export async function agentStatus(){
       new Promise(resolve=>{timer=setTimeout(resolve,4000)})
     ])
     if(r?.ok&&r.version===1&&r.available){
-      const levels=Array.isArray(r.efforts)?Object.keys(budgets).filter(k=>r.efforts.includes(k)):['low']
-      return {code:'ready',levels,legacy:!Array.isArray(r.efforts)}
+      return catalog(r)
     }
     return {code:r?.ok&&r.version===1?'not_installed':'update',levels:[]}
   }catch{return {code:'update',levels:[]}}
   finally{clearTimeout(timer)}
 }
-export function agentCall(stage,data,signal,effort='low'){
+export function agentCall(stage,data,signal,{effort='low',model,detail}={}){
   if(!Object.hasOwn(budgets,effort))return Promise.resolve({ok:false,code:'effort'})
   return new Promise(resolve=>{
     let port,timer,ended=false
@@ -41,7 +59,11 @@ export function agentCall(stage,data,signal,effort='low'){
       })
       port.onMessage.addListener(r=>finish(r?.ok&&r.data?{ok:true,data:r.data}:{ok:false,code:r?.code||'update'}))
       timer=setTimeout(()=>finish({ok:false,code:'timeout'}),(budgets[effort][stage==='plan'?0:1]+5)*1000)
-      port.postMessage({type:'agent-call',stage,data,...(effort==='low'?{}:{effort})})
+      const frame={type:'agent-call',stage,data}
+      if(effort!=='low'||model)frame.effort=effort
+      if(model)frame.model=model
+      if(detail)frame.detail=detail
+      port.postMessage(frame)
     }catch{finish({ok:false,code:'unavailable'})}
   })
 }
@@ -63,7 +85,7 @@ export function readPacket(report,share){
   })}
 }
 
-const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
+const labels={model:'模型目录已变化，请刷新后重选模型',detail:'本机助手不支持所选回答详略',effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
   input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新半刻本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 export const agentReason=code=>labels[code]||labels.unavailable

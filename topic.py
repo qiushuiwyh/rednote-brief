@@ -47,8 +47,8 @@ def expire(directory):
                 pass
 
 
-def search(topic, focus="", platforms=None, *, codex=False, share_focus=False, effort=None):
-    request = host.topic_request(topic, focus, platforms or [], codex, share_focus, effort)
+def search(topic, focus="", platforms=None, *, codex=False, share_focus=False, effort=None, model=None, detail=None):
+    request = host.topic_request(topic, focus, platforms or [], codex, share_focus, effort, model, detail)
     ttl = host.job_ttl(request)
     origin = daily.extension()
     directory = host.inbox("jobs")
@@ -91,18 +91,21 @@ def main(argv=None):
     parser.add_argument("--sources", choices=tuple(host.POST_LINK), nargs="+", default=[],
                         help="省略时沿用扩展里已选的平台")
     parser.add_argument("--codex", action="store_true", help="启用本机 Codex 拆解话题与解读精选。话题和精选摘录会发给模型。")
+    parser.add_argument("--model", help="本机 Codex 目录中的模型 ID。省略时使用 CLI 默认模型。")
+    parser.add_argument("--detail", choices=host.DETAILS, help="回答详略，默认 standard。")
     parser.add_argument("--effort", choices=tuple(host.TIMEOUTS),
                         help="仅用于 --codex，选择拆词和解读的推理强度，默认 low。可用档位取决于本机模型。")
     parser.add_argument("--share-focus", action="store_true", help="允许解读时也把关注条件交给 Codex")
     args = parser.parse_args(argv)
     if args.share_focus and not args.codex:
         parser.error("--share-focus 需要 --codex")
-    if args.effort is not None and not args.codex:
-        parser.error("--effort 需要 --codex")
+    for name in ("effort", "model", "detail"):
+        if getattr(args, name) is not None and not args.codex:
+            parser.error(f"--{name} 需要 --codex")
     os.umask(0o077)
     try:
         result = search(args.topic, args.focus, args.sources, codex=args.codex,
-                        share_focus=args.share_focus, effort=args.effort)
+                        share_focus=args.share_focus, effort=args.effort, model=args.model, detail=args.detail)
     except RuntimeError as exc:
         result = {"error": str(exc)}
     except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError, KeyboardInterrupt):

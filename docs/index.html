@@ -47,7 +47,7 @@ svg{flex:none;display:block}
 .link:hover,.toplink:hover,#repo:hover{color:var(--active)}
 .fine,.by,.chartkey,#explain,#stats,.step{font-size:13px;color:var(--muted)}
 .row,.rail,footer,.brand,.tools,.recTop,.dialogFoot,.kicker,.toolbar,.mode,#agentControls,
-#selected,#effortToggle,#customize,.dark,.outline,#repo,#makePrompt,#hints,#hints button{
+#selected,#customize,.dark,.outline,#repo,#makePrompt,#hints,#hints button{
   display:flex;align-items:center;gap:8px;
 }
 .row,.rail,footer,.recTop,.dialogFoot{justify-content:space-between}
@@ -110,36 +110,50 @@ body:has(#compose:not([hidden])) #about{order:-1}
 #selected .totalSites{margin-left:3px}
 .chevron,summary:after{content:"";width:6px;height:6px;border-right:1.6px solid;border-bottom:1.6px solid;transform:translateY(-2px) rotate(45deg);margin:0 2px 0 3px;flex:none}
 #selected[aria-expanded=true] .chevron,details[open]>summary:after{transform:translateY(1px) rotate(225deg)}
-#agentControls{gap:3px}
+#agentControls{margin-left:auto}
+#agentControls:not([hidden])~#submit{margin-left:4px}
 .mode{cursor:pointer}
 #deep{appearance:none;background:var(--line);border-radius:20px;width:26px;height:16px;padding:2px;transition:background .15s}
 #deep:before{content:"";display:block;height:12px;width:12px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}
 #deep:checked{background:var(--action)}
 #deep:checked:before{transform:translateX(10px)}
-.mode:has(:checked) svg,.mode:has(:checked),#effortValue{color:var(--accent)}
-#effortToggle:disabled{opacity:.55}
-#effortBox{position:relative}
-.meter{display:inline-flex;gap:1.8px;height:15px;align-items:flex-end}
-.meter i{height:3px;width:2.5px;border-radius:1px;background:var(--line)}
-.meter i:nth-child(2){height:6px}.meter i:nth-child(3){height:9px}.meter i:nth-child(4){height:12px}.meter i:nth-child(5){height:15px}
-.meter .lit{background:var(--accent)}
-#effortList{z-index:4;position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);width:274px;min-width:0;max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--line);border-radius:17px;box-shadow:var(--floating);background:var(--card)}
-#effortList.above{top:auto;bottom:calc(100% + 7px)}
-#effortList .cap,#effortList p{font-size:12px;line-height:1.6;color:var(--muted);padding:5px 9px}
-#effortOptions{display:grid;gap:2px}
-#effortOptions label{display:flex;gap:11px;align-items:center;font-size:13px;border-radius:9px;padding:9px 10px;cursor:pointer}
-#effortOptions label b{display:inline-block;width:38px}
-#effortOptions label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
-#effortOptions input:focus-visible{outline:none}
-#effortOptions label:hover{background:var(--soft)}
-#effortOptions label:has(:checked){color:var(--accent);background:var(--wash)}
-#effortOptions small{display:inline;font-size:12px;line-height:1.5;color:var(--muted)}
-#effortOptions input{margin-left:auto;appearance:none;width:14px;height:14px;border-radius:2px}
-#effortOptions input:checked:before,.picked .check:before{content:"";display:block;width:5px;height:10px;margin:-1px auto 0;transform:rotate(45deg);border:solid var(--accent);border-width:0 2px 2px 0}
+.mode:has(:checked) svg,.mode:has(:checked){color:var(--accent)}
+/* Three independent Codex controls, with a single menu open at a time. */
+#pickers,.picker>button,.picker .cap,.options label{display:flex;align-items:center}
+#pickers{gap:3px;min-width:0}
+.picker{position:relative;min-width:0}
+.picker:not(#modelBox){flex:none}
+.picker>button{max-width:100%;padding:0 11px;gap:7px;height:34px;border-radius:9px;color:var(--body);font-size:13px;white-space:nowrap}
+.picker>button:disabled{opacity:.6;cursor:default}
+.picker>button:hover:enabled,.picker>button[aria-expanded=true]{background:var(--soft);color:var(--ink)}
+.picker>button .chevron{width:5.5px;height:5.5px;margin-left:1px;color:var(--muted)}
+.picker>button[aria-expanded=true] .chevron{transform:translateY(1px) rotate(225deg)}
+#modelValue{max-width:185px;font-weight:570;overflow:hidden;text-overflow:ellipsis}
+.meter{display:inline-flex;gap:1.5px;height:14px;align-items:flex-end;flex:none}
+.meter i{height:4px;width:2px;border-radius:2px;background:var(--line)}
+.meter i:nth-child(2){height:6.5px}.meter i:nth-child(3){height:9px}.meter i:nth-child(4){height:11.5px}.meter i:nth-child(5){height:14px}
+.meter .lit{background:currentColor}
+.picker fieldset{
+  z-index:6;position:absolute;top:calc(100% + 7px);left:0;width:min(264px,calc(100vw - 24px));min-width:0;
+  overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);
+  border-radius:15px;box-shadow:var(--floating);background:var(--card)
+}
+.picker fieldset.above{top:auto;bottom:calc(100% + 7px)}
+.picker .cap,.picker fieldset p{font-size:12px;line-height:1.6;color:var(--muted);padding:6px 10px}
+.picker .cap{justify-content:space-between;position:sticky;top:-6px;z-index:1;background:var(--card);font-weight:550}
+#refreshModels{color:var(--accent);font-size:12px;padding:2px 3px}
+.options label{color:var(--body);font-size:13px;gap:10px;min-height:36px;padding:7px 10px;cursor:pointer;border-radius:9px}
+.options b{font-weight:510;min-width:32px}
+.options label:hover,.options label:focus-within{background:var(--soft)}
+.options label:has(:focus-visible){outline:1px solid var(--edge);outline-offset:-1px}
+.options label:has(:checked){color:var(--accent);background:var(--wash)}
+.options small{font-size:12px;line-height:1.5;color:var(--muted)}
+.options input{margin-left:auto;appearance:none;width:14px;height:14px;flex:none;outline:none}
+.options input:checked:before,.picked .check:before{content:"";display:block;width:5px;height:10px;margin:-1px auto 0;transform:rotate(45deg);border:solid var(--accent);border-width:0 2px 2px 0}
 #preferences,#deepInfo,#connectionHint{border-top:1px solid var(--line);padding:13px 7px 1px;margin-top:14px}
 #deepInfo,#connectionHint{font-size:12px;color:var(--muted)}
-#deepInfo{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-#deepInfo label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--body)}
+#deepInfo{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:9px 7px 0 0;margin-top:12px}
+#deepInfo>label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--body)}
 #share{width:14px;height:14px}
 #connectionHint{color:var(--err)}
 .focusline{display:flex;align-items:center;gap:12px}
@@ -157,7 +171,7 @@ summary::-webkit-details-marker{display:none}
 #hints svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;color:var(--muted)}
 #hints button:hover svg{color:inherit}
 .shortHint{display:none}
-#disclosure{text-align:center;font-size:12px;margin-top:clamp(42px,calc(60svh - 405px),260px)}
+#disclosure{text-align:center;text-wrap:balance;font-size:12px;margin-top:clamp(42px,calc(60svh - 405px),260px)}
 #disclosure a{margin-left:6px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 #disclosure a:hover{color:var(--accent)}
 
@@ -325,7 +339,6 @@ dialog .row{gap:14px}
   .group.open{grid-template-columns:repeat(2,minmax(0,1fr))}
   .toolbar:has(#agentControls:not([hidden])) #customize span{display:none}
   .toolbar:has(#agentControls:not([hidden])) #customize{padding:0 7px}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:none}
 }
 @media(max-width:685px){
   :root{--gutter:17px}
@@ -354,13 +367,13 @@ dialog .row{gap:14px}
   #selected .totalSites{margin-left:2px}
   #submit{min-height:39px;font-size:13px;border-radius:12px;padding:0 14px;gap:7px}
   #customize span{display:none}
-  #agentControls{order:2;width:100%;padding-top:6px;border-top:1px solid var(--line);justify-content:space-between}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:inline}
-  #effortBox{position:static}
-  #effortList{left:auto;right:0;transform:none;max-width:100%}
-  #effortList.above{bottom:calc(36px + 5px)}
-  #deepInfo{font-size:12px;gap:10px;padding:10px 6px 4px;margin-top:7px}
-  #deepInfo label{min-height:24px}
+  #agentControls .mode svg{display:none}
+  #agentControls .mode{padding-inline:2px}
+  #agentControls:not([hidden])~#submit{padding:0 12px;margin-left:0}
+  #deepInfo{font-size:12px;gap:8px;padding:8px 2px 0;margin-top:10px}
+  #pickers{width:100%;gap:0}
+  .picker>button{padding-inline:9px}
+  #deepInfo>label{min-height:24px;margin-left:8px}
   #hints{gap:7px;margin-top:19px}
   #hints button{min-height:35px;padding:0 10px;font-size:12px;gap:5px}
   #hints svg{width:14px;height:14px}
@@ -420,9 +433,15 @@ dialog .row{gap:14px}
   #storyTitle{font-size:23px}
   #promptText{font-size:16px}
 }
+@media(max-width:470px){
+  .toolbar:has(#agentControls:not([hidden])) #selected .totalSites{display:none}
+  #agentControls:not([hidden])~#submit{width:39px;padding:0;border-radius:50%;margin-left:6px}
+  #agentControls:not([hidden])~#submit span{display:none}
+  .picker>button{padding-inline:7px;gap:6px}
+  #pickers{justify-content:space-between}
+}
 @media(max-width:415px){
   .rail{gap:13px}
-  #agentControls .mode svg{display:none}
   #hints button{padding:0 9px}
   #hints svg{display:none}
   .group .choice small{display:none}
@@ -432,11 +451,10 @@ dialog .row{gap:14px}
 @media(max-width:369px){
   :root{--gutter:12px}
   .rail{gap:10px}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:none}
-  #agentControls:not([hidden])~#submit{padding:0 10px}
-  #agentControls:not([hidden])~#submit svg{display:none}
+  .picker>button{padding-inline:5px;gap:4px;font-size:12px}
+  .toolbar:has(#agentControls:not([hidden])) #customize{padding:0 4px}
+  .toolbar:has(#agentControls:not([hidden])) #selected{padding-inline:4px}
   #hints button{font-size:11px;padding:0 7px}
-  #effortOptions label{gap:8px;padding-inline:6px}
   .setup{padding:12px}
   .group .choice .badge{display:none}
   .choice button{min-height:45px;padding-inline:10px}
@@ -483,18 +501,6 @@ dialog .row{gap:14px}
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4Z"/><path d="M19 1Q19 5 23 5Q19 5 19 9Q19 5 15 5Q19 5 19 1Z"/></svg>
           Codex 深读<input type="checkbox" role="switch" id="deep" aria-controls="deepInfo">
         </label>
-        <div id="effortBox">
-          <button type="button" id="effortToggle" aria-label="推理强度" aria-controls="effortList" aria-expanded="false" disabled>
-            <span class="meter" aria-hidden="true"></span><span class="effortName">推理强度</span> <strong id="effortValue">低</strong>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
-          </button>
-          <fieldset id="effortList" hidden>
-            <legend class="sr">推理强度</legend>
-            <div class="cap">推理强度</div>
-            <div id="effortOptions"></div>
-            <p>强度越高，可能越慢、消耗更多额度。</p>
-          </fieldset>
-        </div>
       </div>
       <button class="dark" id="submit" type="submit">
         <span>搜索</span><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
@@ -517,7 +523,40 @@ dialog .row{gap:14px}
     </div>
     <div id="connectionHint" role="status" hidden></div>
     <div id="deepInfo" hidden>
-      <p>Codex 会收到话题和精选摘录，使用你的账户额度。</p>
+      <div id="pickers" role="group" aria-label="Codex 设置">
+        <div class="picker" id="modelBox">
+          <button type="button" id="modelToggle" aria-controls="modelList" aria-expanded="false" disabled>
+            <span id="modelValue">读取模型…</span><i class="chevron"></i>
+          </button>
+          <fieldset id="modelList" hidden>
+            <legend class="sr">选择模型</legend>
+            <div class="cap">本机 Codex 模型<button type="button" id="refreshModels">刷新</button></div>
+            <div class="options" id="modelOptions"></div>
+          </fieldset>
+        </div>
+        <div class="picker" id="effortBox">
+          <button type="button" id="effortToggle" aria-controls="effortList" aria-expanded="false" disabled>
+            <span class="meter" aria-hidden="true"></span><span id="effortValue">低</span><i class="chevron"></i>
+          </button>
+          <fieldset id="effortList" hidden>
+            <legend class="sr">推理强度</legend>
+            <div class="cap">推理强度</div>
+            <div class="options" id="effortOptions"></div>
+            <p>强度越高，可能越慢、消耗更多额度。</p>
+          </fieldset>
+        </div>
+        <div class="picker" id="detailBox">
+          <button type="button" id="detailToggle" aria-controls="detailList" aria-expanded="false" disabled>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h7"/></svg>
+            <span id="detailValue">标准</span><i class="chevron"></i>
+          </button>
+          <fieldset id="detailList" hidden>
+            <legend class="sr">回答详略</legend>
+            <div class="cap">回答详略</div>
+            <div class="options" id="detailOptions"></div>
+          </fieldset>
+        </div>
+      </div>
       <label for="share"><input type="checkbox" id="share">本次同时发送关注点</label>
     </div>
   </form>
@@ -595,7 +634,209 @@ dialog .row{gap:14px}
   </svg>
 </a>
 <footer><button class="toplink" id="footAbout">关于半刻</button><span id="foot">在本机整理</span></footer>
-<script type="module">const {understand,readingPrompt,localInsight} = (()=>{
+<script type="module">const {setupChoices,efforts,details} = (()=>{
+// Keep the three preferences separate. A stale model or level must not be sent.
+const efforts={
+  low:['低','快速浏览'], medium:['中','日常归纳'], high:['高','比较方案'],
+  xhigh:['超高','交叉核对'], max:['Max','复杂取舍'],
+  ultra:['Ultra','深入分析'], persistent:['持续','长任务 · 单步最长 4 分钟']
+}
+const details={
+  brief:['简洁','先给结论，只留必要依据'],
+  standard:['标准','结论、依据和一个例子'],
+  detailed:['详细','展开原理、取舍和执行步骤']
+}
+function matchChoice(info,prefs,previous){
+  const models=info.models||[], detailIds=info.details||[]
+  const model=models.find(m=>m.id===prefs.topicModel)||models[0]
+  const levels=model?.efforts||info.levels||[]
+  const last=model?prefs.topicEfforts?.[model.id]:null
+  // Migrate the old single effort preference only on initial selection.
+  const requested=last||(!prefs.topicModel||!model?prefs.topicEffort:previous)
+  const effort=levels.includes(requested)?requested:model?.defaultEffort||levels[0]||'low'
+  const detail=detailIds.includes(prefs.topicDetail)?prefs.topicDetail:
+    detailIds.includes('standard')?'standard':detailIds[0]
+  return {model:model?.id,modelName:model?.name,effort,detail,levels}
+}
+
+function setupChoices({prefs,status,changed,notify,reason}){
+  const $=id=>document.getElementById(id)
+  const types={model:'模型',effort:'推理强度',detail:'回答详略'}
+  let info={levels:[]},choice=matchChoice(info,prefs),opened='',loading=false,ready
+  function save(changes){
+    Object.assign(prefs,changes)
+    chrome.storage.local.set(changes).catch(()=>notify('未能记住设置，本次仍可使用。'))
+  }
+  function meter(el,value){
+    const n=Object.keys(efforts).indexOf(value)
+    const count=[1,2,3,4,5,5,5][n]||0
+    el.replaceChildren(...Array.from({length:5},(_,i)=>{
+      const bar=document.createElement('i')
+      if(i<count)bar.className='lit'
+      return bar
+    }))
+  }
+  function close(restore=false){
+    if(!opened)return
+    const toggle=$(opened+'Toggle')
+    $(opened+'List').hidden=true
+    toggle.setAttribute('aria-expanded','false')
+    opened=''
+    if(restore)toggle.focus({preventScroll:true})
+  }
+  function position(){
+    if(!opened)return
+    const list=$(opened+'List'),rect=$(opened+'Toggle').getBoundingClientRect()
+    const below=innerHeight-rect.bottom-14,above=rect.top-14
+    const up=below<list.scrollHeight+2&&above>below
+    list.classList.toggle('above',up)
+    list.style.maxHeight=Math.max(96,up?above:below)+'px'
+    list.style.left='0px'
+    const bounds=list.getBoundingClientRect()
+    const x=Math.min(Math.max(10,rect.left),innerWidth-bounds.width-10)
+    list.style.left=(x-bounds.left)+'px'
+  }
+  function open(type){
+    close()
+    opened=type
+    const toggle=$(type+'Toggle'),list=$(type+'List')
+    list.hidden=false
+    toggle.setAttribute('aria-expanded','true')
+    position()
+    const selected=list.querySelector(':checked')
+    if(selected){
+      selected.focus({preventScroll:true})
+      const r=selected.getBoundingClientRect(),l=list.getBoundingClientRect()
+      if(r.bottom>l.bottom||r.top<l.top)list.scrollTop+=r.top-l.top-list.clientHeight/2
+    }else if(type==='model')$('refreshModels').focus({preventScroll:true})
+  }
+  function pick(type,value){
+    if(type==='model'){
+      const next=matchChoice(info,{...prefs,topicModel:value},choice.effort)
+      const byModel={...prefs.topicEfforts,[choice.model]:choice.effort,[value]:next.effort}
+      save({topicModel:value,topicEffort:next.effort,topicEfforts:byModel})
+      choice=next
+      paintEfforts()
+    }else if(type==='effort'){
+      choice.effort=value
+      save({topicEffort:value,...(choice.model?{topicModel:choice.model,
+        topicEfforts:{...prefs.topicEfforts,[choice.model]:value}}:{})})
+    }else{
+      choice.detail=value
+      save({topicDetail:value})
+    }
+    labels()
+    changed()
+  }
+  function draw(type,rows){
+    const options=$(type+'Options')
+    options.replaceChildren()
+    for(const [id,name,hint] of rows){
+      const label=document.createElement('label'),radio=document.createElement('input')
+      radio.type='radio'
+      radio.name=type
+      radio.value=id
+      radio.checked=id===choice[type]
+      radio.onchange=()=>pick(type,id)
+      radio.onclick=e=>{if(e.detail>0)requestAnimationFrame(()=>{if(opened===type)close(true)})}
+      if(type==='effort'){
+        const bars=document.createElement('span')
+        bars.setAttribute('aria-hidden','true')
+        bars.className='meter'
+        meter(bars,id)
+        label.append(bars)
+      }
+      const title=document.createElement('b')
+      title.textContent=name
+      label.append(title)
+      if(hint){
+        const sub=document.createElement('small')
+        sub.textContent=hint
+        label.append(sub)
+      }
+      label.append(radio)
+      options.append(label)
+    }
+  }
+  function paintEfforts(){
+    draw('effort',choice.levels.map(k=>[k,...efforts[k]]))
+  }
+  function labels(){
+    $('modelValue').textContent=choice.modelName||'Codex 默认'
+    $('effortValue').textContent=efforts[choice.effort][0]
+    $('detailValue').textContent=choice.detail?details[choice.detail][0]:'默认'
+    meter($('effortToggle').querySelector('.meter'),choice.effort)
+    for(const [key,label] of Object.entries(types)){
+      const title=label+'，当前为'+$(key+'Value').textContent
+      $(key+'Toggle').title=title
+      $(key+'Toggle').setAttribute('aria-label',title)
+    }
+  }
+  function sync(enabled){
+    if(!enabled)close()
+    $('modelToggle').disabled=!enabled||loading
+    $('effortToggle').disabled=!enabled||loading||choice.levels.length<2
+    $('detailToggle').disabled=!enabled||loading||!info.details?.length
+  }
+  async function load(){
+    loading=true
+    close()
+    sync(false)
+    info=await status()
+    choice=matchChoice(info,prefs)
+    const models=info.models||[]
+    draw('model',models.map(m=>[m.id,m.name]))
+    paintEfforts()
+    draw('detail',(info.details||[]).map(k=>[k,...details[k]]))
+    labels()
+    const issue=info.code!=='ready'?reason(info.code):info.legacy||!info.details?.length?
+      '更新本机助手后可选择模型和回答详略':!models.length?
+      '暂未读到本机模型，使用 Codex 默认。打开 Codex 后可刷新。':''
+    const hint=$('connectionHint')
+    hint.hidden=!issue
+    hint.replaceChildren()
+    if(issue){
+      const link=document.createElement('a')
+      link.href='https://github.com/qiushuiwyh/rednote-brief#codex'
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      link.textContent='配置 ↗'
+      hint.append(issue+' ',link)
+    }
+    if(prefs.topicModel&&models.length&&prefs.topicModel!==choice.model)
+      notify('原模型已不在列表，本次选中 '+choice.modelName+'。')
+    loading=false
+    changed()
+    return info
+  }
+  for(const type of Object.keys(types)){
+    $(type+'Toggle').onclick=()=>opened===type?close():open(type)
+    $(type+'Box').onkeydown=e=>{
+      if(opened&&(e.key==='Escape'||(e.key==='Enter'&&e.target.type==='radio'))){
+        e.preventDefault()
+        close(true)
+      }else if(!opened&&e.key==='ArrowDown'){
+        e.preventDefault()
+        open(type)
+      }
+    }
+  }
+  for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+    if(opened&&!$(opened+'Box').contains(e.target))close()
+  })
+  window.addEventListener('resize',position)
+  $('refreshModels').onclick=async()=>{
+    ready=load()
+    await ready
+    if(!$('modelToggle').disabled)open('model')
+  }
+  ready=load()
+  return {sync,close,get loading(){return loading},get choice(){return choice},get ready(){return ready}}
+}
+
+return {setupChoices,efforts,details}})()
+
+const {understand,readingPrompt,localInsight} = (()=>{
 
 // Browser-only fallback. No storage, credentials, network, or calls into Codex.
 // Keep the original question for the reader; only the shorter subject is a search hint.
@@ -758,7 +999,26 @@ return {understand,readingPrompt,localInsight}})()
 const {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} = (()=>{
 // Only extension pages have a native channel. Nothing runs on page open.
 const host='org.rednotebrief.local'
-const budgets={low:[32,70],medium:[50,100],high:[80,140],xhigh:[110,180],max:[150,240]}
+const budgets={low:[32,70],medium:[50,100],high:[80,140],xhigh:[110,180],max:[150,240],ultra:[150,240],persistent:[150,240]}
+const detailChoices=['brief','standard','detailed']
+const supported=levels=>Object.keys(budgets).filter(id=>Array.isArray(levels)&&levels.includes(id))
+function catalog(status){
+  const levels=Array.isArray(status.efforts)?supported(status.efforts):['low']
+  const details=detailChoices.filter(d=>Array.isArray(status.details)&&status.details.includes(d))
+  const models=[]
+  const seen=new Set()
+  for(const entry of Array.isArray(status.models)?status.models:[]){
+    const id=entry?.id
+    if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(id)||seen.has(id))continue
+    const efforts=supported(entry.efforts)
+    if(!efforts.length)continue
+    const name=typeof entry.name==='string'&&entry.name.trim()?entry.name.trim().slice(0,96):id
+    const defaultEffort=efforts.includes(entry.defaultEffort)?entry.defaultEffort:efforts[0]
+    models.push({id,name,efforts,defaultEffort})
+    seen.add(id)
+  }
+  return {code:'ready',levels,models,details,legacy:!Array.isArray(status.efforts)}
+}
 async function agentStatus(){
   if(globalThis.location.protocol!=='chrome-extension:')return {code:'web',levels:[]}
   let timer
@@ -768,14 +1028,13 @@ async function agentStatus(){
       new Promise(resolve=>{timer=setTimeout(resolve,4000)})
     ])
     if(r?.ok&&r.version===1&&r.available){
-      const levels=Array.isArray(r.efforts)?Object.keys(budgets).filter(k=>r.efforts.includes(k)):['low']
-      return {code:'ready',levels,legacy:!Array.isArray(r.efforts)}
+      return catalog(r)
     }
     return {code:r?.ok&&r.version===1?'not_installed':'update',levels:[]}
   }catch{return {code:'update',levels:[]}}
   finally{clearTimeout(timer)}
 }
-function agentCall(stage,data,signal,effort='low'){
+function agentCall(stage,data,signal,{effort='low',model,detail}={}){
   if(!Object.hasOwn(budgets,effort))return Promise.resolve({ok:false,code:'effort'})
   return new Promise(resolve=>{
     let port,timer,ended=false
@@ -799,7 +1058,11 @@ function agentCall(stage,data,signal,effort='low'){
       })
       port.onMessage.addListener(r=>finish(r?.ok&&r.data?{ok:true,data:r.data}:{ok:false,code:r?.code||'update'}))
       timer=setTimeout(()=>finish({ok:false,code:'timeout'}),(budgets[effort][stage==='plan'?0:1]+5)*1000)
-      port.postMessage({type:'agent-call',stage,data,...(effort==='low'?{}:{effort})})
+      const frame={type:'agent-call',stage,data}
+      if(effort!=='low'||model)frame.effort=effort
+      if(model)frame.model=model
+      if(detail)frame.detail=detail
+      port.postMessage(frame)
     }catch{finish({ok:false,code:'unavailable'})}
   })
 }
@@ -821,7 +1084,7 @@ function readPacket(report,share){
   })}
 }
 
-const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
+const labels={model:'模型目录已变化，请刷新后重选模型',detail:'本机助手不支持所选回答详略',effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
   input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新半刻本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 const agentReason=code=>labels[code]||labels.unavailable
@@ -1687,6 +1950,7 @@ return {checkCommunity,searchCommunity}})()
 
 
 
+
 const $=id=>document.getElementById(id)
 const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
 const platforms={
@@ -1704,7 +1968,7 @@ const social=id=>!!platforms[id][4]
 const name=id=>platforms[id][0]
 const stateName={ok:'已完成',empty:'没有结果',blocked:'访问受限',login:'需要登录',permission:'等待授权',unavailable:'暂不可用',busy:'已有任务在运行',ready:'已登录'}
 const isReady=r=>r.status==='ok'||r.status==='empty'
-const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent','topicEffort']):{}
+const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent','topicEffort','topicEfforts','topicModel','topicDetail']):{}
 const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(ext||!social(id)))
 let selected=allowed(prefs.topicSources),pending=[],checking=false
 let authCheck,current,active,job='',budget=[15,30,60].includes(prefs.topicBudget)?prefs.topicBudget:30
@@ -1856,7 +2120,8 @@ let jobSettings=null
 const reasonText=code=>agentReason(code)+'，保留普通搜索结果。'
 function assistantMode(){
   if(jobSettings)return jobSettings
-  return {enabled:ext&&$('deep').checked,share:$('share').checked,effort:chosenEffort}
+  const {model,modelName,effort='low',detail}=settings?.choice||{}
+  return {enabled:ext&&$('deep').checked,share:$('share').checked,model,modelName,effort,detail}
 }
 function terms(){
   const topic=planTopic($('topic').value).localQuery
@@ -1952,9 +2217,9 @@ function preview(){
   updateGoogle(sources.includes('google'),topic)
   const deep=assistantMode().enabled
   $('deepInfo').hidden=!deep
-  $('effortToggle').disabled=!deep||levels.length<2||checking
+  settings?.sync(deep&&!checking)
   $('foot').textContent=deep?'Codex · '+(efforts[assistantMode().effort]?.[0]||'低')+'强度':'本地整理'
-  if(ext)$('disclosure').textContent=deep?'所选平台只收到检索词。已保存的兴趣词留在本机。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
+  if(ext)$('disclosure').textContent=deep?'平台仅收检索词。Codex 处理话题和摘录，消耗账户额度。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
   $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
   $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
   $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
@@ -1964,84 +2229,13 @@ function preview(){
     '英文检索词 · '+p.english+'　修改':'查看将发送的检索词'
   if(manual)$('termsTitle').textContent='手动英文检索词 · '+manual
 }
-// The installed agent advertises which reasoning levels are available.
-// Browser-only searches never contact a local agent.
-const efforts={
-  low:['低','快速了解概念'],
-  medium:['中','归纳几篇材料'],
-  high:['高','比较方案，制定计划'],
-  xhigh:['超高','交叉核对不同观点'],
-  max:['最高','分析复杂取舍']
-}
-let levels=[],chosenEffort='low'
-function meter(el,value){
-  const n=Object.keys(efforts).indexOf(value)+1
-  el.replaceChildren(...Array.from({length:5},(_,i)=>node('i',i<n?'lit':'')))
-}
-function selectEffort(value,remember=false){
-  chosenEffort=value
-  $('effortValue').textContent=efforts[value][0]
-  $('effortToggle').setAttribute('aria-label','推理强度，当前为'+efforts[value][0])
-  meter($('effortToggle').querySelector('.meter'),value)
-  for(const input of $('effortOptions').querySelectorAll('input'))input.checked=input.value===value
-  if(remember&&ext)chrome.storage.local.set({topicEffort:value}).catch(()=>notify('仅本次使用这个强度。'))
-  if(!$('compose').hidden)preview()
-}
-function effortPanel(open){
-  $('effortList').hidden=!open
-  $('effortToggle').setAttribute('aria-expanded',String(open))
-  if(open){
-    const list=$('effortList')
-    const room=innerHeight-$('effortToggle').getBoundingClientRect().bottom-16
-    // Keep the question visible on short screens. Scroll the menu if needed.
-    list.classList.toggle('above',room<180&&$('effortToggle').getBoundingClientRect().top>list.offsetHeight+16)
-    list.querySelector(':checked')?.focus({preventScroll:true})
-    list.scrollIntoView({block:'nearest'})
-  }
-}
-$('effortToggle').onclick=()=>effortPanel($('effortList').hidden)
-$('effortBox').onkeydown=e=>{
-  if($('effortList').hidden)return
-  if(e.key==='Escape'||e.key==='Enter'){
-    e.preventDefault()
-    effortPanel(false)
-    $('effortToggle').focus()
-  }
-}
-for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
-  if(!$('effortList').hidden&&!$('effortBox').contains(e.target))effortPanel(false)
-})
+// No native calls, model list or stored preferences in the standalone page.
 $('agentControls').hidden=!ext
-const capabilities=ext?agentStatus():Promise.resolve({levels:[],code:'web'})
-if(ext){
-  $('deep').checked=prefs.topicAgent===true
-  capabilities.then(info=>{
-    levels=info.levels
-    if(info.code!=='ready'||info.legacy||!levels.length){
-      $('connectionHint').hidden=false
-      const issue=info.code==='ready'?'更新本机助手后可选推理强度':agentReason(info.code)
-      $('connectionHint').replaceChildren(issue+' ',link('配置 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
-    }
-    for(const value of levels){
-      const label=node('label'),mark=node('span','meter'),radio=node('input'),desc=node('span')
-      radio.type='radio'
-      radio.name='reasoning'
-      radio.value=value
-      radio.onchange=()=>selectEffort(value,true)
-      radio.onclick=e=>{
-        if(e.detail>0)requestAnimationFrame(()=>{effortPanel(false);$('effortToggle').focus()})
-      }
-      meter(mark,value)
-      mark.setAttribute('aria-hidden','true')
-      desc.append(node('b','',efforts[value][0]),node('small','',efforts[value][1]))
-      label.append(mark,desc,radio)
-      $('effortOptions').append(label)
-    }
-    selectEffort(levels.includes(prefs.topicEffort)?prefs.topicEffort:levels[0]||'low')
-  })
-}
+$('deep').checked=ext&&prefs.topicAgent===true
+const settings=ext?setupChoices({prefs,status:agentStatus,notify,reason:agentReason,
+  changed:()=>{if(!$('compose').hidden)preview()}}):null
 $('deep').onchange=()=>{
-  effortPanel(false)
+  settings?.close()
   if(!$('deep').checked)$('share').checked=false
   if(ext)chrome.storage.local.set({topicAgent:$('deep').checked}).catch(()=>notify('未能记住设置，本次仍可使用。'))
   preview()
@@ -2132,8 +2326,13 @@ async function collect(id,query,controller,progress){
     return {id,status:data.status,message:data.message,items:data.items||[]}
   }catch{return {id,status:'unavailable',items:[]}}
 }
+function awaitingModels(){
+  if(job||!settings?.loading||!assistantMode().enabled)return false
+  notify('正在读取本机模型，列表更新后请再搜索。')
+  return true
+}
 async function start(){
-  if(active||checking)return
+  if(active||checking||awaitingModels())return
   const {topic,basic,base,manual,invalid}=terms()
   if(!topic||!base.localQuery||!selected.length||invalid){
     const problem='请填写简短的公开话题，去掉链接、邮箱或密钥。'
@@ -2148,8 +2347,12 @@ async function start(){
     return
   }
   const controller=active=new AbortController()
-  const connected=assistantMode().enabled?await capabilities:null
-  const mode=assistantMode()
+  settings?.close()
+  const connected=assistantMode().enabled?await settings.ready:null
+  // Snapshot once. Both stages must use exactly the same model and controls.
+  const mode={...assistantMode()}
+  const model=connected?.models?.find(m=>m.id===mode.model)
+  if(model)mode.modelName=model.name
   const focus=$('focus').value.trim()
   const {signal}=controller
   const phase=$('phase')
@@ -2162,8 +2365,10 @@ async function start(){
     if(mode.enabled){
       phase.textContent='01　/　Codex 正在拆解问题 · '+(efforts[mode.effort]?.[0]||'默认')+'强度'
       $('jobs').append(node('li','','匹配检索词，区分概念、行动和比较问题'))
-      const call=connected?.code==='ready'&&!connected.levels.includes(mode.effort)?
-        {ok:false,code:'effort'}:await agentCall('plan',{topic},signal,mode.effort)
+      const unsupported=connected?.code!=='ready'?connected?.code:
+        mode.model&&!model?'model':!(model?.efforts||connected.levels).includes(mode.effort)?'effort':
+        mode.detail&&!connected.details.includes(mode.detail)?'detail':''
+      const call=unsupported?{ok:false,code:unsupported}:await agentCall('plan',{topic},signal,mode)
       if(signal.aborted)throw Error('cancelled')
       if(call.ok&&['zh','en','project'].every(k=>planTopic(call.data[k]).localQuery)){
         plan=call.data
@@ -2189,12 +2394,12 @@ async function start(){
     const curated=curate(sources.flatMap(s=>s.items),{topic:base.localQuery,focus,interests:localTopics,aliases,intent})
     const canRead=mode.enabled&&(!planError||planError==='invalid')
     report={topic,focus,related:words.related,intent,plan,planError,sources,...curated,
-      pending:canRead,effort:mode.effort,requested:mode.enabled,shared:mode.enabled&&mode.share,issue:canRead?'':planError}
+      pending:canRead,effort:mode.effort,modelName:mode.modelName,detail:mode.detail,requested:mode.enabled,shared:mode.enabled&&mode.share,issue:canRead?'':planError}
     render(report)
     if(canRead){
       // Let the reader see the selections while Codex is working on them.
       const packet=readPacket(report,mode.share)
-      const result=await agentCall('read',packet,signal,mode.effort)
+      const result=await agentCall('read',packet,signal,mode)
       report.pending=false
       if(signal.aborted)report.issue='cancelled'
       else if(!result.ok||!attachReading(report,result.data))report.issue=result.code||'invalid'
@@ -2222,7 +2427,7 @@ async function start(){
 $('stopReading').onclick=()=>active?.abort()
 $('ask').onsubmit=e=>{
   e.preventDefault()
-  if(checking||active)return
+  if(checking||active||awaitingModels())return
   if(!$('setup').hidden)confirmSources(true)
   else if(ext&&!allowed(prefs.topicSources).length){
     // Persist the initial public choices only when first used.
@@ -2317,7 +2522,8 @@ function showAnswer(data){
   const insight=data.insight||local
   const mode=demo?'演示 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
     pending?(picks.length?'精选已到 · 正在解读':'正在解答'):data.plan?'Codex 拆词 · 本地整理':'本地整理'
-  const level=data.insight&&data.effort?' · '+efforts[data.effort][0]+'强度':''
+  const level=data.insight&&data.effort?' · '+[data.modelName,efforts[data.effort][0]+'强度',
+    details[data.detail]?.[0]].filter(Boolean).join(' · '):''
   $('reportLabel').textContent=mode+level+'　/　'+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
   $('foot').textContent=demo?'演示未联网':data.insight?'本机 Codex · 已完成':data.requested?'已请求 Codex':'本地整理'
   $('change').disabled=$('again').disabled=!!pending
@@ -2499,14 +2705,17 @@ async function runJob(token){
   job=token
   history.replaceState(null,'',location.pathname)
   let data
-  try{data=await native('topic-load')}catch{}
+  try{
+    const status=await settings.ready
+    data=await native('topic-load',status.details?.length?{choices:true}:{})
+  }catch{}
   if(!data?.ok){
     job=''
     compose()
-    notify('没有找到有效的本机搜索任务。')
+    notify(data?.error||'没有找到有效的本机搜索任务。')
     return
   }
-  jobSettings={enabled:data.codex===true,share:data.share_focus===true,effort:data.effort||'low'}
+  jobSettings={enabled:data.codex===true,share:data.share_focus===true,effort:data.effort||'low',model:data.model,detail:data.detail}
   $('topic').value=data.topic
   $('focus').value=data.focus||''
   if(data.platforms?.length)selected=allowed(data.platforms)

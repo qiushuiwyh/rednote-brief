@@ -43,7 +43,7 @@ svg{flex:none;display:block}
 .link:hover,.toplink:hover,#repo:hover{color:var(--active)}
 .fine,.by,.chartkey,#explain,#stats,.step{font-size:13px;color:var(--muted)}
 .row,.rail,footer,.brand,.tools,.recTop,.dialogFoot,.kicker,.toolbar,.mode,#agentControls,
-#selected,#effortToggle,#customize,.dark,.outline,#repo,#makePrompt,#hints,#hints button{
+#selected,#customize,.dark,.outline,#repo,#makePrompt,#hints,#hints button{
   display:flex;align-items:center;gap:8px;
 }
 .row,.rail,footer,.recTop,.dialogFoot{justify-content:space-between}
@@ -106,36 +106,50 @@ body:has(#compose:not([hidden])) #about{order:-1}
 #selected .totalSites{margin-left:3px}
 .chevron,summary:after{content:"";width:6px;height:6px;border-right:1.6px solid;border-bottom:1.6px solid;transform:translateY(-2px) rotate(45deg);margin:0 2px 0 3px;flex:none}
 #selected[aria-expanded=true] .chevron,details[open]>summary:after{transform:translateY(1px) rotate(225deg)}
-#agentControls{gap:3px}
+#agentControls{margin-left:auto}
+#agentControls:not([hidden])~#submit{margin-left:4px}
 .mode{cursor:pointer}
 #deep{appearance:none;background:var(--line);border-radius:20px;width:26px;height:16px;padding:2px;transition:background .15s}
 #deep:before{content:"";display:block;height:12px;width:12px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}
 #deep:checked{background:var(--action)}
 #deep:checked:before{transform:translateX(10px)}
-.mode:has(:checked) svg,.mode:has(:checked),#effortValue{color:var(--accent)}
-#effortToggle:disabled{opacity:.55}
-#effortBox{position:relative}
-.meter{display:inline-flex;gap:1.8px;height:15px;align-items:flex-end}
-.meter i{height:3px;width:2.5px;border-radius:1px;background:var(--line)}
-.meter i:nth-child(2){height:6px}.meter i:nth-child(3){height:9px}.meter i:nth-child(4){height:12px}.meter i:nth-child(5){height:15px}
-.meter .lit{background:var(--accent)}
-#effortList{z-index:4;position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);width:274px;min-width:0;max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--line);border-radius:17px;box-shadow:var(--floating);background:var(--card)}
-#effortList.above{top:auto;bottom:calc(100% + 7px)}
-#effortList .cap,#effortList p{font-size:12px;line-height:1.6;color:var(--muted);padding:5px 9px}
-#effortOptions{display:grid;gap:2px}
-#effortOptions label{display:flex;gap:11px;align-items:center;font-size:13px;border-radius:9px;padding:9px 10px;cursor:pointer}
-#effortOptions label b{display:inline-block;width:38px}
-#effortOptions label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
-#effortOptions input:focus-visible{outline:none}
-#effortOptions label:hover{background:var(--soft)}
-#effortOptions label:has(:checked){color:var(--accent);background:var(--wash)}
-#effortOptions small{display:inline;font-size:12px;line-height:1.5;color:var(--muted)}
-#effortOptions input{margin-left:auto;appearance:none;width:14px;height:14px;border-radius:2px}
-#effortOptions input:checked:before,.picked .check:before{content:"";display:block;width:5px;height:10px;margin:-1px auto 0;transform:rotate(45deg);border:solid var(--accent);border-width:0 2px 2px 0}
+.mode:has(:checked) svg,.mode:has(:checked){color:var(--accent)}
+/* Three independent Codex controls, with a single menu open at a time. */
+#pickers,.picker>button,.picker .cap,.options label{display:flex;align-items:center}
+#pickers{gap:3px;min-width:0}
+.picker{position:relative;min-width:0}
+.picker:not(#modelBox){flex:none}
+.picker>button{max-width:100%;padding:0 11px;gap:7px;height:34px;border-radius:9px;color:var(--body);font-size:13px;white-space:nowrap}
+.picker>button:disabled{opacity:.6;cursor:default}
+.picker>button:hover:enabled,.picker>button[aria-expanded=true]{background:var(--soft);color:var(--ink)}
+.picker>button .chevron{width:5.5px;height:5.5px;margin-left:1px;color:var(--muted)}
+.picker>button[aria-expanded=true] .chevron{transform:translateY(1px) rotate(225deg)}
+#modelValue{max-width:185px;font-weight:570;overflow:hidden;text-overflow:ellipsis}
+.meter{display:inline-flex;gap:1.5px;height:14px;align-items:flex-end;flex:none}
+.meter i{height:4px;width:2px;border-radius:2px;background:var(--line)}
+.meter i:nth-child(2){height:6.5px}.meter i:nth-child(3){height:9px}.meter i:nth-child(4){height:11.5px}.meter i:nth-child(5){height:14px}
+.meter .lit{background:currentColor}
+.picker fieldset{
+  z-index:6;position:absolute;top:calc(100% + 7px);left:0;width:min(264px,calc(100vw - 24px));min-width:0;
+  overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);
+  border-radius:15px;box-shadow:var(--floating);background:var(--card)
+}
+.picker fieldset.above{top:auto;bottom:calc(100% + 7px)}
+.picker .cap,.picker fieldset p{font-size:12px;line-height:1.6;color:var(--muted);padding:6px 10px}
+.picker .cap{justify-content:space-between;position:sticky;top:-6px;z-index:1;background:var(--card);font-weight:550}
+#refreshModels{color:var(--accent);font-size:12px;padding:2px 3px}
+.options label{color:var(--body);font-size:13px;gap:10px;min-height:36px;padding:7px 10px;cursor:pointer;border-radius:9px}
+.options b{font-weight:510;min-width:32px}
+.options label:hover,.options label:focus-within{background:var(--soft)}
+.options label:has(:focus-visible){outline:1px solid var(--edge);outline-offset:-1px}
+.options label:has(:checked){color:var(--accent);background:var(--wash)}
+.options small{font-size:12px;line-height:1.5;color:var(--muted)}
+.options input{margin-left:auto;appearance:none;width:14px;height:14px;flex:none;outline:none}
+.options input:checked:before,.picked .check:before{content:"";display:block;width:5px;height:10px;margin:-1px auto 0;transform:rotate(45deg);border:solid var(--accent);border-width:0 2px 2px 0}
 #preferences,#deepInfo,#connectionHint{border-top:1px solid var(--line);padding:13px 7px 1px;margin-top:14px}
 #deepInfo,#connectionHint{font-size:12px;color:var(--muted)}
-#deepInfo{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-#deepInfo label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--body)}
+#deepInfo{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:9px 7px 0 0;margin-top:12px}
+#deepInfo>label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--body)}
 #share{width:14px;height:14px}
 #connectionHint{color:var(--err)}
 .focusline{display:flex;align-items:center;gap:12px}
@@ -153,7 +167,7 @@ summary::-webkit-details-marker{display:none}
 #hints svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;color:var(--muted)}
 #hints button:hover svg{color:inherit}
 .shortHint{display:none}
-#disclosure{text-align:center;font-size:12px;margin-top:clamp(42px,calc(60svh - 405px),260px)}
+#disclosure{text-align:center;text-wrap:balance;font-size:12px;margin-top:clamp(42px,calc(60svh - 405px),260px)}
 #disclosure a{margin-left:6px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 #disclosure a:hover{color:var(--accent)}
 
@@ -321,7 +335,6 @@ dialog .row{gap:14px}
   .group.open{grid-template-columns:repeat(2,minmax(0,1fr))}
   .toolbar:has(#agentControls:not([hidden])) #customize span{display:none}
   .toolbar:has(#agentControls:not([hidden])) #customize{padding:0 7px}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:none}
 }
 @media(max-width:685px){
   :root{--gutter:17px}
@@ -350,13 +363,13 @@ dialog .row{gap:14px}
   #selected .totalSites{margin-left:2px}
   #submit{min-height:39px;font-size:13px;border-radius:12px;padding:0 14px;gap:7px}
   #customize span{display:none}
-  #agentControls{order:2;width:100%;padding-top:6px;border-top:1px solid var(--line);justify-content:space-between}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:inline}
-  #effortBox{position:static}
-  #effortList{left:auto;right:0;transform:none;max-width:100%}
-  #effortList.above{bottom:calc(36px + 5px)}
-  #deepInfo{font-size:12px;gap:10px;padding:10px 6px 4px;margin-top:7px}
-  #deepInfo label{min-height:24px}
+  #agentControls .mode svg{display:none}
+  #agentControls .mode{padding-inline:2px}
+  #agentControls:not([hidden])~#submit{padding:0 12px;margin-left:0}
+  #deepInfo{font-size:12px;gap:8px;padding:8px 2px 0;margin-top:10px}
+  #pickers{width:100%;gap:0}
+  .picker>button{padding-inline:9px}
+  #deepInfo>label{min-height:24px;margin-left:8px}
   #hints{gap:7px;margin-top:19px}
   #hints button{min-height:35px;padding:0 10px;font-size:12px;gap:5px}
   #hints svg{width:14px;height:14px}
@@ -416,9 +429,15 @@ dialog .row{gap:14px}
   #storyTitle{font-size:23px}
   #promptText{font-size:16px}
 }
+@media(max-width:470px){
+  .toolbar:has(#agentControls:not([hidden])) #selected .totalSites{display:none}
+  #agentControls:not([hidden])~#submit{width:39px;padding:0;border-radius:50%;margin-left:6px}
+  #agentControls:not([hidden])~#submit span{display:none}
+  .picker>button{padding-inline:7px;gap:6px}
+  #pickers{justify-content:space-between}
+}
 @media(max-width:415px){
   .rail{gap:13px}
-  #agentControls .mode svg{display:none}
   #hints button{padding:0 9px}
   #hints svg{display:none}
   .group .choice small{display:none}
@@ -428,11 +447,10 @@ dialog .row{gap:14px}
 @media(max-width:369px){
   :root{--gutter:12px}
   .rail{gap:10px}
-  .toolbar:has(#agentControls:not([hidden])) .effortName{display:none}
-  #agentControls:not([hidden])~#submit{padding:0 10px}
-  #agentControls:not([hidden])~#submit svg{display:none}
+  .picker>button{padding-inline:5px;gap:4px;font-size:12px}
+  .toolbar:has(#agentControls:not([hidden])) #customize{padding:0 4px}
+  .toolbar:has(#agentControls:not([hidden])) #selected{padding-inline:4px}
   #hints button{font-size:11px;padding:0 7px}
-  #effortOptions label{gap:8px;padding-inline:6px}
   .setup{padding:12px}
   .group .choice .badge{display:none}
   .choice button{min-height:45px;padding-inline:10px}

@@ -12,7 +12,17 @@ function stub(){
     if(request.type!=='agent-status')throw Error('Unexpected native request')
     fake.hosts.push(host)
     fake.statusCalls++
+    if(fake.hold)await new Promise(resolve=>{fake.resume=resolve})
     const modes=location.hash==='#legacy'?{}:{efforts:location.hash==='#limited'?['low','medium','other']:['low','medium','high','xhigh','max']}
+    if(location.hash==='#catalog'){
+      modes.efforts=['low','medium','high','xhigh','max','ultra','persistent']
+      modes.models=[
+        {id:'gpt-6.3-astra',name:'GPT-6.3-Astra',efforts:modes.efforts,defaultEffort:'medium'},
+        {id:'gpt-6-luna',name:'GPT-6-Luna',efforts:['low','high'],defaultEffort:'low'}
+      ]
+      if(fake.extraModel)modes.models.push({id:'extra-model',name:'Extra model',efforts:['medium'],defaultEffort:'medium'})
+      modes.details=['brief','standard','detailed']
+    }
     return {ok:true,available:true,version:1,...modes}
   }
   chrome.runtime.connectNative=host=>{
@@ -89,33 +99,42 @@ async function scenario(ctx){
   const effortValue=()=>page.innerText('#effortValue')
   assert.equal(await effortValue(),'低')
   assert.equal(await page.locator('#effortOptions input').count(),5)
-  async function setEffort(effort){
-    await page.click('#effortToggle')
-    await page.locator('#effortOptions label:has([value="'+effort+'"])').click()
-    await hide('#effortList')
+  async function selectSetting(key,value){
+    await page.click('#'+key+'Toggle')
+    await page.locator('#'+key+'Options label:has(input[value="'+value+'"])').click()
+    await hide('#'+key+'List')
   }
-  await setEffort('high')
+  async function checkMenus(width,height,keys,prefix=''){
+    await page.setViewportSize({width,height})
+    await page.emulateMedia({colorScheme:width===375?'dark':'light'})
+    for(const key of keys){
+      await page.click('#'+key+'Toggle')
+      const list=page.locator('#'+key+'List')
+      await list.waitFor({state:'visible'})
+      const menu=await list.boundingBox()
+      assert.ok(menu.x>=0&&menu.x+menu.width<=width+1&&menu.y>=0&&menu.y+menu.height<=height+1,
+        key+' clipped '+JSON.stringify({width,height,menu}))
+      assert.ok(await list.evaluate(el=>el.scrollWidth<=el.clientWidth+1),key+' content overflow')
+      assert.equal(await page.evaluate(()=>document.body.scrollWidth-innerWidth),0)
+      if(process.env.SHIDU_UI_DIR)await page.screenshot({path:path.join(process.env.SHIDU_UI_DIR,(prefix||key)+'-'+width+'.png')})
+      await page.keyboard.press('Escape')
+      await hide('#'+key+'List')
+      assert.equal(await page.getAttribute('#'+key+'Toggle','aria-expanded'),'false')
+    }
+  }
+  await selectSetting('effort','high')
   assert.equal(await effortValue(),'高')
   await page.reload()
   await view('#share')
   assert.equal(await effortValue(),'高')
   await page.fill('#topic','KV Cache 是什么？')
   for(const [width,height] of [[320,870],[375,667],[390,870],[760,870],[825,870],[1280,870]]){
-    await page.setViewportSize({width,height})
-    await page.emulateMedia({colorScheme:width===375?'dark':'light'})
-    await page.click('#effortToggle')
-    const menu=await page.locator('#effortList').boundingBox()
-    assert.ok(menu.x>=0&&menu.x+menu.width<=width&&menu.y>=0&&menu.y+menu.height<=height+1,'menu clipped '+JSON.stringify({width,height,menu}))
-    assert.equal(await page.evaluate(()=>document.body.scrollWidth-innerWidth),0)
-    if(process.env.SHIDU_UI_DIR&&[375,390,1280].includes(width))await page.screenshot({path:path.join(process.env.SHIDU_UI_DIR,'agent-'+width+'.png')})
-    await page.keyboard.press('Escape')
-    await hide('#effortList')
-    assert.equal(await page.getAttribute('#effortToggle','aria-expanded'),'false')
+    await checkMenus(width,height,['effort'],'agent')
   }
   assert.equal(await page.evaluate(()=>fake.calls.length),0)
   const topic='KV cache 是什么？'
   const how='如何优化 KV cache？'
-  async function start(question,share=false){
+  async function start(question,share=false,settings={effort:'high'}){
     assert.equal(await page.isChecked('#share'),false)
     if(share)await page.check('#share')
     await page.fill('#topic',question)
@@ -125,20 +144,20 @@ async function scenario(ctx){
     await hide('#preferences')
     assert.equal(await page.isChecked('#share'),share)
     const n=queries.length
+    const previous=await page.evaluate(()=>fake.calls.length)
     await page.click('#submit')
     await view('#stopReading')
     const {calls,hosts}=await page.evaluate(()=>({calls:fake.calls,hosts:fake.hosts}))
     assert.ok(hosts.every(h=>h==='org.rednotebrief.local'))
     assert.equal(queries.length,n+1)
     assert.equal(queries[n],'键值缓存原理')
-    assert.equal(calls.length,(n+1)*2)
+    assert.equal(calls.length,previous+2)
     const [before,after]=calls.slice(-2)
-    assert.deepEqual(before.frame,{type:'agent-call',stage:'plan',effort:'high',data:{topic:question}})
-    assert.equal(after.frame.effort,'high')
-    assert.equal(after.frame.stage,'read')
+    assert.deepEqual(before.frame,{type:'agent-call',stage:'plan',...settings,data:{topic:question}})
+    const {data:packet,...header}=after.frame
+    assert.deepEqual(header,{type:'agent-call',stage:'read',...settings})
     assert.ok(after.visible,'精选应在请求解读之前出现')
     assert.equal(after.cards,empty?0:1)
-    const packet=after.frame.data
     assert.deepEqual(Object.keys(packet).sort(),['focus','intent','picks','topic'])
     assert.equal(packet.topic,question)
     assert.equal(packet.intent,question===how?'howto':'concept')
@@ -233,6 +252,63 @@ async function scenario(ctx){
   await page.check('#deep')
   assert.equal(await page.isDisabled('#effortToggle'),true)
   assert.equal(await page.locator('#effortOptions input').count(),1)
+
+  // Only the newer bridge exposes a model catalog and independent answer detail.
+  await page.goto('chrome-extension://'+id+'/search.html#catalog')
+  await page.reload()
+  await view('#modelToggle')
+  const options=key=>page.locator('#'+key+'Options input').evaluateAll(list=>list.map(i=>i.value))
+  const chosen=key=>page.locator('#'+key+'Options input:checked').inputValue()
+  await selectSetting('model','gpt-6.3-astra')
+  assert.deepEqual(await options('effort'),['low','medium','high','xhigh','max','ultra','persistent'])
+  assert.deepEqual(await options('detail'),['brief','standard','detailed'])
+  await selectSetting('effort','ultra')
+  await selectSetting('detail','detailed')
+  assert.equal(await chosen('effort'),'ultra')
+  assert.equal(await page.innerText('#modelValue'),'GPT-6.3-Astra')
+  for(const [width,height] of [[320,568],[375,667],[1280,870]]){
+    await checkMenus(width,height,['model','effort','detail'])
+  }
+  await selectSetting('model','gpt-6-luna')
+  assert.deepEqual(await options('effort'),['low','high'])
+  assert.equal(await chosen('effort'),'low')
+  assert.equal(await chosen('detail'),'detailed')
+  await selectSetting('effort','high')
+  await selectSetting('model','gpt-6.3-astra')
+  assert.equal(await chosen('effort'),'ultra')
+  await selectSetting('model','gpt-6-luna')
+  assert.equal(await chosen('effort'),'high')
+  assert.equal(await chosen('detail'),'detailed')
+  assert.equal(await page.evaluate(()=>fake.calls.length),0)
+  await page.reload()
+  await view('#modelToggle')
+  const saved={model:'gpt-6-luna',effort:'high',detail:'detailed'}
+  for(const [key,value] of Object.entries(saved))assert.equal(await chosen(key),value)
+  assert.deepEqual(await options('effort'),['low','high'])
+  assert.ok(!(await options('model')).includes('extra-model'))
+  await page.click('#modelToggle')
+  await page.evaluate(()=>{fake.extraModel=true;fake.hold=true})
+  await page.click('#refreshModels')
+  await page.fill('#topic',topic)
+  await page.keyboard.press('Enter')
+  assert.ok(await page.isVisible('#compose'))
+  assert.equal(await page.evaluate(()=>fake.calls.length),0)
+  await page.evaluate(()=>{fake.hold=false;fake.resume()})
+  await page.waitForSelector('#modelOptions input[value="extra-model"]',{state:'attached'})
+  await page.keyboard.press('Escape')
+  await hide('#modelList')
+  for(const [key,value] of Object.entries(saved))assert.equal(await chosen(key),value)
+  assert.equal(await page.evaluate(()=>fake.calls.length),0)
+  await start(topic,false,saved)
+  await response(report)
+  await hide('#stopReading')
+  const label=await page.innerText('#reportLabel')
+  assert.ok(label.includes('GPT-6-Luna · 高强度 · 详细'),label)
+  const download=page.waitForEvent('download')
+  await page.click('#download')
+  const text=await fs.readFile(await (await download).path(),'utf8')
+  assert.ok(text.includes(label))
+  assert.ok(!text.includes(focus))
   assert.deepEqual(errors,[])
 }
 
@@ -245,7 +321,7 @@ async function main(){
       manifest_version:3,name:'Halftick Agent Test',version:'1.0.0',permissions:['storage']
     }))
     for(const name of await fs.readdir(dir)){
-      if(/^[a-z]+\.(?:mjs|css)$/.test(name))await fs.copyFile(path.join(dir,name),path.join(root,name))
+      if(/^[a-z]+\.(?:mjs|css)$/.test(name)||name==='mark.svg')await fs.copyFile(path.join(dir,name),path.join(root,name))
     }
     await fs.writeFile(path.join(root,'mock.js'),'('+stub.toString()+')()')
     const html=await fs.readFile(path.join(dir,'search.html'),'utf8')
@@ -254,7 +330,7 @@ async function main(){
       args:['--disable-background-networking','--disable-gpu','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND',
             '--disable-extensions-except='+root,'--load-extension='+root]})
     await scenario(ctx)
-    console.log('PASS · Codex 模拟拆词、先出精选、隐私、概念和计划、Prompt、中止、引用错位及无来源')
+    console.log('PASS · Codex 模拟拆词、模型与强度联动、独立详略、设置保存、导出、窄屏、隐私和兼容旧助手')
   }finally{
     await ctx?.close()
     await fs.rm(root,{recursive:true,force:true})

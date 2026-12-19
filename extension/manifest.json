@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "半刻 · Halftick",
   "short_name": "半刻",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "让本机 Codex 拆解问题、跨平台搜集资料、逐条总结，按需解释概念或给出可执行的计划。支持一键生成 Prompt。",
   "icons": {"16":"mark16.png","32":"mark32.png","48":"mark48.png","128":"mark128.png"},
   "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],

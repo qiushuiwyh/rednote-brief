@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import signal
 import stat
 import subprocess
@@ -29,8 +30,10 @@ class RunnerError(Exception):
 _BUNDLED = "Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 _SANDBOX = "/usr/bin/sandbox-exec"
 _LIMIT = 96 * 1024
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
+EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 _STANDARD = EFFORTS[:3]
+_VERBOSITY = {"brief": "low", "standard": "medium", "detailed": "high"}
+_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 
 
 def _binary():
@@ -59,8 +62,8 @@ def available() -> bool:
     return sys.platform == "darwin" and os.access(_SANDBOX, os.X_OK) and _binary() is not None
 
 
-def supported_efforts():
-    """Read just the local CLI catalog. Do not start a model or expose metadata."""
+def _visible_models():
+    """Read the CLI's cache without starting Codex, reading login data or making requests."""
     path = Path.home() / ".codex" / "models_cache.json"
     limit = 4 * 1024 * 1024
     try:
@@ -68,25 +71,73 @@ def supported_efforts():
             info = os.fstat(src.fileno())
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                     or info.st_mode & 0o022 or info.st_size > limit
-                    or time.time() - info.st_mtime > 86400):
-                return _STANDARD
-            models = json.loads(src.read(limit + 1))["models"]
-        # exec ignores user configuration. Prefer an explicit catalog default,
-        # otherwise use the highest-priority visible model(s). On a tie expose
-        # only shared levels. Never accept arbitrary flags or names from cache.
-        visible = [m for m in models if m.get("visibility") == "list"]
-        candidates = [m for m in visible if m.get("is_default") is True]
-        if not candidates:
-            if not visible or any(type(m.get("priority")) is not int for m in visible):
-                return _STANDARD
-            first = min(m["priority"] for m in visible)
-            candidates = [m for m in visible if m["priority"] == first]
-        levels = set(EFFORTS)
-        for model in candidates:
-            levels.intersection_update(row["effort"] for row in model["supported_reasoning_levels"])
-        return tuple(name for name in EFFORTS if name in levels) or _STANDARD
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
-        return _STANDARD
+                    or not -300 <= time.time() - info.st_mtime <= 86400):
+                return []
+            raw = src.read(limit + 1)
+        if len(raw) > limit:
+            return []
+        models = json.loads(raw)["models"]
+        if not isinstance(models, list):
+            return []
+        return [m for m in models if isinstance(m, dict) and m.get("visibility") == "list"]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        return []
+
+
+def _levels(model):
+    rows = model.get("supported_reasoning_levels")
+    if not isinstance(rows, list):
+        return ()
+    advertised = {r["effort"] for r in rows if isinstance(r, dict) and isinstance(r.get("effort"), str)}
+    return tuple(level for level in EFFORTS if level in advertised)
+
+
+def _priority(model):
+    rank = model.get("priority")
+    return (model.get("is_default") is not True, rank if type(rank) is int else math.inf)
+
+
+def _catalog():
+    # Keep private capabilities on this side of the bridge. Never pass arbitrary
+    # cache strings through as command arguments or unbounded UI labels.
+    choices = {}
+    for model in sorted(_visible_models(), key=_priority):
+        slug = model.get("slug")
+        if not isinstance(slug, str) or not _SLUG.fullmatch(slug) or slug in choices:
+            continue
+        levels = _levels(model)
+        if not levels:
+            continue
+        name = model.get("display_name")
+        if not isinstance(name, str) or not re.fullmatch(r"[\w .+()/–-]{1,96}", name):
+            name = slug
+        default = model.get("default_reasoning_level")
+        item = {"id": slug, "name": name.strip() or slug, "efforts": list(levels),
+                "defaultEffort": default if default in levels else levels[0]}
+        choices[slug] = (item, model.get("support_verbosity") is True)
+        if len(choices) == 128:
+            break
+    return choices
+
+
+def model_catalog():
+    """Return only the display information needed by Halftick's model picker."""
+    return [item for item, _ in _catalog().values()]
+
+
+def supported_efforts():
+    """Legacy callers let exec choose the model. Only offer shared default levels."""
+    visible = _visible_models()
+    candidates = [m for m in visible if m.get("is_default") is True]
+    if not candidates:
+        if not visible or any(type(m.get("priority")) is not int for m in visible):
+            return _STANDARD
+        first = min(m["priority"] for m in visible)
+        candidates = [m for m in visible if m["priority"] == first]
+    levels = set(EFFORTS)
+    for model in candidates:
+        levels.intersection_update(_levels(model))
+    return tuple(name for name in EFFORTS if name in levels) or _STANDARD
 
 
 # project_doc_max_bytes alone need not suppress the global AGENTS.md. Block
@@ -123,7 +174,7 @@ def _environment(tmp):
     }
 
 
-def _command(binary, tmp, env, effort):
+def _command(binary, tmp, env, effort, verbosity):
     args = [_SANDBOX, "-D", "CLI=" + str(binary), "-D", "HOME=" + env["HOME"],
             "-D", "CODEX=" + env["CODEX_HOME"], "-p", _POLICY, str(binary),
             "--no-daemon", "--ask-for-approval", "never"]
@@ -144,6 +195,8 @@ def _command(binary, tmp, env, effort):
             "Return only JSON matching the requested schema."
         )
     }
+    if verbosity is not None:
+        settings["model_verbosity"] = verbosity
     for k, v in settings.items():
         args.extend(["-c", k + "=" + json.dumps(v, ensure_ascii=False)])
     return args
@@ -200,30 +253,36 @@ def _invoke(args, cwd, env, deadline, cancelled, data=None):
         return proc.returncode, err.read(8192).lower()
 
 
-def _execute(tmp, binary, data, schema, deadline, cancelled, effort):
+def _execute(tmp, binary, data, schema, deadline, cancelled, effort, model, verbosity):
     env = _environment(tmp)
     cwd = tmp / "empty"
     cwd.mkdir(mode=0o700)
     schema_file, output = tmp / "shape.json", tmp / "reply.json"
     schema_file.write_bytes(schema)
-    args = _command(binary, tmp, env, effort)
+    args = _command(binary, tmp, env, effort, verbosity)
     # No API fallback, including when a key was previously stored in the CLI.
     code, status = _invoke(args + ["login", "status"], cwd, env, deadline, cancelled)
     if code or b"logged in using chatgpt" not in status:
         if b"unexpected argument" in status or b"unknown feature" in status:
             raise RunnerError("unavailable")
         raise RunnerError("login")
-    command = args + [
-        "exec", "--ignore-user-config", "--skip-git-repo-check", "--ephemeral",
+    command = args + ["exec", "--no-subagents"]
+    if model is not None:
+        command.extend(["--model", model])
+    command.extend([
+        "--ignore-user-config", "--skip-git-repo-check", "--ephemeral",
         "--sandbox", "read-only", "--json", "--color", "never",
         "--output-schema", str(schema_file), "--output-last-message", str(output), "-",
-    ]
+    ])
     code, status = _invoke(command, cwd, env, deadline, cancelled, data)
     if code:
         if any(x in status for x in (b"unauthorized", b"not logged in", b"401 ", b"please log in")):
             raise RunnerError("login")
         if any(x in status for x in (b"rate limit", b"usage limit", b"429 ", b"too many requests")):
             raise RunnerError("busy")
+        if model and any(x in status for x in (b"model_not_found", b"unsupported_model",
+                                               b"model is not supported", b"model is not available")):
+            raise RunnerError("model")
         raise RunnerError("unavailable")
     if output.is_symlink() or not output.is_file() or output.stat().st_size > _LIMIT:
         raise RunnerError("invalid")
@@ -236,11 +295,12 @@ def _execute(tmp, binary, data, schema, deadline, cancelled, effort):
     return result
 
 
-def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort="low") -> dict:
+def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort="low",
+        model=None, detail="standard") -> dict:
     """The caller defines the schema and validates all returned fields."""
     if not isinstance(prompt, str) or not prompt.strip() or not isinstance(schema, dict):
         raise RunnerError("invalid")
-    if effort not in EFFORTS:
+    if effort not in EFFORTS or not isinstance(detail, str) or detail not in _VERBOSITY:
         raise RunnerError("input")
     if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or not 0 < timeout <= 240:
         raise RunnerError("invalid")
@@ -256,7 +316,20 @@ def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort=
     binary = _binary()
     if not binary or sys.platform != "darwin" or not os.access(_SANDBOX, os.X_OK):
         raise RunnerError("not_installed")
-    if effort not in supported_efforts():
+    # Validate again for each stage. A removed model must never silently turn
+    # into an invocation of the CLI default, even if both accept this effort.
+    verbosity = None
+    if model is None:
+        levels = supported_efforts()
+    else:
+        selected = _catalog().get(model) if isinstance(model, str) else None
+        if selected is None:
+            raise RunnerError("model")
+        entry, supports_verbosity = selected
+        levels = entry["efforts"]
+        if supports_verbosity:
+            verbosity = _VERBOSITY[detail]
+    if effort not in levels:
         raise RunnerError("effort")
     try:
         # File lock released by the kernel even if Chrome stops the host.
@@ -266,6 +339,7 @@ def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort=
             except BlockingIOError:
                 raise RunnerError("busy") from None
             with tempfile.TemporaryDirectory(prefix="shidu-") as tmp:
-                return _execute(Path(tmp).resolve(), binary, data, shape, deadline, cancelled, effort)
+                return _execute(Path(tmp).resolve(), binary, data, shape, deadline, cancelled,
+                                effort, model, verbosity)
     except OSError:
         raise RunnerError("unavailable") from None

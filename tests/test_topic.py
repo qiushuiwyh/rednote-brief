@@ -148,18 +148,37 @@ class Topic(unittest.TestCase):
             self.assertEqual(request.get("effort"), None if effort == "low" else effort)
             self.assertTrue(message("finish", job, result=result)["ok"])
 
-        for effort, ttl in (("low", 180), ("medium", 230), ("high", 300), ("xhigh", 370), ("max", 480)):
+        for effort, ttl in (("low", 180), ("medium", 230), ("high", 300), ("xhigh", 370), ("max", 480), ("ultra", 480), ("persistent", 480)):
             with self.subTest(effort=effort), patch.object(topic, "launch", fake_launch), \
                     redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(topic.main([TITLE, "--codex", "--effort", effort]), 0)
                 self.assertEqual(json.loads(output.getvalue()), dict(result, agent="unavailable"))
         with patch.object(topic, "launch") as launch:
-            for args in (["--effort", "low"], ["--codex", "--effort", "invalid"]):
+            for args in (["--effort", "low"], ["--model", "mock"], ["--detail", "brief"], ["--codex", "--effort", "invalid"]):
                 with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
                     topic.main([TITLE, *args])
             with self.assertRaises(ValueError):
                 topic.search(TITLE, effort="high")
             launch.assert_not_called()
+
+    def test_legacy_extension_must_not_ignore_choices(self):
+        def fake_launch(url):
+            job = url.split("=")[1]
+            self.assertFalse(message("load", job)["ok"])
+        with patch.object(topic, "launch", fake_launch):
+            for options in (dict(model="test-1"), dict(detail="brief")):
+                self.assertIn("重新加载", topic.search(TITLE, "", codex=True, **options)["error"])
+
+    def test_independent_model_and_detail(self):
+        def fake_launch(url):
+            job = url.split("=")[1]
+            req = message("load", job, choices=True)
+            self.assertEqual((req["model"], req["effort"], req["detail"]), ("test-1", "high", "brief"))
+            self.assertTrue(message("finish", job, result={"topic": TITLE, "advice": {"text": "建议", "refs": []},
+                            "picks": [], "sources": []})["ok"])
+        with patch.object(topic, "launch", fake_launch), redirect_stdout(io.StringIO()):
+            self.assertEqual(topic.main([TITLE, "--codex", "--model", "test-1", "--effort", "high",
+                                         "--detail", "brief"]), 0)
 
     def test_native_request_effort_and_timeout(self):
         host = topic.host
@@ -170,7 +189,7 @@ class Topic(unittest.TestCase):
         read = dict(type="agent-call", stage="read", data={"topic": TITLE, "intent": "concept", "picks": []})
         with patch.object(host, "local_module", side_effect=modules.get), \
                 patch.object(runner, "run", side_effect=runner.RunnerError("busy")) as call:
-            for invalid in (None, [], "", "persistent", "high --help", 1):
+            for invalid in (None, [], "", "not-a-level", "high --help", 1):
                 self.assertEqual(host.agent_message(dict(plan, effort=invalid), lambda: False),
                                  {"ok": False, "code": "input"})
             call.assert_not_called()

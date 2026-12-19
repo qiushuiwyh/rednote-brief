@@ -1,3 +1,4 @@
+import {setupChoices,efforts,details} from './choices.mjs'
 import {understand,readingPrompt,localInsight} from './intent.mjs'
 import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
 import {planTopic,curate} from './relevance.mjs'
@@ -24,7 +25,7 @@ const social=id=>!!platforms[id][4]
 const name=id=>platforms[id][0]
 const stateName={ok:'已完成',empty:'没有结果',blocked:'访问受限',login:'需要登录',permission:'等待授权',unavailable:'暂不可用',busy:'已有任务在运行',ready:'已登录'}
 const isReady=r=>r.status==='ok'||r.status==='empty'
-const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent','topicEffort']):{}
+const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent','topicEffort','topicEfforts','topicModel','topicDetail']):{}
 const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(ext||!social(id)))
 let selected=allowed(prefs.topicSources),pending=[],checking=false
 let authCheck,current,active,job='',budget=[15,30,60].includes(prefs.topicBudget)?prefs.topicBudget:30
@@ -176,7 +177,8 @@ let jobSettings=null
 const reasonText=code=>agentReason(code)+'，保留普通搜索结果。'
 function assistantMode(){
   if(jobSettings)return jobSettings
-  return {enabled:ext&&$('deep').checked,share:$('share').checked,effort:chosenEffort}
+  const {model,modelName,effort='low',detail}=settings?.choice||{}
+  return {enabled:ext&&$('deep').checked,share:$('share').checked,model,modelName,effort,detail}
 }
 function terms(){
   const topic=planTopic($('topic').value).localQuery
@@ -272,9 +274,9 @@ function preview(){
   updateGoogle(sources.includes('google'),topic)
   const deep=assistantMode().enabled
   $('deepInfo').hidden=!deep
-  $('effortToggle').disabled=!deep||levels.length<2||checking
+  settings?.sync(deep&&!checking)
   $('foot').textContent=deep?'Codex · '+(efforts[assistantMode().effort]?.[0]||'低')+'强度':'本地整理'
-  if(ext)$('disclosure').textContent=deep?'所选平台只收到检索词。已保存的兴趣词留在本机。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
+  if(ext)$('disclosure').textContent=deep?'平台仅收检索词。Codex 处理话题和摘录，消耗账户额度。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
   $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
   $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
   $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
@@ -284,84 +286,13 @@ function preview(){
     '英文检索词 · '+p.english+'　修改':'查看将发送的检索词'
   if(manual)$('termsTitle').textContent='手动英文检索词 · '+manual
 }
-// The installed agent advertises which reasoning levels are available.
-// Browser-only searches never contact a local agent.
-const efforts={
-  low:['低','快速了解概念'],
-  medium:['中','归纳几篇材料'],
-  high:['高','比较方案，制定计划'],
-  xhigh:['超高','交叉核对不同观点'],
-  max:['最高','分析复杂取舍']
-}
-let levels=[],chosenEffort='low'
-function meter(el,value){
-  const n=Object.keys(efforts).indexOf(value)+1
-  el.replaceChildren(...Array.from({length:5},(_,i)=>node('i',i<n?'lit':'')))
-}
-function selectEffort(value,remember=false){
-  chosenEffort=value
-  $('effortValue').textContent=efforts[value][0]
-  $('effortToggle').setAttribute('aria-label','推理强度，当前为'+efforts[value][0])
-  meter($('effortToggle').querySelector('.meter'),value)
-  for(const input of $('effortOptions').querySelectorAll('input'))input.checked=input.value===value
-  if(remember&&ext)chrome.storage.local.set({topicEffort:value}).catch(()=>notify('仅本次使用这个强度。'))
-  if(!$('compose').hidden)preview()
-}
-function effortPanel(open){
-  $('effortList').hidden=!open
-  $('effortToggle').setAttribute('aria-expanded',String(open))
-  if(open){
-    const list=$('effortList')
-    const room=innerHeight-$('effortToggle').getBoundingClientRect().bottom-16
-    // Keep the question visible on short screens. Scroll the menu if needed.
-    list.classList.toggle('above',room<180&&$('effortToggle').getBoundingClientRect().top>list.offsetHeight+16)
-    list.querySelector(':checked')?.focus({preventScroll:true})
-    list.scrollIntoView({block:'nearest'})
-  }
-}
-$('effortToggle').onclick=()=>effortPanel($('effortList').hidden)
-$('effortBox').onkeydown=e=>{
-  if($('effortList').hidden)return
-  if(e.key==='Escape'||e.key==='Enter'){
-    e.preventDefault()
-    effortPanel(false)
-    $('effortToggle').focus()
-  }
-}
-for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
-  if(!$('effortList').hidden&&!$('effortBox').contains(e.target))effortPanel(false)
-})
+// No native calls, model list or stored preferences in the standalone page.
 $('agentControls').hidden=!ext
-const capabilities=ext?agentStatus():Promise.resolve({levels:[],code:'web'})
-if(ext){
-  $('deep').checked=prefs.topicAgent===true
-  capabilities.then(info=>{
-    levels=info.levels
-    if(info.code!=='ready'||info.legacy||!levels.length){
-      $('connectionHint').hidden=false
-      const issue=info.code==='ready'?'更新本机助手后可选推理强度':agentReason(info.code)
-      $('connectionHint').replaceChildren(issue+' ',link('配置 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
-    }
-    for(const value of levels){
-      const label=node('label'),mark=node('span','meter'),radio=node('input'),desc=node('span')
-      radio.type='radio'
-      radio.name='reasoning'
-      radio.value=value
-      radio.onchange=()=>selectEffort(value,true)
-      radio.onclick=e=>{
-        if(e.detail>0)requestAnimationFrame(()=>{effortPanel(false);$('effortToggle').focus()})
-      }
-      meter(mark,value)
-      mark.setAttribute('aria-hidden','true')
-      desc.append(node('b','',efforts[value][0]),node('small','',efforts[value][1]))
-      label.append(mark,desc,radio)
-      $('effortOptions').append(label)
-    }
-    selectEffort(levels.includes(prefs.topicEffort)?prefs.topicEffort:levels[0]||'low')
-  })
-}
+$('deep').checked=ext&&prefs.topicAgent===true
+const settings=ext?setupChoices({prefs,status:agentStatus,notify,reason:agentReason,
+  changed:()=>{if(!$('compose').hidden)preview()}}):null
 $('deep').onchange=()=>{
-  effortPanel(false)
+  settings?.close()
   if(!$('deep').checked)$('share').checked=false
   if(ext)chrome.storage.local.set({topicAgent:$('deep').checked}).catch(()=>notify('未能记住设置，本次仍可使用。'))
   preview()
@@ -452,8 +383,13 @@ async function collect(id,query,controller,progress){
     return {id,status:data.status,message:data.message,items:data.items||[]}
   }catch{return {id,status:'unavailable',items:[]}}
 }
+function awaitingModels(){
+  if(job||!settings?.loading||!assistantMode().enabled)return false
+  notify('正在读取本机模型，列表更新后请再搜索。')
+  return true
+}
 async function start(){
-  if(active||checking)return
+  if(active||checking||awaitingModels())return
   const {topic,basic,base,manual,invalid}=terms()
   if(!topic||!base.localQuery||!selected.length||invalid){
     const problem='请填写简短的公开话题，去掉链接、邮箱或密钥。'
@@ -468,8 +404,12 @@ async function start(){
     return
   }
   const controller=active=new AbortController()
-  const connected=assistantMode().enabled?await capabilities:null
-  const mode=assistantMode()
+  settings?.close()
+  const connected=assistantMode().enabled?await settings.ready:null
+  // Snapshot once. Both stages must use exactly the same model and controls.
+  const mode={...assistantMode()}
+  const model=connected?.models?.find(m=>m.id===mode.model)
+  if(model)mode.modelName=model.name
   const focus=$('focus').value.trim()
   const {signal}=controller
   const phase=$('phase')
@@ -482,8 +422,10 @@ async function start(){
     if(mode.enabled){
       phase.textContent='01　/　Codex 正在拆解问题 · '+(efforts[mode.effort]?.[0]||'默认')+'强度'
       $('jobs').append(node('li','','匹配检索词，区分概念、行动和比较问题'))
-      const call=connected?.code==='ready'&&!connected.levels.includes(mode.effort)?
-        {ok:false,code:'effort'}:await agentCall('plan',{topic},signal,mode.effort)
+      const unsupported=connected?.code!=='ready'?connected?.code:
+        mode.model&&!model?'model':!(model?.efforts||connected.levels).includes(mode.effort)?'effort':
+        mode.detail&&!connected.details.includes(mode.detail)?'detail':''
+      const call=unsupported?{ok:false,code:unsupported}:await agentCall('plan',{topic},signal,mode)
       if(signal.aborted)throw Error('cancelled')
       if(call.ok&&['zh','en','project'].every(k=>planTopic(call.data[k]).localQuery)){
         plan=call.data
@@ -509,12 +451,12 @@ async function start(){
     const curated=curate(sources.flatMap(s=>s.items),{topic:base.localQuery,focus,interests:localTopics,aliases,intent})
     const canRead=mode.enabled&&(!planError||planError==='invalid')
     report={topic,focus,related:words.related,intent,plan,planError,sources,...curated,
-      pending:canRead,effort:mode.effort,requested:mode.enabled,shared:mode.enabled&&mode.share,issue:canRead?'':planError}
+      pending:canRead,effort:mode.effort,modelName:mode.modelName,detail:mode.detail,requested:mode.enabled,shared:mode.enabled&&mode.share,issue:canRead?'':planError}
     render(report)
     if(canRead){
       // Let the reader see the selections while Codex is working on them.
       const packet=readPacket(report,mode.share)
-      const result=await agentCall('read',packet,signal,mode.effort)
+      const result=await agentCall('read',packet,signal,mode)
       report.pending=false
       if(signal.aborted)report.issue='cancelled'
       else if(!result.ok||!attachReading(report,result.data))report.issue=result.code||'invalid'
@@ -542,7 +484,7 @@ async function start(){
 $('stopReading').onclick=()=>active?.abort()
 $('ask').onsubmit=e=>{
   e.preventDefault()
-  if(checking||active)return
+  if(checking||active||awaitingModels())return
   if(!$('setup').hidden)confirmSources(true)
   else if(ext&&!allowed(prefs.topicSources).length){
     // Persist the initial public choices only when first used.
@@ -637,7 +579,8 @@ function showAnswer(data){
   const insight=data.insight||local
   const mode=demo?'演示 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
     pending?(picks.length?'精选已到 · 正在解读':'正在解答'):data.plan?'Codex 拆词 · 本地整理':'本地整理'
-  const level=data.insight&&data.effort?' · '+efforts[data.effort][0]+'强度':''
+  const level=data.insight&&data.effort?' · '+[data.modelName,efforts[data.effort][0]+'强度',
+    details[data.detail]?.[0]].filter(Boolean).join(' · '):''
   $('reportLabel').textContent=mode+level+'　/　'+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
   $('foot').textContent=demo?'演示未联网':data.insight?'本机 Codex · 已完成':data.requested?'已请求 Codex':'本地整理'
   $('change').disabled=$('again').disabled=!!pending
@@ -819,14 +762,17 @@ async function runJob(token){
   job=token
   history.replaceState(null,'',location.pathname)
   let data
-  try{data=await native('topic-load')}catch{}
+  try{
+    const status=await settings.ready
+    data=await native('topic-load',status.details?.length?{choices:true}:{})
+  }catch{}
   if(!data?.ok){
     job=''
     compose()
-    notify('没有找到有效的本机搜索任务。')
+    notify(data?.error||'没有找到有效的本机搜索任务。')
     return
   }
-  jobSettings={enabled:data.codex===true,share:data.share_focus===true,effort:data.effort||'low'}
+  jobSettings={enabled:data.codex===true,share:data.share_focus===true,effort:data.effort||'low',model:data.model,detail:data.detail}
   $('topic').value=data.topic
   $('focus').value=data.focus||''
   if(data.platforms?.length)selected=allowed(data.platforms)

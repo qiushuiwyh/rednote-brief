@@ -40,8 +40,9 @@ out=Path(args[args.index("--output-last-message")+1])
     "keys":sorted(os.environ.keys()), "cwd":os.getcwd(), "args":args,
     "prompt":prompt, "schema":schema, "files":os.listdir(".")
 }))
-if mode in ("login-error","busy","failed"):
-    print({"login-error":"401 Unauthorized","busy":"429 rate limit","failed":"failure"}[mode],
+if mode in ("login-error","busy","failed","unsupported"):
+    print({"login-error":"401 Unauthorized","busy":"429 rate limit","failed":"failure",
+           "unsupported":"model_not_found"}[mode],
           "sensitive-diagnostics", file=sys.stderr)
     sys.exit(1)
 if mode=="missing":
@@ -107,9 +108,11 @@ class TestCodexRunner(unittest.TestCase):
         self.assertFalse(Path(obj["cwd"]).parent.exists())
         args = obj["args"]
         self.assertIn('model_reasoning_effort="low"', args)
+        self.assertNotIn("--model", args)
+        self.assertFalse(any(a.startswith("model_verbosity=") for a in args))
         self.assertNotIn(self.prompt, " ".join(args))
         self.assertEqual(args[-1], "-")
-        for flag in ("--no-daemon", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
+        for flag in ("--no-daemon", "--no-subagents", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
                      'web_search="disabled"', "memories.use_memories=false", "mcp_servers={}",
                      "project_doc_max_bytes=0", 'history.persistence="none"'):
             self.assertIn(flag, args)
@@ -130,28 +133,104 @@ class TestCodexRunner(unittest.TestCase):
         self.assertEqual(runner.supported_efforts(), ("low", "high"))
         models[3]["is_default"] = True
         self.catalog.write_text(json.dumps({"models": models}))
-        self.assertEqual(runner.supported_efforts(), ("low", "high", "xhigh", "max"))
+        self.assertEqual(runner.supported_efforts(), ("low", "high", "xhigh", "max", "persistent"))
+
+    def test_catalog_is_ordered_deduplicated_and_minimal(self):
+        models = [
+            None, self.model(["max"], slug="hidden", visibility="hide", priority=0),
+            self.model(["low"], slug="other", priority=5),
+            self.model(["low"], slug="fallback", display_name="bad\nlabel", priority=2),
+            self.model(["high", "low", "low", "unknown"], slug="other",
+                       display_name="Second", default_reasoning_level="unknown"),
+            self.model(["ultra", "high", "persistent"], slug="first.1-test", is_default=True,
+                       priority=10, default_reasoning_level="ultra", support_verbosity=True,
+                       display_name="First.1 Test", description="private"),
+            self.model(["future-only"], slug="unknown"),
+            self.model(["low"], slug="invalid", supported_reasoning_levels=[None, {"effort": []}]),
+        ]
+        for slug in [None, [], "--model", "foo bar", "a/b", "a\n", "a" * 97]:
+            models.append(self.model(["low"], slug=slug))
+        self.catalog.write_text(json.dumps({"models": models, "identity": "private"}))
+        with patch.object(runner, "_invoke") as invoke:
+            self.assertEqual(runner.model_catalog(), [
+                {"id": "first.1-test", "name": "First.1 Test",
+                 "efforts": ["high", "ultra", "persistent"], "defaultEffort": "ultra"},
+                {"id": "other", "name": "Second", "efforts": ["low", "high"], "defaultEffort": "low"},
+                {"id": "fallback", "name": "fallback", "efforts": ["low"], "defaultEffort": "low"},
+            ])
+            invoke.assert_not_called()
+
+    def test_model_effort_and_detail_are_independent(self):
+        models = [self.model(["medium"], slug="default", is_default=True),
+                  self.model(["high", "persistent"], slug="other", support_verbosity=True)]
+        self.catalog.write_text(json.dumps({"models": models}))
+        for detail, verbosity in [("brief", "low"), ("standard", "medium"), ("detailed", "high")]:
+            with self.subTest(detail=detail):
+                runner.run(self.prompt, self.schema, model="other", detail=detail, effort="persistent")
+                args = json.loads(self.capture.read_text())["args"]
+                self.assertEqual(args.count("--model"), 1)
+                self.assertEqual(args[args.index("--model") + 1], "other")
+                self.assertEqual([a for a in args if a.startswith("model_verbosity=")],
+                                 [f'model_verbosity="{verbosity}"'])
+                self.assertEqual([a for a in args if a.startswith("model_reasoning_effort=")],
+                                 ['model_reasoning_effort="persistent"'])
+                self.assertIn("--no-subagents", args)
+                for tool in ("multi_agent", "multi_agent_v2"):
+                    self.assertEqual(args[args.index(tool) - 1], "--disable")
+        runner.run(self.prompt, self.schema, model="default", effort="medium", detail="detailed")
+        args = json.loads(self.capture.read_text())["args"]
+        self.assertEqual(args[args.index("--model") + 1], "default")
+        self.assertFalse(any(a.startswith("model_verbosity=") for a in args))
+
+    def test_no_fallback_when_a_model_or_level_disappears(self):
+        self.catalog.write_text(json.dumps({"models": [self.model(["low", "high"], slug="a")]}))
+        self.assertEqual(runner.model_catalog()[0]["id"], "a")
+        with patch.object(runner, "_invoke") as invoke:
+            for value in ("--model", "a --help", "b", {}, 42, ""):
+                self.error("model", model=value)
+            for detail in ("", "max", [], None, "high --help"):
+                self.error("input", detail=detail)
+            self.catalog.write_text(json.dumps({"models": [self.model(["low"], slug="a")]}))
+            self.error("effort", model="a", effort="high")
+            self.catalog.write_text(json.dumps({"models": [self.model(["low"], slug="b")]}))
+            self.error("model", model="a")
+            os.utime(self.catalog, (1, 1))
+            self.error("model", model="b")
+            invoke.assert_not_called()
+
+    def test_model_rejected_by_cli_is_not_retried(self):
+        self.catalog.write_text(json.dumps({"models": [self.model(["low"], slug="a")]}))
+        self.mode("unsupported")
+        with patch.object(runner, "_invoke", wraps=runner._invoke) as invoke:
+            self.error("model", model="a")
+            self.assertEqual(invoke.call_count, 2)  # login status and one exec
 
     def test_catalog_cache_limits_and_unsupported_level(self):
         for content in ("{", "[]", '{"models":[]}', '{"models":[null]}'):
             self.catalog.write_text(content)
             self.assertEqual(runner.supported_efforts(), ("low", "medium", "high"))
-        self.catalog.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
+            self.assertEqual(runner.model_catalog(), [])
+        self.catalog.write_text(json.dumps({"models": [self.model(runner.EFFORTS, slug="a")]}))
+        self.catalog.chmod(0o666)
+        self.assertEqual(runner.model_catalog(), [])
+        self.catalog.chmod(0o600)
         os.utime(self.catalog, (1, 1))
         self.assertNotIn("max", runner.supported_efforts())
+        self.assertEqual(runner.model_catalog(), [])
         self.catalog.unlink()
         other = self.root / "other"
-        other.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
+        other.write_text(json.dumps({"models": [self.model(runner.EFFORTS, slug="a")]}))
         self.catalog.symlink_to(other)
+        self.assertEqual(runner.model_catalog(), [])
         self.error("effort", effort="max")
-        for level in (None, [], 1, "high --shell", "persistent", "ultra"):
+        for level in (None, [], 1, "high --shell", "unsupported"):
             self.error("input", effort=level)
         self.error("invalid", timeout=241)
         self.assertFalse(self.capture.exists())
 
     def test_cli_receives_exactly_one_configured_level(self):
         self.catalog.write_text(json.dumps({"models": [self.model(runner.EFFORTS)]}))
-        for level in ("low", "medium", "high", "xhigh", "max"):
+        for level in ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"):
             self.assertEqual(runner.run(self.prompt, self.schema, effort=level, timeout=240),
                              {"answer": "完成"})
             argv = json.loads(self.capture.read_text())["args"]

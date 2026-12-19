@@ -288,7 +288,11 @@ TIMEOUTS = {
     "high":   {"plan": 80,  "read": 140, "job": 300},
     "xhigh":  {"plan": 110, "read": 180, "job": 370},
     "max":    {"plan": 150, "read": 240, "job": 480},
+    "ultra":  {"plan": 150, "read": 240, "job": 480},
+    "persistent": {"plan": 150, "read": 240, "job": 480},
 }
+DETAILS = ("brief", "standard", "detailed")
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 JOB_NAME = re.compile(r"[a-f0-9]{24}")
 POST_LINK = {
     "github": r"github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+(?:/issues/[0-9]+)?",
@@ -301,7 +305,8 @@ POST_LINK = {
 }
 
 
-def topic_request(topic, focus, platforms, codex=False, share_focus=False, effort=None):
+def topic_request(topic, focus, platforms, codex=False, share_focus=False, effort=None,
+                  model=None, detail=None):
     for text in (topic, focus):
         if not isinstance(text, str) or len(text.encode("utf-16-le")) > 200 or not text.isprintable():
             raise ValueError
@@ -316,6 +321,14 @@ def topic_request(topic, focus, platforms, codex=False, share_focus=False, effor
             raise ValueError
         if effort != "low":
             options["effort"] = effort
+    if model is not None:
+        if not codex or not isinstance(model, str) or not MODEL_ID.fullmatch(model):
+            raise ValueError
+        options["model"] = model
+    if detail is not None:
+        if not codex or detail not in DETAILS:
+            raise ValueError
+        options["detail"] = detail
     return {"topic": " ".join(topic.split()), "focus": focus.strip(), "platforms": platforms, **options}
 
 
@@ -429,6 +442,8 @@ def topic_message(frame):
     job = frame["job"]
     loading = frame["type"] == "topic-load"
     keys = {"type", "job"} if loading else {"type", "job", "result"}
+    if loading and frame.get("choices") is True:
+        keys.add("choices")
     if set(frame) != keys or not JOB_NAME.fullmatch(job):
         raise ValueError
     directory = inbox("jobs")
@@ -447,6 +462,11 @@ def topic_message(frame):
         if not 0 < payload["expires"] - time.time() <= job_ttl(request):
             raise ValueError
         if loading and payload["state"] == "queued":
+            # Older extensions silently ignore these fields and run another model.
+            if ("model" in request or "detail" in request) and not frame.get("choices"):
+                error = "请更新并重新加载半刻扩展，确认本机助手已连接，再使用模型或回答详略选项。"
+                write_job(stream, {"state": "done", "result": {"error": error}})
+                return {"ok": False, "error": error}
             write_job(stream, dict(payload, state="claimed"))
             return {"ok": True, **request}
         if not loading and payload["state"] == "claimed":
@@ -469,23 +489,36 @@ def local_module(name):
     return module
 
 
+def agent_status():
+    runner = local_module("codex_runner")
+    available = runner.available()
+    return {"ok": True, "version": 1, "available": available,
+            "efforts": runner.supported_efforts() if available else [],
+            "models": runner.model_catalog() if available else [],
+            "details": list(DETAILS)}
+
+
 def agent_message(frame, cancelled):
-    if set(frame) - {"effort"} != {"type", "stage", "data"} or frame["stage"] not in ("plan", "read"):
+    if set(frame) - {"effort", "model", "detail"} != {"type", "stage", "data"} or frame["stage"] not in ("plan", "read"):
         raise ValueError
     effort = frame.get("effort", "low")
-    if not isinstance(effort, str) or effort not in TIMEOUTS:
+    detail = frame.get("detail", "standard")
+    model = frame.get("model")
+    if (not isinstance(effort, str) or effort not in TIMEOUTS or detail not in DETAILS
+            or ("model" in frame and (not isinstance(model, str) or not MODEL_ID.fullmatch(model)))):
         return {"ok": False, "code": "input"}
     contract = local_module("agent_schema")
     runner = local_module("codex_runner")
     stage = frame["stage"]
     try:
-        prompt, schema, data = contract.prepare(stage, frame["data"])
+        prompt, schema, data = contract.prepare(stage, frame["data"], detail=detail)
     except (KeyError, ValueError, TypeError, AttributeError):
         return {"ok": False, "code": "input"}
     if cancelled():
         return {"ok": False, "code": "cancelled"}
     try:
-        raw = runner.run(prompt, schema, timeout=TIMEOUTS[effort][stage], cancelled=cancelled, effort=effort)
+        raw = runner.run(prompt, schema, timeout=TIMEOUTS[effort][stage], cancelled=cancelled,
+                         effort=effort, model=model, detail=detail)
         return {"ok": True, "data": contract.validate(stage, raw, data)}
     except runner.RunnerError as exc:
         return {"ok": False, "code": exc.code}
@@ -518,10 +551,7 @@ def main():
         if isinstance(frame, dict) and frame.get("type") == "agent-call":
             response = native_agent(frame)
         elif isinstance(frame, dict) and frame.get("type") == "agent-status" and len(frame)==1:
-            runner = local_module("codex_runner")
-            available = runner.available()
-            response = {"ok": True, "version": 1, "available": available,
-                        "efforts": runner.supported_efforts() if available else []}
+            response = agent_status()
         elif isinstance(frame, dict) and frame.get("type") == "ocr":
             response = ocr(frame)
         elif isinstance(frame, dict) and frame.get("type") in ("topic-load", "topic-finish"):
