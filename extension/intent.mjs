@@ -145,7 +145,7 @@ export function readingPrompt({topic,focus='',intent,picks=[],insight=null}={}){
     const actions=insight.steps.slice(0,5).map(step=>excerpt(step?.action,120)).filter(x=>x&&x!==answer)
     if(actions.length)lines.push('原计划中的动作，保留适用部分并补齐缺漏　'+JSON.stringify(actions))
   }
-  if(notes.length)lines.push('','问一圈材料')
+  if(notes.length)lines.push('','半刻材料')
   for(const n of notes){
     const heading=(n.demo?'虚构示例，不能当作事实。':'')+(n.source?n.source+' · ':'')+n.title
     lines.push('['+n.ref+'] '+JSON.stringify(heading),'摘录　'+JSON.stringify(n.summary))

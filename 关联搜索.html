@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>问一圈 · 把注意力留给值得读的内容</title>
+<meta name="referrer" content="no-referrer"><title>半刻 Halftick · 跨平台搜索</title>
 <meta name="description" content="写下一个问题，从多个平台选出最多 5 条值得读的内容。看摘要、用途与出处，接入 Codex 还能获得解释或行动计划。">
 <style>/* The web page and the extension use the same offline type and colour system. */
 :root{
   color-scheme:light dark;
-  --action:#b84c2a;
+  --action:#b64224;
   --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
   --paper:#f8f7f2;--card:#fff;--ink:#24221f;--body:#48443e;--muted:#746c63;
   --line:#e8e2d9;--soft:#f6f2ed;--hover:#efeae2;--accent:#aa4327;--active:#963217;
@@ -70,17 +70,29 @@ footer .toplink{color:inherit;font-size:inherit;min-height:32px}
 #foot{display:flex;align-items:center;gap:7px}
 #foot:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}
 body:has(#compose:not([hidden])) footer{display:none}
+.signature{
+  display:none;align-self:center;align-items:center;gap:9px;min-height:40px;
+  margin:0 0 max(21px,env(safe-area-inset-bottom));color:var(--muted);
+  font:500 14px/1.5 var(--serif);letter-spacing:.14em;
+}
+body:has(#compose:not([hidden])) .signature{display:inline-flex}
+.signature svg{color:#b64224;transform:rotate(-4deg)}
+.signature:hover,.signature:focus-visible{color:var(--accent);text-decoration:none}
 
 /* Search desk */
 body:has(#compose:not([hidden])) .brand{display:none}
 body:has(#compose:not([hidden])) #about{order:-1}
 #compose{max-width:720px;margin:clamp(42px,calc(32svh - 125px),248px) auto 36px}
 .intro{text-align:center;margin-bottom:29px}
-.mark,.sunrise{display:block;flex:none}
-.wordmark{display:flex;align-items:center;justify-content:center;gap:16px}
-.sunrise{width:80px;height:auto}
-.intro h1{font-family:var(--serif);font-size:clamp(48px,5vw,66px);font-weight:700;line-height:1.35;letter-spacing:.025em}
-.intro p{font-size:15px;color:var(--muted);margin-top:13px;letter-spacing:.03em;text-wrap:balance}
+.mark,.dial{display:block;flex:none}
+.wordmark{display:flex;align-items:center;justify-content:center;gap:18px}
+.dial{width:86px;height:auto}
+.intro h1{display:grid;justify-items:center;font:700 54px/1.17 var(--serif);letter-spacing:.155em;text-indent:.155em}
+.intro h1 span{
+  margin-top:7px;font:600 14px/1.2 "Avenir Next","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:.19em;text-indent:.19em;text-transform:uppercase;
+}
+.intro p{font-size:15px;color:var(--muted);margin-top:22px;letter-spacing:.048em;text-wrap:balance}
 #ask,.setup{border:1px solid var(--line);background:var(--card);box-shadow:var(--lift);border-radius:22px}
 #ask{padding:18px 16px 15px;transition:border-color .18s,box-shadow .18s}
 #ask:has(#topic:focus){border-color:color-mix(in srgb,var(--accent) 47%,var(--line));box-shadow:var(--lift),0 0 0 3px color-mix(in srgb,var(--accent) 7%,transparent)}
@@ -324,11 +336,14 @@ dialog .row{gap:14px}
   .toplink{font-size:13px}
   #sample{min-height:34px;font-size:12px;padding:0 11px}
   #compose{margin:clamp(32px,calc(26svh - 98px),155px) auto 22px}
-  .wordmark{gap:10px}
-  .sunrise{width:57px}
+  .wordmark{gap:13px}
+  .dial{width:69px}
+  .signature{font-size:13px;margin-bottom:max(12px,env(safe-area-inset-bottom))}
+  .signature svg{width:16px;height:16px}
   .intro{margin-bottom:24px}
-  .intro h1{font-size:46px}
-  .intro p{font-size:13px;margin-top:9px}
+  .intro h1{font-size:42px}
+  .intro h1 span{font-size:11.5px;margin-top:6px}
+  .intro p{font-size:13px;margin-top:17px;letter-spacing:.015em}
   #ask{border-radius:20px;padding:14px 11px 11px}
   .queryline{padding:3px 7px 21px}
   #topic{font-size:18px}
@@ -410,7 +425,6 @@ dialog .row{gap:14px}
   #agentControls .mode svg{display:none}
   #hints button{padding:0 9px}
   #hints svg{display:none}
-  .intro h1{font-size:44px}
   .group .choice small{display:none}
   .choice .badge{width:21px;height:21px}
   .choice .badge[data-id=xhs]{font-size:7px}
@@ -432,13 +446,13 @@ dialog .row{gap:14px}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
-</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" type="image/svg+xml"></head>
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" type="image/svg+xml"></head>
 <body>
 <header><div class="rail">
- <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" width="34" height="31" alt="">问一圈</div>
+ <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" width="32" height="32" alt="">半刻</div>
  <template id="gitIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.12.78-.24.78-.55v-2.14c-3.22.7-3.9-1.36-3.9-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.72.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.75 2.7 1.24 3.36.95.1-.74.4-1.24.73-1.53-2.57-.29-5.26-1.28-5.26-5.7 0-1.26.46-2.3 1.2-3.1-.12-.29-.53-1.46.12-3.05 0 0 .97-.32 3.16 1.18a11.1 11.1 0 0 1 5.77 0c2.19-1.5 3.16-1.18 3.16-1.18.65 1.59.24 2.76.12 3.05.75.8 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.13v3.14c0 .31.2.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></svg></template>
  <div class="spacer"></div>
- <button class="toplink" id="about" aria-haspopup="dialog">关于问一圈</button>
+ <button class="toplink" id="about" aria-haspopup="dialog">关于半刻</button>
  <button class="outline" id="sample"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="m8.5 7 4.4 3-4.4 3Z" fill="currentColor" stroke-linejoin="round"/></svg>看示例</button>
  <a id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" aria-label="GitHub 项目主页" rel="noopener noreferrer"></a>
  <button class="outline" id="change" hidden>调整来源</button>
@@ -448,10 +462,10 @@ dialog .row{gap:14px}
 <section id="compose" hidden>
   <div class="intro">
     <div class="wordmark">
-    <img class="sunrise" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" width="80" height="72" alt="">
-    <h1>问一圈</h1>
+      <img class="dial" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" width="86" height="86" alt="">
+      <h1>半刻 <span lang="en">Halftick</span></h1>
     </div>
-    <p>一个问题，从多个平台找答案。</p>
+    <p>跨平台搜索，把注意力留给值得读的内容。</p>
   </div>
   <form id="ask">
     <label class="sr" for="topic">搜索话题</label>
@@ -514,7 +528,7 @@ dialog .row{gap:14px}
       <button id="connect" class="dark">确认来源</button>
     </div>
     <div id="platforms"></div>
-    <div class="fine" id="privacy">登录只在原平台完成，问一圈不需要你的密码或验证码。</div>
+    <div class="fine" id="privacy">登录只在原平台完成，半刻不需要你的密码或验证码。</div>
   </section>
   <template id="hintIcons">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14q6-1 10 1 4-2 10-1V5q-6-1-10 1v14"/></svg>
@@ -557,11 +571,11 @@ dialog .row{gap:14px}
   </div>
 </section>
 <dialog id="story" aria-labelledby="storyTitle">
-  <div class="row"><span class="step">关于问一圈</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
-  <h2 id="storyTitle">为什么做「问一圈」？</h2>
+  <div class="row"><span class="step">关于半刻</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
+  <h2 id="storyTitle">为什么做「半刻」？</h2>
   <p>我把一天里最清醒的几个小时留给了工作和研究。等我想看看外面的世界，往往只能在工位摸鱼的时候，或者睡前的那一小会儿。</p>
   <p>越是忙，我越不想错过一篇能改变思路的论文，或是一个能帮我少走弯路的工具。可偏偏在这些注意力最分散的时候，我还得在几个平台之间来回切换，反复读同一条消息的不同版本。</p>
-  <p>所以我做了「问一圈」。你只要提个问题，选几个信任的平台。它会挑出最多五条内容，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
+  <p>所以我做了「半刻」。你只要提个问题，选几个信任的平台。它会挑出最多五条内容，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
   <p class="closing">我希望，哪怕只读两分钟，也能带走一个有用的想法，然后安心地放下手机。</p>
   <button type="button" id="storyDone" class="dark">读完了 <span>→</span></button>
 </dialog>
@@ -573,7 +587,14 @@ dialog .row{gap:14px}
 </dialog>
 <div id="alert" role="status" aria-live="polite" hidden></div>
 </main>
-<footer><button class="toplink" id="footAbout">关于问一圈</button><span id="foot">在本机整理</span></footer>
+<a class="signature" href="https://github.com/qiushuiwyh" target="_blank" rel="noopener noreferrer" title="作者的 GitHub 主页" aria-label="半刻清闲，一泓秋水 · 作者的 GitHub 主页">
+  半刻清闲，一泓秋水
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <rect x="1" y="1" width="22" height="22" rx="3.5" fill="currentColor"/>
+    <path d="M5 9.5h4C8.7 13 7.2 15.8 4.5 18M12 4.5v13.2c0 1.4-1.4 1.6-3.3 1M12.2 8q2.5 6.4 7.3 9.5M14.6 12l4.1-4.2" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</a>
+<footer><button class="toplink" id="footAbout">关于半刻</button><span id="foot">在本机整理</span></footer>
 <script type="module">const {understand,readingPrompt,localInsight} = (()=>{
 
 // Browser-only fallback. No storage, credentials, network, or calls into Codex.
@@ -722,7 +743,7 @@ function readingPrompt({topic,focus='',intent,picks=[],insight=null}={}){
     const actions=insight.steps.slice(0,5).map(step=>excerpt(step?.action,120)).filter(x=>x&&x!==answer)
     if(actions.length)lines.push('原计划中的动作，保留适用部分并补齐缺漏　'+JSON.stringify(actions))
   }
-  if(notes.length)lines.push('','问一圈材料')
+  if(notes.length)lines.push('','半刻材料')
   for(const n of notes){
     const heading=(n.demo?'虚构示例，不能当作事实。':'')+(n.source?n.source+' · ':'')+n.title
     lines.push('['+n.ref+'] '+JSON.stringify(heading),'摘录　'+JSON.stringify(n.summary))
@@ -801,7 +822,7 @@ function readPacket(report,share){
 }
 
 const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
-  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新问一圈本机助手',
+  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新半刻本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 const agentReason=code=>labels[code]||labels.unavailable
 
@@ -1731,7 +1752,7 @@ function show(screen){
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
-  document.title='问一圈 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
+  document.title='半刻 Halftick · '+({compose:'跨平台搜索',working:'正在检索',result:'阅读简报'})[screen]
   window.scrollTo(0,0)
 }
 function help(el,id,r){
@@ -2403,7 +2424,7 @@ function render(data){
 function asText(){
   const {demo,topic,picks,advice}=current
   const insight=current.insight||localInsight(current)
-  const lines=[(demo?'【虚构示例】':'')+'问一圈 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
+  const lines=[(demo?'【虚构示例】':'')+'半刻 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
   if(insight?.example)lines.push(insight.example)
   if(insight?.summary)lines.push('','摘要　'+insight.summary)
   const refs=insight?.refs||advice.refs
@@ -2426,7 +2447,7 @@ $('copy').onclick=async()=>{
 $('download').onclick=()=>{
   const a=node('a')
   a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
-  a.download='问一圈-关联简报.txt'
+  a.download='半刻-关联简报.txt'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -2493,7 +2514,7 @@ async function runJob(token){
   selected=selected.filter(id=>id!=='google')
   preview()
   if(!selected.length){
-    await finishJob(null,'请在问一圈中选择来源，或显式指定搜索平台。')
+    await finishJob(null,'请在半刻中选择来源，或显式指定搜索平台。')
     compose(true)
     return
   }

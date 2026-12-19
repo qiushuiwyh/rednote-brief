@@ -46,7 +46,7 @@ def main():
             os.replace(copied.name, target)
         finally:
             Path(copied.name).unlink(missing_ok=True)
-    manifest = {"name": NAME, "description": "WenYiquan local reader and Codex bridge",
+    manifest = {"name": NAME, "description": "Halftick local reader and Codex bridge",
                 "path": str(executable), "type": "stdio",
                 "allowed_origins": ["chrome-extension://" + ident + "/"]}
     directory = Path.home()

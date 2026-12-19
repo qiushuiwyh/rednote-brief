@@ -21,7 +21,7 @@ async function run(){
    await p.route(/^https?:/,r=>{external.push(r.request().url());r.abort()})
    p.on('pageerror',e=>errors.push(e.message))
    p.setDefaultTimeout(4000)
-   await p.goto(pathToFileURL(path.resolve(__dirname,'../问一圈.html')).href)
+   await p.goto(pathToFileURL(path.resolve(__dirname,'../半刻.html')).href)
    assert.deepEqual(errors,[])
    await p.setInputFiles('#files',inputs)
    await p.waitForFunction(()=>document.querySelectorAll('#list article').length===3)

@@ -1,7 +1,7 @@
 /* The web page and the extension use the same offline type and colour system. */
 :root{
   color-scheme:light dark;
-  --action:#b84c2a;
+  --action:#b64224;
   --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
   --paper:#f8f7f2;--card:#fff;--ink:#24221f;--body:#48443e;--muted:#746c63;
   --line:#e8e2d9;--soft:#f6f2ed;--hover:#efeae2;--accent:#aa4327;--active:#963217;
@@ -66,17 +66,29 @@ footer .toplink{color:inherit;font-size:inherit;min-height:32px}
 #foot{display:flex;align-items:center;gap:7px}
 #foot:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}
 body:has(#compose:not([hidden])) footer{display:none}
+.signature{
+  display:none;align-self:center;align-items:center;gap:9px;min-height:40px;
+  margin:0 0 max(21px,env(safe-area-inset-bottom));color:var(--muted);
+  font:500 14px/1.5 var(--serif);letter-spacing:.14em;
+}
+body:has(#compose:not([hidden])) .signature{display:inline-flex}
+.signature svg{color:#b64224;transform:rotate(-4deg)}
+.signature:hover,.signature:focus-visible{color:var(--accent);text-decoration:none}
 
 /* Search desk */
 body:has(#compose:not([hidden])) .brand{display:none}
 body:has(#compose:not([hidden])) #about{order:-1}
 #compose{max-width:720px;margin:clamp(42px,calc(32svh - 125px),248px) auto 36px}
 .intro{text-align:center;margin-bottom:29px}
-.mark,.sunrise{display:block;flex:none}
-.wordmark{display:flex;align-items:center;justify-content:center;gap:16px}
-.sunrise{width:80px;height:auto}
-.intro h1{font-family:var(--serif);font-size:clamp(48px,5vw,66px);font-weight:700;line-height:1.35;letter-spacing:.025em}
-.intro p{font-size:15px;color:var(--muted);margin-top:13px;letter-spacing:.03em;text-wrap:balance}
+.mark,.dial{display:block;flex:none}
+.wordmark{display:flex;align-items:center;justify-content:center;gap:18px}
+.dial{width:86px;height:auto}
+.intro h1{display:grid;justify-items:center;font:700 54px/1.17 var(--serif);letter-spacing:.155em;text-indent:.155em}
+.intro h1 span{
+  margin-top:7px;font:600 14px/1.2 "Avenir Next","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:.19em;text-indent:.19em;text-transform:uppercase;
+}
+.intro p{font-size:15px;color:var(--muted);margin-top:22px;letter-spacing:.048em;text-wrap:balance}
 #ask,.setup{border:1px solid var(--line);background:var(--card);box-shadow:var(--lift);border-radius:22px}
 #ask{padding:18px 16px 15px;transition:border-color .18s,box-shadow .18s}
 #ask:has(#topic:focus){border-color:color-mix(in srgb,var(--accent) 47%,var(--line));box-shadow:var(--lift),0 0 0 3px color-mix(in srgb,var(--accent) 7%,transparent)}
@@ -320,11 +332,14 @@ dialog .row{gap:14px}
   .toplink{font-size:13px}
   #sample{min-height:34px;font-size:12px;padding:0 11px}
   #compose{margin:clamp(32px,calc(26svh - 98px),155px) auto 22px}
-  .wordmark{gap:10px}
-  .sunrise{width:57px}
+  .wordmark{gap:13px}
+  .dial{width:69px}
+  .signature{font-size:13px;margin-bottom:max(12px,env(safe-area-inset-bottom))}
+  .signature svg{width:16px;height:16px}
   .intro{margin-bottom:24px}
-  .intro h1{font-size:46px}
-  .intro p{font-size:13px;margin-top:9px}
+  .intro h1{font-size:42px}
+  .intro h1 span{font-size:11.5px;margin-top:6px}
+  .intro p{font-size:13px;margin-top:17px;letter-spacing:.015em}
   #ask{border-radius:20px;padding:14px 11px 11px}
   .queryline{padding:3px 7px 21px}
   #topic{font-size:18px}
@@ -406,7 +421,6 @@ dialog .row{gap:14px}
   #agentControls .mode svg{display:none}
   #hints button{padding:0 9px}
   #hints svg{display:none}
-  .intro h1{font-size:44px}
   .group .choice small{display:none}
   .choice .badge{width:21px;height:21px}
   .choice .badge[data-id=xhs]{font-size:7px}

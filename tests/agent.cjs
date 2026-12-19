@@ -67,7 +67,7 @@ async function scenario(ctx){
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(5000)
   await page.goto('chrome://extensions')
-  const id=await page.locator('extensions-item').filter({hasText:'WenYiquan Agent Test'}).first().getAttribute('id')
+  const id=await page.locator('extensions-item').filter({hasText:'Halftick Agent Test'}).first().getAttribute('id')
   const view=s=>page.locator(s).first().waitFor({state:'visible'})
   const hide=s=>page.locator(s).first().waitFor({state:'hidden'})
   const response=data=>page.evaluate(d=>window.fake.respond(d),data)
@@ -242,7 +242,7 @@ async function main(){
   let ctx
   try{
     await fs.writeFile(path.join(root,'manifest.json'),JSON.stringify({
-      manifest_version:3,name:'WenYiquan Agent Test',version:'1.0.0',permissions:['storage']
+      manifest_version:3,name:'Halftick Agent Test',version:'1.0.0',permissions:['storage']
     }))
     for(const name of await fs.readdir(dir)){
       if(/^[a-z]+\.(?:mjs|css)$/.test(name))await fs.copyFile(path.join(dir,name),path.join(root,name))

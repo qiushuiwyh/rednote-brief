@@ -60,7 +60,7 @@ async function enableGoogle(){
   const button=document.querySelector('#google'), notice=document.querySelector('#notice')
   button.hidden=false
   button.addEventListener('click',async()=>{
-    const manual='未读到可用的普通网页摘要。请手动复制结果，粘贴到问一圈。'
+    const manual='未读到可用的普通网页摘要。请手动复制结果，粘贴到半刻。'
     let message=manual
     button.disabled=true
     notice.hidden=true
@@ -77,7 +77,7 @@ async function enableGoogle(){
         entries.push({title,url,snippet})
       }
       if(!entries.length)throw new Error()
-      message='请先从问一圈发起 Google 搜索，或手动复制结果后粘贴。'
+      message='请先从半刻发起 Google 搜索，或手动复制结果后粘贴。'
       const reply=await chrome.runtime.sendMessage({type:'google-selection',...source,entries})
       if(reply?.ok!==true||!Number.isInteger(reply.count)||reply.count<=0||!Number.isInteger(reply.tabId)||reply.tabId<0||reply.tabId===source.tabId)throw new Error()
       await chrome.tabs.update(reply.tabId,{active:true})

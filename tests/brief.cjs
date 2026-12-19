@@ -11,7 +11,7 @@ async function main(){
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route(/^https?:/,r=>{errors.push('Unexpected network access');return r.abort()})
-  const url=pathToFileURL(path.resolve(__dirname,'../问一圈.html')).href
+  const url=pathToFileURL(path.resolve(__dirname,'../半刻.html')).href
   await page.goto(url)
   await page.click('.trySample')
   for(const width of [320,390,720]){

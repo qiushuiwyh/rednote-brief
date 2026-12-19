@@ -28,7 +28,7 @@ async function run() {
     const errors=[]
     popup.on('pageerror',e=>errors.push(e.message))
     await popup.goto('chrome://extensions')
-    const ext=popup.locator('extensions-item').filter({hasText:'问一圈'}).first()
+    const ext=popup.locator('extensions-item').filter({hasText:'半刻'}).first()
     const extId=await ext.getAttribute('id')
     const url='chrome-extension://'+extId+'/index.html'
     const web=await ctx.newPage()

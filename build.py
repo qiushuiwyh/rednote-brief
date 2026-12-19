@@ -36,7 +36,7 @@ def bundle(page='index', style='style', entry='popup'):
     return index
 
 if __name__ == "__main__":
-    (root / "问一圈.html").write_text(bundle(),encoding="utf8")
+    (root / "半刻.html").write_text(bundle(),encoding="utf8")
     search = bundle("search","search","search")
     for target in (root / "关联搜索.html", root / "docs" / "index.html"):
         target.parent.mkdir(exist_ok=True)

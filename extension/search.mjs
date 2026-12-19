@@ -72,7 +72,7 @@ function show(screen){
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
-  document.title='问一圈 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
+  document.title='半刻 Halftick · '+({compose:'跨平台搜索',working:'正在检索',result:'阅读简报'})[screen]
   window.scrollTo(0,0)
 }
 function help(el,id,r){
@@ -744,7 +744,7 @@ function render(data){
 function asText(){
   const {demo,topic,picks,advice}=current
   const insight=current.insight||localInsight(current)
-  const lines=[(demo?'【虚构示例】':'')+'问一圈 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
+  const lines=[(demo?'【虚构示例】':'')+'半刻 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
   if(insight?.example)lines.push(insight.example)
   if(insight?.summary)lines.push('','摘要　'+insight.summary)
   const refs=insight?.refs||advice.refs
@@ -767,7 +767,7 @@ $('copy').onclick=async()=>{
 $('download').onclick=()=>{
   const a=node('a')
   a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
-  a.download='问一圈-关联简报.txt'
+  a.download='半刻-关联简报.txt'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -834,7 +834,7 @@ async function runJob(token){
   selected=selected.filter(id=>id!=='google')
   preview()
   if(!selected.length){
-    await finishJob(null,'请在问一圈中选择来源，或显式指定搜索平台。')
+    await finishJob(null,'请在半刻中选择来源，或显式指定搜索平台。')
     compose(true)
     return
   }

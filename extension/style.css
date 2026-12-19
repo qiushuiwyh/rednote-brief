@@ -4,7 +4,7 @@ body{width:428px;margin:0;font:14px/1.55 system-ui,"PingFang SC",sans-serif;colo
 header,.bar,footer div,.meta{display:flex;align-items:center;gap:10px}
 header{padding:15px 19px 11px;border-bottom:1px solid var(--hair)}
 strong{font-size:19px;letter-spacing:1px}
-.logo{width:25px;height:auto;vertical-align:-4px;margin-right:8px}
+.logo{width:25px;height:25px;flex:none}
 .sub{font-size:10px;font-weight:650;letter-spacing:1.45px;color:var(--teal)}
 #clear,.bar label,.meta button{margin-left:auto}
 main{padding:16px 19px 0}
@@ -66,7 +66,7 @@ html:has(.desk){background:#eff3ed}
 :root{--ink:#132f2b;--paper:#f9f9f3;--teal:#11634f;--warm:#914016}
 body{max-width:100%;line-height:1.6}
 header{padding:15px 19px;gap:12px}
-header strong{font-family:"Songti SC","STSong",serif;font-weight:700}
+header strong{display:inline-flex;align-items:center;gap:8px;font-family:"Songti SC","STSong",serif;font-weight:700}
 header .sub{margin-top:4px;color:#5a736a;letter-spacing:2px}
 button{transition:background-color .14s}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8bd67;outline-offset:2px}

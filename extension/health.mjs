@@ -5,4 +5,4 @@ try {
  result=response?.ok===false?'本机助手可达':'响应异常'
 }catch (err){result=err.message}
 document.getElementById('report').textContent=result
-document.title='问一圈 · '+result
+document.title='半刻 · '+result

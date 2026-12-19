@@ -66,7 +66,7 @@ async function main(){
     await popup.evaluate(()=>window.reply=undefined)
     await popup.click('#google')
     await popup.waitForSelector('#notice')
-    assert.match(await popup.innerText('#notice'),/从问一圈发起/)
+    assert.match(await popup.innerText('#notice'),/从半刻发起/)
     assert.equal(await popup.evaluate(()=>calls[1].entries.length),10)
     assert.equal(await popup.evaluate(()=>calls.length),2)
     await popup.evaluate(()=>window.reply={ok:true,count:0,tabId:93})

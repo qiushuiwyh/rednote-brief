@@ -330,7 +330,7 @@ $('copy').onclick = async () => {
 $('save').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([packet(chosen,budget)],{type:'text/markdown;charset=utf-8'}))
-  link.download = '问一圈-'+Date.now()+'.md'
+  link.download = '半刻-'+Date.now()+'.md'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1500)
 }

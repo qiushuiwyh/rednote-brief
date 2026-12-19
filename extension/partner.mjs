@@ -64,7 +64,7 @@ export function readPacket(report,share){
 }
 
 const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
-  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新问一圈本机助手',
+  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新半刻本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 export const agentReason=code=>labels[code]||labels.unavailable
 

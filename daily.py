@@ -150,7 +150,7 @@ def brief_text(report):
     if not cards:
         return '精选 0 篇 · 现有摘录没有足够具体的内容，可以跳过。'
     count = report.get('feedCount')
-    header = '问一圈 · ' + line(report.get('date'), 10)
+    header = '半刻 · ' + line(report.get('date'), 10)
     if type(count) is int and count >= 0:
         header += f' · 筛选 {count} 张推荐卡'
     header += f' · 精选 {len(cards)} 篇 · 预计 {total} 秒'

@@ -24,7 +24,7 @@ async function run(){
   })
   const ui=ctx.pages()[0]
   await ui.goto('chrome://extensions')
-  const id=await ui.locator('extensions-item').filter({hasText:'问一圈'}).first().getAttribute('id')
+  const id=await ui.locator('extensions-item').filter({hasText:'半刻'}).first().getAttribute('id')
   const root='chrome-extension://'+id+'/'
   for(const ext of [false,true]){
     const page=await ctx.newPage()
