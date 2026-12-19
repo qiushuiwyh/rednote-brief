@@ -8,7 +8,7 @@ from build import bundle
 
 html = bundle('search','search','search')
 html = html.replace('<script type="module">','<script>'+ (base/'desktop.js').read_text()+'</script><script type="module">',1)
-html = html.replace('网页版</button>','快速上手</button>').replace('Chrome 扩展</button>','公开帖子</button>').replace('桌面快捷方式</button>','Mac 版</button>')
+html = html.replace('网页版</button>','快速上手</button>').replace('Chrome 扩展</button>','公开帖子</button>').replace('Mac 与桌面</button>','Mac 版</button>')
 html = html.replace('打开就能搜，无需注册或下载','一条问题，多个来源').replace('网页可以摘取原文、生成提问提示词。示例用虚构材料演示扩展版的 AI 解读。','普通搜索在本机整理。示例使用虚构材料，不会消耗模型额度。')
 def section(key, text):
     global html

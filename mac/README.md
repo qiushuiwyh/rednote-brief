@@ -1,5 +1,7 @@
 # 半刻的 Mac 工具
 
+想独立运行半刻，请直接[下载并安装 Mac 预览版](desktop/README.md)。以下脚本适用于网页版和 Chrome 扩展。
+
 ## 桌面快捷方式
 
 只想试用时，直接[打开网页版](https://qiushuiwyh.github.io/rednote-brief/)。要在桌面放一个图标，解压[完整安装包](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/rednote-brief.zip)，在 Finder 中双击 `mac/create-shortcut.command`。脚本会在本机创建「半刻.app」，不会覆盖同名文件。

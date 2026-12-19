@@ -4,24 +4,28 @@
 
 半刻是一款开源的跨平台搜索和阅读工具。你提出一个问题，选择来源，半刻合并重复结果，保留最多 5 条精选和原文链接。想读多深、花多少时间，由你决定。
 
-**[打开半刻](https://qiushuiwyh.github.io/rednote-brief/)**　·　[使用指南](https://qiushuiwyh.github.io/rednote-brief/#intro)　·　[看 30 秒示例](https://qiushuiwyh.github.io/rednote-brief/#demo)
+**[下载 Mac 版 ↓](https://github.com/qiushuiwyh/rednote-brief/releases/download/v0.11.0/Halftick-0.11.0-arm64.dmg)**　·　[直接用网页版](https://qiushuiwyh.github.io/rednote-brief/)　·　[安装 Chrome 扩展](#install)　·　[看 30 秒示例](https://qiushuiwyh.github.io/rednote-brief/#demo)
 
-**[Mac 独立预览版](mac/desktop/README.md)**　无需 Chrome。支持公开资料搜索、通过 Google 或 Bing 检索社交平台公开摘要、调用本地 Codex。仅支持 Apple 芯片，暂未公证。
+Mac 预览版 v0.11.0 · 7.9 MiB · Apple 芯片 · macOS 14 及以上 · 未经 Apple 公证。[安装说明与校验值](mac/desktop/README.md)
 
 ## 第一次用半刻
 
-**先试网页版。** 不用注册、下载代码或配置密钥。打开[搜索页](https://qiushuiwyh.github.io/rednote-brief/)，输入「KV Cache 是什么？」，点搜索。点推荐分能看到入选理由，点标题能回到原文。换个问题时，点来源数量就能调整搜索范围。
-
-| 你想做什么 | 从哪里开始 |
+| 想怎么用 | 选择版本 |
 | --- | --- |
-| 搜公开资料，挑出值得读的几条 | [网页版](https://qiushuiwyh.github.io/rednote-brief/)支持 GitHub、Hacker News、维基百科和 Stack Overflow。Google 结果可手动带入。 |
-| 对比多个社交平台的经验 | [安装 Chrome 扩展](#install)，按需选择小红书、知乎或 X。 |
-| 让 AI 总结、举例或制定计划 | 在 Mac 上为扩展[接入本机 Codex](#codex)，使用自己的登录和额度。 |
-| 从桌面一键打开 | 选择[网页版或 Mac 扩展版快捷方式](#desktop)。 |
+| 打开就搜，无需下载或注册 | [网页版](https://qiushuiwyh.github.io/rednote-brief/)支持 GitHub、Hacker News、维基百科和 Stack Overflow，也能手动带入 Google 摘要。 |
+| 独立运行，用自己的 Codex 深读 | [Mac 版](https://github.com/qiushuiwyh/rednote-brief/releases/download/v0.11.0/Halftick-0.11.0-arm64.dmg)自带本机助手，无需 Chrome。勾选社交平台后，可通过 Google 或 Bing 检索公开摘要。 |
+| 登录小红书、知乎或 X 后读更多内容 | [Chrome 扩展](#install)按需使用登录状态。Mac 用户还可另行[接入 Codex](#codex)。 |
 
-网页按规则摘取原文、排序并生成提问提示词。示例用虚构材料展示深读效果，不调用模型。
+试着输入「KV Cache 是什么？」。点来源数量调整搜索范围，点推荐分看入选理由，点标题回到原文。[使用指南](https://qiushuiwyh.github.io/rednote-brief/#intro)里的示例使用虚构材料，不调用模型。
 
-[![半刻使用指南，含网页版、扩展、深读和桌面入口](docs/guide.png)](https://qiushuiwyh.github.io/rednote-brief/#intro)
+<a id="mac"></a>
+## 安装 Mac 版
+
+1. [下载 Halftick-0.11.0-arm64.dmg](https://github.com/qiushuiwyh/rednote-brief/releases/download/v0.11.0/Halftick-0.11.0-arm64.dmg)，双击打开，把「半刻」拖进「应用程序」。
+2. 从「应用程序」打开半刻。首次启动可能被拦截。请先核对[安装包与安全说明](mac/desktop/README.md)，仅在确认来源可信后按 [Apple 官方指引](https://support.apple.com/zh-cn/102445)操作。
+3. 直接搜索即可。想使用 AI 时，先在本机登录 Codex，再打开「Codex 深读」。可分别选择模型、推理强度和回答详略，使用自己的账户额度。
+
+[![半刻 Mac 独立版搜索界面](docs/mac.png)](https://qiushuiwyh.github.io/rednote-brief/#desktop)
 
 <a id="install"></a>
 ## 安装 Chrome 扩展
@@ -34,10 +38,10 @@
 **权限与偏好**　小红书的读取功能使用持续站点权限。小红书的本地兴趣学习默认开启，可在[精读页](#小红书推荐精读)的「每日精读与兴趣学习」关闭。知乎和 X 在选择后按需请求站点权限。只用公开搜索时可以一直使用网页版。
 
 <a id="desktop"></a>
-## 桌面快捷方式
+## 网页和扩展的桌面快捷方式
 
 - **网页版**　用电脑 Chrome 打开[半刻主页](https://qiushuiwyh.github.io/rednote-brief/)。从「⋮ → 投放、保存和分享 → 将网页安装为应用」进入。有安装提示时，也可以在[桌面指南](https://qiushuiwyh.github.io/rednote-brief/#desktop)里直接安装。搜索仍需联网，网页不会接入本机 Codex。[Chrome 使用说明](https://support.google.com/chrome/answer/9658361?hl=zh-Hans)
-- **Mac 扩展版**　安装本机助手后，双击解压目录里的 [mac/create-shortcut.command](mac/create-shortcut.command)，桌面会出现「半刻.app」。它会用 Chrome 打开扩展。若未连接助手，双击脚本默认创建网页版入口。已经装好扩展但不想装助手时，可从扩展内的「使用指南 → 桌面快捷方式」复制命令，在解压目录的终端执行。[Mac 详细说明](mac/README.md#桌面快捷方式)
+- **Mac 扩展版**　安装本机助手后，双击解压目录里的 [mac/create-shortcut.command](mac/create-shortcut.command)，桌面会出现「半刻.app」。它会用 Chrome 打开扩展。若未连接助手，双击脚本默认创建网页版入口。已经装好扩展但不想装助手时，可从扩展内的「使用指南 → Mac 与桌面」复制命令，在解压目录的终端执行。[Mac 详细说明](mac/README.md#桌面快捷方式)
 
 需要单文件版本时可以[下载独立搜索页](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/search.html)。打开后即可输入问题，检索时仍需联网。
 
@@ -56,20 +60,22 @@
 ## 关联搜索
 
 1. **写下问题。** 例如「如何做好注意力管理」，点「搜索偏好」，在「我更关心」填「工作时少被消息打断」。网页默认选择 GitHub、Hacker News 和维基百科，可以直接搜索。点来源数量调整范围，在「搜索偏好」中可核对检索词和改写英文用词。窄屏点来源旁的滑杆图标。
-2. **按需加入社交平台。** 在电脑 Chrome 的 `chrome://extensions` 开启开发者模式，点击「加载已解压的扩展程序」，选中解压后的 `extension` 目录。点击半刻扩展图标，勾选需要的平台，点「确认来源」或直接搜索。知乎与 X 首次使用时按需申请站点权限。登录请到平台官网完成。小红书推荐精读需要持续的站点权限。
+2. **按需加入社交平台。** 在 Mac 版选择小红书、知乎或 X，再选择 Google 或 Bing。只会检索被收录的公开摘要，结果可能为空。想读取登录后可见的内容，请使用 [Chrome 扩展](#install)并在原站登录。
 3. **按时间挑选。** 选择 15 秒、30 秒或 1 分钟，先看排在前面的内容。点推荐分查看分项与理由，点标题回原文。有行动计划时，点「分几步执行」展开具体步骤。可切换时长、展开其余精选或导出简报。时间按字数和阅读速度估算。
-4. **继续追问。** 在建议旁点「生成 Prompt」，可以编辑、复制并带着出处继续提问。半刻不会自动执行。要自动归纳精选，请在 Mac 扩展里启用 [Codex 深读](#codex)。
+4. **继续追问。** 在建议旁点「生成 Prompt」，可以编辑、复制并带着出处继续提问。半刻不会自动执行。要自动归纳精选，请在 Mac 独立版或配置了本机助手的扩展中启用 [Codex 深读](#codex)。
 
 <img src="docs/search.png" alt="注意力管理示例，展示执行计划、生成 Prompt、精选摘要、推荐分和出处。材料均为虚构。" width="940">
 
 ### 使用 Google 网页搜索
 
-在来源里勾选 **Google** 并确认。填好问题，点 **去 Google 搜索**。搜索只带上话题，个人关注点留在当前页面。
+**Mac 独立版**　勾选 Google 即可在应用内检索网页摘要。社交平台使用独立的引擎选项，检索时附加网站限定词。例如选择知乎和 Bing，半刻会向 Bing 发送 `site:zhihu.com KV Cache`。
+
+**网页版与 Chrome 扩展**　在来源里勾选 **Google** 并确认。填好问题，点 **去 Google 搜索**。搜索只带上话题，个人关注点留在当前页面。
 
 - **Chrome 扩展**　留在新打开的 Google 结果页，点工具栏的「半刻」并选择「带回 Google 结果」。这一步才会读取当前页可见的普通网页摘要，最多 10 条。只会送回发起这次搜索的页面。
 - **网页版和独立页**　复制选中的 Google 结果并粘贴，也可以按标题、完整 HTTPS 链接、摘要分三行粘贴。扩展遇到页面布局变化时也可以用这个方法。
 
-检查标题和域名，移除不想保留的条目，点 **搜索** 和其他平台一起筛选。网页摘要没有经过全文核对。选取的内容保留在当前页面，启动深读时入选摘要会像其他来源一样交给 Codex。不会在后台自动查询 Google。命令行任务跳过该手动来源。
+检查标题和域名，移除不想保留的条目，点 **搜索** 和其他平台一起筛选。网页摘要没有经过全文核对。选取的内容保留在当前页面，启动深读时入选摘要会像其他来源一样交给 Codex。网页版和扩展不会在后台自动查询 Google。命令行任务跳过该手动来源。
 
 ### 帖子旁的时间怎么读
 
@@ -90,9 +96,11 @@
 
 ### 来源与阅读范围
 
+下表中的社交平台条数指 Chrome 扩展登录后读取的上限。Mac 独立版对每个选定的社交平台最多检查 10 条公开搜索摘要，只保留符合目标域名和帖子路径的结果。
+
 | 来源 | 每次最多读到 | 使用条件与范围 |
 | --- | --- | --- |
-| Google | 10 条 | 手动选入当前页的普通搜索摘要，仅保留经过过滤的 HTTPS 文章链接，不包含完整网页 |
+| Google | 10 条 | Mac 独立版自动检索，网页和扩展手动选入当前页的普通搜索摘要，仅保留经过过滤的 HTTPS 文章链接，不包含完整网页 |
 | GitHub | 8 条 | [公开仓库简介和 Issue](https://docs.github.com/en/rest/search/search)，不含 Discussions |
 | Hacker News | 8 条 | [帖子和匹配评论](https://hn.algolia.com/api)，评论会标为用户观点 |
 | Stack Overflow | 8 条 | [问题](https://api.stackexchange.com/docs/advanced-search)和[已采纳回答](https://api.stackexchange.com/docs/answers-by-ids)，附署名及原许可 |
@@ -107,7 +115,9 @@
 
 ## Codex
 
-**Mac 设置一次。** 加载 Chrome 扩展，确保本机有支持 [非交互运行](https://developers.openai.com/codex/noninteractive/) 的新版 Codex，并已登录 ChatGPT。支持常见安装位置的 ChatGPT、Codex 应用和命令行工具，详见[本机助手](bridge/README.md)。在项目根目录运行以下命令，把示例换成 Chrome 扩展详情中的 32 位 ID。升级时先重新加载扩展，再运行一次安装命令。
+**Mac 独立版**　安装后直接登录本机 Codex，开启深读即可。普通搜索无需 Codex。
+
+**Chrome 扩展版**　加载 Chrome 扩展，确保本机有支持 [非交互运行](https://developers.openai.com/codex/noninteractive/) 的新版 Codex，并已登录 ChatGPT。支持常见安装位置的 ChatGPT、Codex 应用和命令行工具，详见[本机助手](bridge/README.md)。在项目根目录运行以下命令，把示例换成 Chrome 扩展详情中的 32 位 ID。升级时先重新加载扩展，再运行一次安装命令。
 
 ```sh
 /usr/bin/python3 -IB bridge/install.py --extension-id abcdefghijklmnopabcdefghijklmnop

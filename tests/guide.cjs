@@ -23,7 +23,12 @@ async function run(){
     const name=url.slice(origin.length)||'index.html'
     return r.fulfill({path:path.join(docs,name)})
   })
+  const pkg='https://github.com/qiushuiwyh/rednote-brief/releases/download/v0.11.0/Halftick-0.11.0-arm64.dmg'
+  await page.goto(origin)
+  assert.ok(await page.isVisible('#downloadMac'))
+  assert.equal(await page.getAttribute('#downloadMac','href'),pkg)
   await page.goto(origin+'#intro')
+  await page.reload()
   await page.waitForSelector('#guide[open]')
   const manifest=JSON.parse(await fs.readFile(path.join(docs,'manifest.webmanifest')))
   assert.equal(await page.getAttribute('link[rel=manifest]','href'),'./manifest.webmanifest')
@@ -34,6 +39,7 @@ async function run(){
   }
   for(const width of [320,375,768,1240]){
    await page.setViewportSize({width,height:width===320?600:830})
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    for(const key of ['intro','install','desktop','codex']){
      await page.click('[data-guide="'+key+'"]')
      assert.equal(new URL(page.url()).hash,'#'+key)
@@ -62,6 +68,9 @@ async function run(){
   await page.goto(origin+'#desktop')
   await page.reload()
   await page.waitForSelector('#guideDesktop')
+  assert.equal(await page.getAttribute('#macPackage','href'),pkg)
+  assert.match(await page.innerText('#guideDesktop'),/未经 Apple 公证/)
+  assert.match(await page.innerText('#guideDesktop'),/macOS 14/)
   await page.evaluate(()=>window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'),{prompt(){window.didPrompt=true}})))
   assert.equal(await page.evaluate(()=>!!window.didPrompt),false)
   await page.click('#installWeb')

@@ -46,5 +46,16 @@ if __name__ == "__main__":
 <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#191715" media="(prefers-color-scheme: dark)">
 </head>""", 1)
+    # Use the same versioned release asset in the header and the install guide.
+    package = re.search(r'id="macPackage" href="([^"]+)"', hosted).group(1)
+    header = f"""<a id="downloadMac" href="{package}" title="Apple 芯片 · macOS 14 及以上 · 未经 Apple 公证">
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Mac 版</a>"""
+    hosted = hosted.replace('<a id="repo"', header + '\n <a id="repo"', 1)
+    hosted = hosted.replace("</style>", """
+#downloadMac{display:inline-flex;gap:7px;align-items:center;padding:8px 14px;border-radius:22px;background:var(--wash);color:var(--active);font-size:13px;font-weight:600}
+#downloadMac:hover{background:var(--hover);text-decoration:none}
+.rail:has(#guideButton[hidden]) #downloadMac{display:none}
+@media(max-width:685px){#downloadMac{display:none}}
+</style>""", 1)
     (root / "docs").mkdir(exist_ok=True)
     (root / "docs" / "index.html").write_text(hosted, encoding="utf8")
