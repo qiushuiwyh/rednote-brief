@@ -333,7 +333,7 @@ def run(prompt: str, schema: dict, *, timeout: int = 55, cancelled=None, effort=
         raise RunnerError("effort")
     try:
         # File lock released by the kernel even if Chrome stops the host.
-        with open(__file__, "rb") as handle:
+        with open(sys.executable if getattr(sys, "frozen", False) else __file__, "rb") as handle:
             try:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:

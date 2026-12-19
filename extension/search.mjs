@@ -1,7 +1,7 @@
 import {setupGuide} from './guide.mjs'
 import {setupChoices,efforts,details} from './choices.mjs'
 import {understand,readingPrompt,localInsight,wantsNoteReader} from './intent.mjs'
-import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
+import {catalog,agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
 import {planTopic,curate} from './relevance.mjs'
 import {searchPublic} from './public.mjs'
 import {sourceDate,publication,publicationNode} from './publication.mjs'
@@ -11,6 +11,8 @@ import {checkCommunity,searchCommunity} from './community.mjs'
 
 const $=id=>document.getElementById(id)
 const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
+const desktop=location.protocol==='file:'&&globalThis.halftickDesktop
+const storage=desktop?.store||(ext?chrome.storage.local:null)
 const platforms={
   xhs:['小红书','小红书','#cf2845','图文经验','https://www.xiaohongshu.com/explore'],
   zhihu:['知乎','知','#475950','问答与文章','https://www.zhihu.com/signin'],
@@ -21,13 +23,17 @@ const platforms={
   wiki:['维基百科','W','#525e57','概念与背景'],
   google:['Google','G','#615346','网页 · 选取结果']
 }
+if(desktop){
+  for(const id of ['xhs','zhihu','x'])platforms[id][3]='限公开摘要'
+  platforms.google[3]='网页公开摘要'
+}
 const ids=Object.keys(platforms)
 const social=id=>!!platforms[id][4]
 const name=id=>platforms[id][0]
 const stateName={ok:'已完成',empty:'没有结果',blocked:'访问受限',login:'需要登录',permission:'等待授权',unavailable:'暂不可用',busy:'已有任务在运行',ready:'已登录'}
 const isReady=r=>r.status==='ok'||r.status==='empty'
-const prefs=ext?await chrome.storage.local.get(['topicSources','topicBudget','topics','topicAgent','topicEffort','topicEfforts','topicModel','topicDetail']):{}
-const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(ext||!social(id)))
+const prefs=storage?await storage.get(['topicSources','topicBudget','topics','topicAgent','topicEffort','topicEfforts','topicModel','topicDetail']):{}
+const allowed=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id)&&(storage||!social(id)))
 let selected=allowed(prefs.topicSources),pending=[],checking=false
 let authCheck,current,active,job='',budget=[15,30,60].includes(prefs.topicBudget)?prefs.topicBudget:30
 const localTopics=typeof prefs.topics==='string'?prefs.topics:''
@@ -79,6 +85,10 @@ function show(screen){
 }
 function help(el,id,r){
   el.textContent=r.message||stateName[r.status]||stateName.unavailable
+  if(desktop&&(social(id)||id==='google')){
+    el.append(' ',link('在浏览器查看 ↗',desktop.link(id,r.query)))
+    return
+  }
   if(social(id)&&['login','blocked','unavailable'].includes(r.status))
     el.append(' ',link(r.status==='login'?'前往登录 ↗':'打开官网 ↗',platforms[id][4]))
   if(r.status==='permission'&&!checking)el.append(' ',button('调整来源',()=>compose(true),'link'))
@@ -88,7 +98,7 @@ function updateChecks(){
     const b=el.firstChild,yes=pending.includes(b.dataset.id)
     el.classList.toggle('picked',yes)
     b.setAttribute('aria-pressed',String(yes))
-    b.disabled=checking||(!ext&&social(b.dataset.id))
+    b.disabled=checking||(!storage&&social(b.dataset.id))
     if(!yes)el.lastChild.hidden=true
   }
   $('connection').textContent=checking?'正在确认平台状态，请勿关闭页面':'已选 '+pending.length+' 个来源'
@@ -104,7 +114,16 @@ function setup(draft){
   $('platforms').replaceChildren()
   for(const community of [false,true]){
     const title=node('h2','sourceName',community?'社交平台':'公开资料')
-    title.append(node('span','',community?(ext?'在 Chrome 登录后使用':'需要 Chrome 扩展'):'无需登录'))
+    title.append(node('span','',community?(desktop?'站内限定检索 · 通过':ext?'在 Chrome 登录后使用':'需要 Chrome 扩展'):'无需登录'))
+    if(community&&desktop){
+      const engine=node('select')
+      engine.setAttribute('aria-label','社交平台搜索引擎')
+      engine.style.cssText='font:inherit;color:inherit;background:transparent;border:0;cursor:pointer'
+      for(const name of ['Google','Bing'])engine.append(new Option(name,name))
+      engine.value=desktop.via('x')
+      engine.onchange=()=>{desktop.select(engine.value);preview()}
+      title.append(engine)
+    }
     const group=node('div',community?'group':'group open')
     for(const id of ids.filter(k=>social(k)===community)){
       const item=node('div','choice'),label=node('b','',name(id))
@@ -123,7 +142,8 @@ function setup(draft){
     }
     $('platforms').append(title,group)
   }
-  if(!ext){
+  if(desktop)$('privacy').textContent='选择社交平台会把站点限定词和检索词发送给所选搜索引擎。无需登录，收录可能不全。'
+  else if(!ext){
     $('privacy').replaceChildren('还想搜小红书、知乎或 X？',link('安装 Chrome 扩展 ↗','https://qiushuiwyh.github.io/rednote-brief/#install'))
     $('privacy').lastChild.className='link'
   }
@@ -134,7 +154,7 @@ async function confirmSources(searchNow=false){
   checking=true
   authCheck=new AbortController()
   updateChecks()
-  const sites=pending.filter(social)
+  const sites=ext?pending.filter(social):[]
   try{
     const origins=sites.filter(id=>id!=='xhs').map(id=>new URL(platforms[id][4]).origin+'/*')
     if(origins.length){
@@ -158,7 +178,7 @@ async function confirmSources(searchNow=false){
       $('setup').scrollIntoView({block:'nearest'})
       return
     }
-    if(ext)await chrome.storage.local.set({topicSources:pending})
+    if(storage)await storage.set({topicSources:pending})
     selected=allowed(pending)
     prefs.topicSources=selected
     checking=false
@@ -179,7 +199,7 @@ const reasonText=code=>agentReason(code)+'，保留普通搜索结果。'
 function assistantMode(){
   if(jobSettings)return jobSettings
   const {model,modelName,effort='low',detail}=settings?.choice||{}
-  return {enabled:ext&&$('deep').checked,share:$('share').checked,model,modelName,effort,detail}
+  return {enabled:!!storage&&$('deep').checked,share:$('share').checked,model,modelName,effort,detail}
 }
 function terms(){
   const topic=planTopic($('topic').value).localQuery
@@ -193,8 +213,10 @@ function terms(){
 function describeQueries(root,entries){
   const byWord=new Map()
   root.replaceChildren()
-  for(const {id,query} of entries)
+  for(const {id,query:raw} of entries){
+    const query=desktop&&social(id)?desktop.via(id)+' · '+desktop.query(id,raw):raw
     byWord.set(query,[...(byWord.get(query)||[]),name(id)])
+  }
   for(const [word,sites] of byWord)root.append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
 }
 
@@ -315,12 +337,13 @@ function preview(){
   const hasEnglish=sources.some(id=>['github','hn','stackoverflow'].includes(id))
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
   const {p,manual,topic}=terms()
-  updateGoogle(sources.includes('google'),topic)
+  updateGoogle(!desktop&&sources.includes('google'),topic)
   const deep=assistantMode().enabled
   $('deepInfo').hidden=!deep
   settings?.sync(deep&&!checking)
   $('foot').textContent=deep?'Codex · '+(efforts[assistantMode().effort]?.[0]||'低')+'强度':'本地整理'
-  if(ext)$('disclosure').textContent=deep?'平台仅收检索词。Codex 处理话题和摘录，消耗账户额度。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
+  if(desktop)$('disclosure').textContent=(sources.some(social)?'社交平台经 '+desktop.via('x')+' 检索公开摘要。':'')+(deep?'话题和精选摘录会发给 Codex，使用你的额度。':'本机整理，不调用 Codex。')
+  else if(ext)$('disclosure').textContent=deep?'平台仅收检索词。Codex 处理话题和摘录，消耗账户额度。':'检索词只发给所选平台。关注条件与兴趣词留在本机。'
   $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
   $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
   $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
@@ -331,14 +354,19 @@ function preview(){
   if(manual)$('termsTitle').textContent='手动英文检索词 · '+manual
 }
 // No native calls, model list or stored preferences in the standalone page.
-$('agentControls').hidden=!ext
-$('deep').checked=ext&&prefs.topicAgent===true
-const settings=ext?setupChoices({prefs,status:agentStatus,notify,reason:agentReason,
+$('agentControls').hidden=!storage
+$('deep').checked=!!storage&&prefs.topicAgent===true
+const status=desktop?async()=>{
+  const info=await desktop.send({type:'agent-status'})
+  return info.ok&&info.available?catalog(info):{code:info.ok?'not_installed':'unavailable',levels:[]}
+}:agentStatus
+const askAgent=desktop?desktop.call:agentCall
+const settings=storage?setupChoices({prefs,status,storage,notify,reason:agentReason,
   changed:()=>{if(!$('compose').hidden)preview()}}):null
 $('deep').onchange=()=>{
   settings?.close()
   if(!$('deep').checked)$('share').checked=false
-  if(ext)chrome.storage.local.set({topicAgent:$('deep').checked}).catch(()=>notify('未能记住设置，本次仍可使用。'))
+  if(storage)storage.set({topicAgent:$('deep').checked}).catch(()=>notify('未能记住设置，本次仍可使用。'))
   preview()
 }
 function setTopic(text){
@@ -350,7 +378,7 @@ function setTopic(text){
 }
 function compose(open=false,draft=null){
   if(!selected.length)selected=['github','hn','wiki']
-  if(!ext)$('disclosure').replaceChildren('只向已选平台发送检索词。',link('接入 Codex 深读 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
+  if(!storage)$('disclosure').replaceChildren('只向已选平台发送检索词。',link('接入 Codex 深读 ↗','https://github.com/qiushuiwyh/rednote-brief#codex'))
   const examples=[['KV Cache','KV Cache 是什么？'],['注意力管理','如何做好注意力管理？'],['推理框架对比','开源推理框架对比']]
   const icons=$('hintIcons').content.children
   $('hints').replaceChildren(...examples.map(([short,t],i)=>{
@@ -428,6 +456,7 @@ $('cancel').onclick=()=>active?.abort()
 addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})
 
 async function collect(id,query,controller,progress){
+  if(desktop&&(social(id)||id==='google'))return desktop.search(id,query,controller.signal,parseGoogleResults)
   if(id==='google')return {id,status:'ok',items:googleRows,message:'仅使用你选取的网页摘要。'}
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(social(id)?48000:16000)])
   const options={signal,onProgress:progress}
@@ -455,7 +484,7 @@ async function start(){
     notify(problem)
     return
   }
-  if(selected.includes('google')&&!googleRows.length){
+  if(!desktop&&selected.includes('google')&&!googleRows.length){
     $('googleStatus').textContent='请先带回或粘贴 Google 结果，或在来源里取消勾选。'
     $('googleOpen').focus()
     return
@@ -482,7 +511,7 @@ async function start(){
       const unsupported=connected?.code!=='ready'?connected?.code:
         mode.model&&!model?'model':!(model?.efforts||connected.levels).includes(mode.effort)?'effort':
         mode.detail&&!connected.details.includes(mode.detail)?'detail':''
-      const call=unsupported?{ok:false,code:unsupported}:await agentCall('plan',{topic},signal,mode)
+      const call=unsupported?{ok:false,code:unsupported}:await askAgent('plan',{topic},signal,mode)
       if(signal.aborted)throw Error('cancelled')
       if(call.ok&&['zh','en','project'].every(k=>planTopic(call.data[k]).localQuery)){
         plan=call.data
@@ -513,7 +542,7 @@ async function start(){
     if(canRead){
       // Let the reader see the selections while Codex is working on them.
       const packet=readPacket(report,mode.share)
-      const result=await agentCall('read',packet,signal,mode)
+      const result=await askAgent('read',packet,signal,mode)
       report.pending=false
       if(signal.aborted)report.issue='cancelled'
       else if(!result.ok||!attachReading(report,result.data))report.issue=result.code||'invalid'
@@ -543,7 +572,7 @@ $('ask').onsubmit=e=>{
   e.preventDefault()
   if(checking||active||awaitingModels())return
   if(!$('setup').hidden)confirmSources(true)
-  else if(ext&&!allowed(prefs.topicSources).length){
+  else if(storage&&!allowed(prefs.topicSources).length){
     // Persist the initial public choices only when first used.
     pending=[...selected]
     confirmSources(true)
@@ -625,7 +654,7 @@ for(const b of $('budget').children)b.onclick=()=>{
   budget=Number(b.dataset.time)
   expanded=false
   showPicks()
-  if(ext&&!current.demo)chrome.storage.local.set({topicBudget:budget})
+  if(storage&&!current.demo)storage.set({topicBudget:budget})
 }
 $('more').onclick=()=>{expanded=!expanded;showPicks();if(!expanded)$('budget').scrollIntoView({block:'center'})}
 function showAnswer(data){
@@ -692,7 +721,7 @@ $('closePrompt').onclick=()=>$('promptDialog').close()
 $('copyPrompt').onclick=async()=>{
   const field=$('promptText')
   if(!field.value.trim())return
-  try{await navigator.clipboard.writeText(field.value);$('promptState').textContent='已复制，可粘贴到 Codex'}
+  try{if(desktop)await desktop.send({type:'copy',text:field.value});else await navigator.clipboard.writeText(field.value);$('promptState').textContent='已复制，可粘贴到 Codex'}
   catch{field.select();$('promptState').textContent='已选中，请手动复制'}
 }
 $('promptText').oninput=()=>$('promptState').textContent='已编辑，尚未复制'
@@ -709,8 +738,8 @@ function render(data){
   showAnswer(data)
   $('ranQueries').hidden=!!demo
   if(!demo){
-    describeQueries($('sent'),sources.filter(s=>s.id!=='google'))
-    if(sources.some(s=>s.id==='google'))$('sent').append(node('p','','Google　→　手动选取的网页摘要'))
+    describeQueries($('sent'),desktop?sources:sources.filter(s=>s.id!=='google'))
+    if(!desktop&&sources.some(s=>s.id==='google'))$('sent').append(node('p','','Google　→　手动选取的网页摘要'))
   }
   $('coverage').replaceChildren()
   for(const s of sources){
@@ -731,6 +760,7 @@ function render(data){
     fill.style.width=(s.items.length?n/s.items.length*100:0)+'%'
     bar.append(fill)
     $('coverage').append(bar)
+    if(desktop&&!demo&&!s.items.length&&(social(s.id)||s.id==='google'))$('coverage').append(link('在浏览器查看 ↗',desktop.link(s.id,s.query)))
     if(s.message)$('coverage').append(node('p','fine',s.message))
   }
   const excluded=counts.duplicates+counts.insufficient+counts.offTopic
@@ -762,10 +792,12 @@ function asText(){
   return lines.concat('',$('method').textContent).join('\n')
 }
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(asText());notify(current.picks.length?'已复制简报和 '+current.picks.length+' 条精选':'已复制本轮解答')}
+  try{if(desktop)await desktop.send({type:'copy',text:asText()})
+    else await navigator.clipboard.writeText(asText());notify(current.picks.length?'已复制简报和 '+current.picks.length+' 条精选':'已复制本轮解答')}
   catch{notify('无法写入剪贴板，可以点「导出」保存简报。')}
 }
 $('download').onclick=()=>{
+  if(desktop)return desktop.send({type:'save',text:asText()}).then(r=>{if(r.ok)notify('已导出简报')})
   const a=node('a')
   a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
   a.download='半刻-关联简报.txt'
@@ -851,6 +883,6 @@ else if(location.hash==='#demo')sample()
 else{
   compose()
   if(location.hash==='#about')$('story').showModal()
-  else if(ext&&!location.hash)$('topic').focus({preventScroll:true})
+  else if(storage&&!location.hash)$('topic').focus({preventScroll:true})
   else guide.fromHash()
 }

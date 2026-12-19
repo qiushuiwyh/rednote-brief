@@ -22,13 +22,13 @@ export function matchChoice(info,prefs,previous){
   return {model:model?.id,modelName:model?.name,effort,detail,levels}
 }
 
-export function setupChoices({prefs,status,changed,notify,reason}){
+export function setupChoices({prefs,status,changed,notify,reason,storage=chrome.storage.local}){
   const $=id=>document.getElementById(id)
   const types={model:'模型',effort:'推理强度',detail:'回答详略'}
   let info={levels:[]},choice=matchChoice(info,prefs),opened='',loading=false,ready
   function save(changes){
     Object.assign(prefs,changes)
-    chrome.storage.local.set(changes).catch(()=>notify('未能记住设置，本次仍可使用。'))
+    storage.set(changes).catch(()=>notify('未能记住设置，本次仍可使用。'))
   }
   function meter(el,value){
     const n=Object.keys(efforts).indexOf(value)

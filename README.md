@@ -6,6 +6,8 @@
 
 **[打开半刻](https://qiushuiwyh.github.io/rednote-brief/)**　·　[使用指南](https://qiushuiwyh.github.io/rednote-brief/#intro)　·　[看 30 秒示例](https://qiushuiwyh.github.io/rednote-brief/#demo)
 
+**[Mac 独立预览版](mac/desktop/README.md)**　无需 Chrome。支持公开资料搜索、通过 Google 或 Bing 检索社交平台公开摘要、调用本地 Codex。仅支持 Apple 芯片，暂未公证。
+
 ## 第一次用半刻
 
 **先试网页版。** 不用注册、下载代码或配置密钥。打开[搜索页](https://qiushuiwyh.github.io/rednote-brief/)，输入「KV Cache 是什么？」，点搜索。点推荐分能看到入选理由，点标题能回到原文。换个问题时，点来源数量就能调整搜索范围。
