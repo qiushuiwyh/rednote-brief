@@ -121,11 +121,17 @@
 
 ## 小红书推荐精读
 
-打开扩展 →「小红书推荐精读」可继续使用原有的推荐流、手动导入、图片识字和每日精读。下方说明均针对这条路径。只想整理已有材料，也可[下载完全离线的阅读器](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/reader.html)，打开后点「看看 30 秒示例」。旧仓库地址和下载链接继续有效。
+Chrome 弹窗平时只显示「关联搜索」。在关联搜索框输入「精读小红书」或「帮我精读小红书里的帖子」，下方才会出现「小红书精读」。点击「打开」，选择同一窗口中已打开的推荐页、搜索结果或笔记，再点「读取所选页面」。没有可用页面时，可以主动打开小红书。
 
-<details><summary>查看推荐精读界面</summary>
+这个选项由扩展在本机识别。输入指令不会自动读帖，也不会改变已选来源。只勾选小红书或提到它时，仍然可以照常搜索。手动导入、图片识字和每日精读仍保留。
 
-<img src="docs/preview.png" alt="小红书推荐精读示例" width="465">
+只想整理已有材料，也可[下载完全离线的阅读器](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/reader.html)，打开后点「看看 30 秒示例」。旧仓库地址和下载链接继续有效。
+
+<details><summary>查看常驻入口和按需出现的精读选项</summary>
+
+<img src="docs/launcher.png" alt="扩展默认只有关联搜索" width="336">
+
+<img src="docs/reader-offer.png" alt="在关联搜索中明确输入精读小红书后出现的选项" width="720">
 
 </details>
 
@@ -150,13 +156,13 @@
 | 目标 | 需要什么 |
 | --- | --- |
 | 先试效果，整理已有文件 | 浏览器打开 `半刻.html`，试用示例或[导入笔记](#手动阅读和离线导入)。离线版不能直接读取登录页面。 |
-| 临时整理几篇笔记 | 只加载 Chrome 扩展，在小红书网页点「读取本页」。打开某篇再读一次，补全正文后自动出卡。 |
+| 临时整理几篇笔记 | 在关联搜索里输入「精读小红书」，打开精读页并选择一页读取。再选具体笔记读取，就能补全正文。 |
 | 每天自动读一轮 | Mac、已登录小红书的 Chrome、扩展、本机助手和本地调度。每日只看一批已加载的网页卡片，最多打开 3 篇。网页和手机推荐可能不同。 |
 
 ## 首次配置自动版
 
 1. 在 Mac 上打开 Google Chrome，进入 `chrome://extensions`，启用开发者模式，选择「加载已解压的扩展程序」，选中本项目的 [extension](extension) 目录。记下半刻的 **32 位扩展 ID**。
-2. 用同一个普通 Chrome 用户配置，手动登录[小红书网页版](https://www.xiaohongshu.com/explore)。在「小红书推荐精读」中打开「每日精读与兴趣学习」，确认「允许本机早报自动读取精选笔记」已开启。无需导出 Cookie、密码或验证码。
+2. 用同一个普通 Chrome 用户配置，手动登录[小红书网页版](https://www.xiaohongshu.com/explore)。在[小红书精读页](#小红书推荐精读)中打开「每日精读与兴趣学习」，确认「允许本机早报自动读取精选笔记」已开启。无需导出 Cookie、密码或验证码。
 3. 在项目根目录的终端执行下面两行。先把第一行的示例 ID 换成自己的。Mac 需要能运行 `/usr/bin/python3` 3.9 或更高版本，并支持系统 Vision 中英文识字。首次执行时，macOS 可能请求允许启动命令的应用控制 Google Chrome。
 
 ```sh
@@ -202,7 +208,7 @@
 
 ## 手动阅读和离线导入
 
-1. **选材料。** 在 Chrome 推荐页点击「读取本页」，点标题定位卡片，打开原帖后再点一次补正文。「其他」可查看未入选及无标题卡片。手动模式可选 3、5、10 条上限，自动版仍最多 3 条。
+1. **选材料。** 在[小红书精读页](#小红书推荐精读)选择推荐页，点「读取所选页面」。打开原帖后，回到精读页选择对应的笔记标签页，再读一次补全正文。「其他」可查看未入选及无标题卡片。手动模式可选 3、5、10 条上限，自动版仍最多 3 条。
 2. **补充截图或笔记。** 在 Mac 双击 [capture.command](mac/capture.command) 选择截图并保存识字稿。用 [半刻.html](半刻.html) 选择本地文件，或点扩展的「导入」与当前队列合并。只操作本地文件时无需联网。打开原帖链接会访问网站。
 3. **核对与发送。** 点击「复制这份简报」只复制当前显示的短卡。 用「检查摘录」核对关键数字、截断和个人信息，再点「复制材料给 ChatGPT」或「导出 .md」，自行决定是否发送。复制和导出不会自动标为已读。另有[可选 API 脚本与费用说明](ai/README.md)，仅在明确使用发送选项时向模型服务提交摘录。
 
@@ -240,6 +246,7 @@ python3 -IB -m unittest discover -s verify
 python3 -IB -m unittest discover -s tests
 /usr/bin/python3 -IB -m unittest discover -s bridge
 node tests/search.cjs
+node tests/launcher.cjs
 node tests/google.cjs
 node tests/google-tab.cjs
 node tests/google-flow.cjs

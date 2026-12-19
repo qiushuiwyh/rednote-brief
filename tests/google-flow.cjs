@@ -41,6 +41,7 @@ async function run(){
     await page.click('#submit')
     assert.match(await page.innerText('#googleStatus'),/先带回/)
     assert.equal(requests.length,0)
+    let pending
     if(ext){
       const googleTab=ctx.waitForEvent('page')
       await page.click('#googleOpen')
@@ -53,12 +54,30 @@ async function run(){
       const launcher=await ctx.newPage()
       await launcher.goto(root+'launcher.html')
       const tabId=await launcher.evaluate(async()=>{const current=await chrome.tabs.getCurrent();return (await chrome.tabs.query({index:current.index-1,currentWindow:true}))[0].id})
+      let currentTab=tabId
+      pending=(id=currentTab)=>launcher.evaluate(tabId=>chrome.runtime.sendMessage({type:'google-pending',tabId}).catch(()=>null),id)
+      assert.equal((await pending(tabId+1))?.query,undefined)
+      assert.deepEqual(await pending(),{query:question})
+      await page.fill('#topic','不同的话题')
+      assert.equal((await pending())?.query,undefined)
+      await page.fill('#topic',question)
+      assert.equal((await pending())?.query,undefined)
+      const ids=()=>launcher.evaluate(async()=>(await chrome.tabs.query({currentWindow:true})).map(tab=>tab.id))
+      const prior=await ids()
+      const nextTab=ctx.waitForEvent('page')
+      await page.click('#googleOpen')
+      await (await nextTab).waitForURL('https://www.google.com/search?**',{waitUntil:'commit',timeout:4500})
+      const freshId=(await ids()).find(id=>!prior.includes(id))
+      assert.ok(Number.isInteger(freshId))
+      assert.equal((await pending())?.query,undefined)
+      assert.deepEqual(await pending(freshId),{query:question})
       const send=(query,tabId)=>launcher.evaluate(async ({query,tabId,entries})=>chrome.runtime.sendMessage(
         {type:'google-selection',query,tabId,entries}).catch(()=>null),{query,tabId,entries:[{url:href,title,snippet}]})
-      assert.equal((await send('another question',tabId))?.ok,undefined)
-      assert.equal((await send(question,tabId+1))?.ok,undefined)
+      assert.equal((await send('another question',freshId))?.ok,undefined)
+      assert.equal((await send(question,tabId))?.ok,undefined)
       assert.equal(await page.locator('#googleList li').count(),0)
-      assert.equal((await send(question,tabId))?.count,1)
+      assert.equal((await send(question,freshId))?.count,1)
+      currentTab=freshId
     }else{
       const transfer=async()=>page.locator('#googlePaste').evaluate((el,data)=>{
         const clip=new DataTransfer()
@@ -77,6 +96,7 @@ async function run(){
     }
     await page.click('#submit')
     await page.waitForSelector('#result')
+    if(ext)assert.equal((await pending())?.query,undefined)
     assert.equal(await page.locator('#notes h3 a').getAttribute('href'),href)
     assert.equal(await page.locator('.lead time').innerText(),'网页标注 2026-03-08')
     const dl=page.waitForEvent('download')
@@ -85,9 +105,10 @@ async function run(){
     assert.ok(text.includes('网页标注 2026-03-08')&&text.includes(href))
     assert.doesNotMatch(text,/PRIVATE|LOCAL_FOCUS/)
     await page.click('#again')
+    if(ext)assert.equal((await pending())?.query,undefined)
     await page.fill('#topic','新问题')
     assert.equal(await page.locator('#googleList li').count(),0)
-    assert.equal(requests.length,Number(ext))
+    assert.equal(requests.length,ext?2:0)
     await page.close()
   }
   assert.deepEqual(errors,[])

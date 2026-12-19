@@ -106,6 +106,9 @@ main{padding-bottom:14px}
 #controls .bar button{white-space:nowrap}
 #controls .bar label{white-space:nowrap;font-size:13px}
 #controls .bar select{font:inherit}
+#readerPages{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:var(--dim)}
+#readerTarget{flex:1;min-width:0;text-overflow:ellipsis;color:var(--ink)}
+#refreshPages{padding:6px 2px;color:var(--teal)}
 #status:empty{display:none}
 #reading:not([hidden])~#controls{padding-top:16px;border-top:1px solid var(--hair)}
 .desk{width:min(620px,100%);overflow:hidden}
@@ -150,7 +153,13 @@ html:has(.desk){background:#f0f3ec}
     <button class="plain" id="copyCards" hidden>复制这份简报</button>
   </section>
   <section id="controls" aria-label="阅读材料与设置">
+  <div id="readerPages" hidden>
+    <label for="readerTarget">小红书页面</label>
+    <select id="readerTarget"></select>
+    <button id="refreshPages" class="plain">刷新</button>
+  </div>
   <div class="bar">
+    <button id="openFeed" class="primary" hidden>打开小红书 ↗</button>
     <button id="scan" class="primary">读取本页</button>
     <button id="import">导入</button><input id="files" type="file" accept=".json,.jsonl,.md,.markdown" multiple hidden>
     <label>挑出最多 <select id="limit"><option>3</option><option>5</option><option>10</option></select> 条</label>
@@ -1000,7 +1009,8 @@ const message = (text,error=false) => {
   $('status').className = error ? 'error' : ''
 }
 const offline = location.protocol !== 'chrome-extension:'
-const desk = offline || location.hash==='#import'
+const reader = !offline && location.hash==='#reader'
+const desk = reader || offline || location.hash==='#import'
 const memory = {get:async()=>({}),set:async()=>{},remove:async()=>{}}
 const storage = offline ? {session:memory,local:memory} : chrome.storage
 let {rows=[],hidden=[]} = await storage.session.get(['rows','hidden'])
@@ -1009,10 +1019,12 @@ let seen = pruneSeen(prefs.seen||{})
 $('mute').value = prefs.mute || ''
 if (desk) {
   document.body.classList.add('desk')
-  $('help').hidden=false
+  $('help').hidden=reader
   $('scan').hidden=true
-  $('import').textContent='选择本地文件'
-  $('import').className='primary'
+  if (!reader) {
+    $('import').textContent='选择本地文件'
+    $('import').className='primary'
+  }
 }
 $('topics').value = prefs.topics ?? topics
 $('limit').value = prefs.limit || '3'
@@ -1208,7 +1220,8 @@ function render() {
   if (!chosen.length) {
     const empty=node('div','','empty')
     empty.append(node('h1',rows.length?'没有新的匹配内容':'用两句话决定要不要读'),
-      node('p',rows.length?'可以检查其他材料，或调整兴趣词。':desk?
+      node('p',rows.length?'可以检查其他材料，或调整兴趣词。':reader?
+        '在本窗口打开小红书推荐页或搜索结果，回来选一页读取。打开感兴趣的笔记再读一次，就能补上正文。':desk?
         '导入笔记后，先看内容和用途。文件只在本页处理。':'读取小红书推荐页筛选标题，打开笔记再读一次即可生成短卡。'))
     const show=node('button','看看 30 秒示例','trySample')
     show.onclick=()=>{budget=30;setDemo(true)}
@@ -1217,12 +1230,54 @@ function render() {
     $('list').append(empty)
   }
   message(rows.length ? '去重后 '+rows.length+' 条 · 选中 '+chosen.length+' 条 · 其中 '+chosen.filter(level).length+' 条有摘录' :
-    (desk ? (offline?'离线阅读 · 关闭此页后所有记录清空。':'与扩展共用本轮阅读列表。') : '只读当前页面，不自动翻页，也不读取评论。'))
+    (reader ? '点击后才读取所选页面，不自动翻页，也不读取评论。' :
+      desk ? (offline?'离线阅读 · 关闭此页后所有记录清空。':'与扩展共用本轮阅读列表。') : '只读当前页面，不自动翻页，也不读取评论。'))
+}
+// The dedicated reader is itself an active tab. Only list eligible tabs in
+// this window. Never copy page URLs to DOM, storage, or another tab.
+async function readerTabs(){
+  const tabs=await chrome.tabs.query({currentWindow:true,url:'https://www.xiaohongshu.com/*'})
+  const {autoTabs=[]}=await storage.session.get('autoTabs')
+  return tabs.filter(t=>Number.isInteger(t.id) && !autoTabs.includes(t.id) && !t.pendingUrl && !t.discarded &&
+    /^https:\/\/www\.xiaohongshu\.com\/(?:(?:explore|search_result)\/?|(?:explore|search_result|discovery\/item)\/[a-f\d]{24}\/?)?(?:[?#]|$)/i.test(t.url||''))
+}
+let pages=[], revision=0
+async function refreshPages(){
+  const version=++revision, select=$('readerTarget')
+  const tabs=await readerTabs().catch(()=>[])
+  if(version!==revision)return
+  const last=select.value
+  pages=tabs
+  select.replaceChildren(...tabs.map(tab=>{
+    const path=new URL(tab.url).pathname
+    const kind=/\/[a-f\d]{24}\/?$/i.test(path)?'笔记':path.startsWith('/search_result')?'搜索结果':'推荐页'
+    const title=(tab.title||'').trim()
+    const suffix=title && !/https?:|xiaohongshu\.com|token=|[?&]\w+=/i.test(title)?' · '+title.slice(0,70):''
+    return new Option('标签页 '+(tab.index+1)+' · '+kind+suffix,String(tab.id))
+  }))
+  if(!pages.length)select.add(new Option('本窗口暂无可读页面',''))
+  if(pages.some(t=>String(t.id)===last))select.value=last
+  select.disabled=$('scan').hidden=!pages.length
+  $('openFeed').hidden=!!pages.length
+}
+if(reader){
+  $('readerPages').hidden=false
+  $('scan').textContent='读取所选页面'
+  $('refreshPages').onclick=refreshPages
+  $('openFeed').onclick=()=>chrome.tabs.create({url:'https://www.xiaohongshu.com/explore'})
+    .catch(()=>message('未能打开小红书，请手动打开后刷新。',true))
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPages()})
+  refreshPages()
 }
 $('scan').onclick = async () => {
   $('scan').disabled=true
   try {
-    const [tab] = await chrome.tabs.query({active:true,currentWindow:true})
+    const tab = reader ? pages.find(t=>String(t.id)===$('readerTarget').value) :
+      (await chrome.tabs.query({active:true,currentWindow:true}))[0]
+    if(reader && (!tab || !(await readerTabs()).some(t=>t.id===tab.id && t.url===tab.url))){
+      await refreshPages()
+      return message('页面已变化，请重新选择后读取。',true)
+    }
     if (!/^https:\/\/(?:www\.)?xiaohongshu\.com\//.test(tab?.url || '')) return message('请先打开小红书网页版推荐页或笔记。',true)
     const [{result}] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:readPage})
     if (!result || result.error) return message(result?.error || '读取失败，未修改本轮记录。',true)

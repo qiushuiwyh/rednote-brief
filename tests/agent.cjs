@@ -248,8 +248,9 @@ async function scenario(ctx){
   assert.equal(await effortValue(),'低')
   await page.goto('chrome-extension://'+id+'/search.html#legacy')
   await page.reload()
-  await view('#connectionHint')
+  await hide('#connectionHint')
   await page.check('#deep')
+  await view('#connectionHint')
   assert.equal(await page.isDisabled('#effortToggle'),true)
   assert.equal(await page.locator('#effortOptions input').count(),1)
 

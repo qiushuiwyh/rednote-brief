@@ -20,7 +20,8 @@ const detail = '<div id="noteContainer"><div class="author-wrapper"><div class="
 async function run() {
   const {readPage,locateCard}=await import('../extension/reader.mjs')
   const ctx=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,
-    executablePath:process.env.CHROME_BIN || undefined,args:['--disable-gpu','--disable-extensions-except='+root,'--load-extension='+root]})
+    executablePath:process.env.CHROME_BIN || undefined,args:['--disable-gpu','--disable-background-networking',
+      '--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except='+root,'--load-extension='+root]})
   try {
     await ctx.route(/^https?:/,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:r.request().url()===link?detail:feed}))
     const popup=ctx.pages()[0]
@@ -89,6 +90,7 @@ async function run() {
     const desk=await opened
     desk.setDefaultTimeout(5000)
     await desk.waitForSelector('#help')
+    assert.ok(await desk.isHidden('#readerPages'))
     await desk.setInputFiles('#files',{name:'list.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify([{id:'9'.repeat(24),title:'科研实验'}]))})
     await desk.waitForSelector('#list article')
@@ -101,6 +103,56 @@ async function run() {
     await desk.waitForSelector('#list article')
     await desk.click('#clear')
     await desk.waitForSelector('#list .empty h1')
+    // Explicit reader page. Use real tabs and scripting against local fixtures,
+    // without redirecting a normal popup or changing a saved source preference.
+    const reader=await ctx.newPage()
+    reader.on('pageerror',e=>errors.push(e.message))
+    reader.setDefaultTimeout(5000)
+    await reader.setViewportSize({width:355,height:810})
+    await web.goto(origin+'/notification')
+    await reader.goto(url+'#reader')
+    await reader.waitForSelector('#openFeed')
+    assert.ok(await reader.isHidden('#scan'))
+    // Chrome can start the first navigation of a tabs.create URL before
+    // Playwright attaches. Capture that request and route a controlled tab.
+    await reader.evaluate(()=>{
+      chrome.tabs.create=async options=>{window.requestedFeed=options.url}
+    })
+    await reader.click('#openFeed')
+    assert.equal(await reader.evaluate(()=>window.requestedFeed),origin+'/explore')
+    const target=await ctx.newPage()
+    await target.goto(origin+'/explore')
+    await target.waitForSelector('.note-item .title')
+    assert.equal(await target.locator('.note-item').count(),8)
+    await reader.bringToFront()
+    await reader.click('#refreshPages')
+    await reader.waitForSelector('#scan')
+    assert.equal(await reader.locator('#readerTarget option').count(),1)
+    assert.equal(await reader.evaluate(()=>document.documentElement.scrollWidth),355)
+    assert.deepEqual(await reader.evaluate(()=>chrome.storage.session.get(null)),{})
+    await reader.click('#scan')
+    await reader.waitForSelector('#list article')
+    assert.equal(await reader.locator('b.read').count(),0)
+    await web.goto(link)
+    await reader.click('#refreshPages')
+    await reader.waitForFunction(()=>document.querySelector('#readerTarget').length===2)
+    const detailId=await reader.locator('#readerTarget option',{hasText:'笔记'}).getAttribute('value')
+    await reader.selectOption('#readerTarget',detailId)
+    // A scheduled search that takes over the selected tab must block reading.
+    await reader.evaluate(id=>chrome.storage.session.set({autoTabs:[Number(id)]}),detailId)
+    await reader.click('#scan')
+    await reader.waitForFunction(()=>document.querySelector('#status').textContent.includes('页面已变化'))
+    assert.equal(await reader.locator('#readerTarget option').count(),1)
+    assert.equal(await reader.locator('b.read').count(),0)
+    await reader.evaluate(()=>chrome.storage.session.remove('autoTabs'))
+    await reader.click('#refreshPages')
+    await reader.selectOption('#readerTarget',detailId)
+    await reader.click('#scan')
+    await reader.waitForSelector('b.read')
+    await reader.click('#clear')
+    await reader.waitForSelector('#list .empty h1')
+    await reader.close()
+    await target.close()
     // Simulate restored session cards, including a note whose only useful text was in a picture.
     await popup.evaluate(async id=>{
       const {cardFor}=await import(chrome.runtime.getURL('cards.mjs'))

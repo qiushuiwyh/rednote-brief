@@ -137,6 +137,7 @@ export function setupChoices({prefs,status,changed,notify,reason}){
   }
   function sync(enabled){
     if(!enabled)close()
+    $('connectionHint').hidden=!enabled||!$('connectionHint').hasChildNodes()
     $('modelToggle').disabled=!enabled||loading
     $('effortToggle').disabled=!enabled||loading||choice.levels.length<2
     $('detailToggle').disabled=!enabled||loading||!info.details?.length
@@ -156,7 +157,6 @@ export function setupChoices({prefs,status,changed,notify,reason}){
       '更新本机助手后可选择模型和回答详略':!models.length?
       '暂未读到本机模型，使用 Codex 默认。打开 Codex 后可刷新。':''
     const hint=$('connectionHint')
-    hint.hidden=!issue
     hint.replaceChildren()
     if(issue){
       const link=document.createElement('a')

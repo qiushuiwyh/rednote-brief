@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {understand,localInsight,readingPrompt} from '../extension/intent.mjs'
+import {understand,localInsight,readingPrompt,wantsNoteReader} from '../extension/intent.mjs'
 
 const note={
   title:'工作时如何少被打断',summary:'屏蔽非紧急推送后，我开始记录每天被打断的次数。',
@@ -112,5 +112,17 @@ test('八类来源各自校验，保留公开文章链接、去除追踪参数�
     const text=readingPrompt({topic:'注意力管理',picks:[{...note,platform,url}]})
     assert.ok(text.includes(origin),origin)
     assert.doesNotMatch(text,/TRACK|#frag/)
+  }
+})
+
+test('仅明确要求精读小红书时才提供专用选项',()=>{
+  for(const input of ['我想精读小红书里面的帖子','帮我精读一下小红书推荐的文章','小红书推荐精读',
+    '小红书的这条笔记，帮我仔细读一下','精读 XHS 上的这篇帖子','请帮我把小红书里的帖子精读一下','精读小红书','小红书精读','想精读小红书的帖子','你可以帮我精读这篇小红书笔记吗']){
+    assert.equal(wantsNoteReader(input),true,input)
+  }
+  for(const input of ['','读一下','小红书','帮我搜小红书帖子','精读论文','精读论文，小红书怎么样','小红书上有哪些英语精读帖子',
+    '怎么用小红书精读','我不需要精读小红书帖子','不要精读小红书','帮我精读知乎和小红书里的帖子',
+    '小红书推荐算法','小红书笔记精读功能','精读 https://www.xiaohongshu.com/explore']){
+    assert.equal(wantsNoteReader(input),false,input)
   }
 })

@@ -103,6 +103,9 @@ main{padding-bottom:14px}
 #controls .bar button{white-space:nowrap}
 #controls .bar label{white-space:nowrap;font-size:13px}
 #controls .bar select{font:inherit}
+#readerPages{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:var(--dim)}
+#readerTarget{flex:1;min-width:0;text-overflow:ellipsis;color:var(--ink)}
+#refreshPages{padding:6px 2px;color:var(--teal)}
 #status:empty{display:none}
 #reading:not([hidden])~#controls{padding-top:16px;border-top:1px solid var(--hair)}
 .desk{width:min(620px,100%);overflow:hidden}

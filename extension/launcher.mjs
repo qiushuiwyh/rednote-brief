@@ -9,7 +9,6 @@ search.addEventListener('click',async()=>{
     document.querySelector('#error').hidden=false
   }
 })
-document.querySelector('#read').addEventListener('click',()=>location.replace('index.html'))
 
 // This function is serialized into the active tab only after a separate click.
 function googleSelection(query){
@@ -52,7 +51,11 @@ async function googleTab(){
   const page=new URL(tab.url)
   const query=page.searchParams.get('q')
   if(page.origin==='https://www.google.com' && page.pathname==='/search' && !page.username && !page.password &&
-      query?.trim() && query.length<=200 && page.searchParams.getAll('q').length===1)return {tabId:tab.id,query}
+      query?.trim() && query.length<=200 && page.searchParams.getAll('q').length===1){
+    // Ask only about the tab ID. An unrelated Google query stays in this popup.
+    const pending=await chrome.runtime.sendMessage({type:'google-pending',tabId:tab.id}).catch(()=>null)
+    if(pending?.query===query)return {tabId:tab.id,query}
+  }
 }
 async function enableGoogle(){
   const source=await googleTab()
@@ -66,7 +69,10 @@ async function enableGoogle(){
     notice.hidden=true
     try{
       const current=await googleTab()
-      if(current?.tabId!==source.tabId||current.query!==source.query)throw new Error()
+      if(current?.tabId!==source.tabId||current.query!==source.query){
+        button.hidden=true
+        return
+      }
       const {safeGoogleURL,parseGoogleResults}=await import('./google.mjs')
       const [{result}]=await chrome.scripting.executeScript({target:{tabId:source.tabId},func:googleSelection,args:[source.query]})
       const entries=[], seen=new Set()
@@ -91,7 +97,7 @@ async function enableGoogle(){
 }
 enableGoogle().catch(()=>{})
 
-// A failed preferences read must not stop either entry point.
+// The source count is optional. Search always works without it.
 try{
   const {topicSources}=await chrome.storage.local.get('topicSources')
   if(Array.isArray(topicSources)){

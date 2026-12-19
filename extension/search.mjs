@@ -1,5 +1,5 @@
 import {setupChoices,efforts,details} from './choices.mjs'
-import {understand,readingPrompt,localInsight} from './intent.mjs'
+import {understand,readingPrompt,localInsight,wantsNoteReader} from './intent.mjs'
 import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
 import {planTopic,curate} from './relevance.mjs'
 import {searchPublic} from './public.mjs'
@@ -251,9 +251,14 @@ $('googleOpen').onclick=async()=>{
   }catch{notify('未能打开 Google。也可以直接粘贴结果。')}
 }
 if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
-  if(sender.url!==chrome.runtime.getURL('launcher.html')||msg?.type!=='google-selection'||
-    !Number.isInteger(googleTab)||googleTab!==msg.tabId||googleTopic!==msg.query||
-    $('googlePanel').hidden||$('compose').hidden||active||job||!Array.isArray(msg.entries))return
+  if(sender.url!==chrome.runtime.getURL('launcher.html')||!Number.isInteger(googleTab)||
+    googleTab!==msg?.tabId||!selected.includes('google')||!googleTopic||googleTopic!==terms().topic||
+    $('googlePanel').hidden||$('compose').hidden||active||job)return
+  if(msg.type==='google-pending'){
+    reply({query:googleTopic})
+    return
+  }
+  if(msg.type!=='google-selection'||googleTopic!==msg.query||!Array.isArray(msg.entries))return
   const rows=parseGoogleResults('','',msg.entries)
   acceptGoogle(rows)
   chrome.tabs.getCurrent().then(tab=>reply({ok:!!rows.length,count:rows.length,tabId:tab?.id})).catch(()=>reply({ok:false}))
@@ -267,7 +272,9 @@ function preview(){
   chooser.replaceChildren(...sources.slice(0,3).map(badge),node('span','totalSites',sources.length+' 个来源'),node('span','chevron'))
   chooser.title=open?'收起来源并确认选择':'调整搜索来源'
   chooser.setAttribute('aria-label',chooser.title+' '+sources.map(name).join('、'))
-  $('hints').hidden=open
+  const offerReader=ext&&!job&&!checking&&wantsNoteReader($('topic').value)
+  $('readerOffer').hidden=!offerReader
+  $('hints').hidden=open||offerReader
   const hasEnglish=sources.some(id=>['github','hn','stackoverflow'].includes(id))
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
   const {p,manual,topic}=terms()
@@ -366,6 +373,19 @@ $('story').onclose=()=>{
 }
 $('storyDone').onclick=$('closeStory').onclick=()=>$('story').close()
 $('topic').oninput=()=>{$('english').value='';preview()}
+// Keep an explicit reading request local. Enter offers the action first.
+// The normal search button stays available and source preferences stay intact.
+$('topic').onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing&&!$('readerOffer').hidden){
+    e.preventDefault()
+    $('readerOffer').focus()
+  }
+}
+$('readerOffer').onclick=async()=>{
+  if(!ext||job||$('readerOffer').hidden||!wantsNoteReader($('topic').value))return
+  try{await chrome.tabs.create({url:chrome.runtime.getURL('index.html#reader')})}
+  catch{notify('无法打开精读页，请重试。')}
+}
 $('english').oninput=$('focus').oninput=preview
 $('cancel').onclick=()=>active?.abort()
 addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})

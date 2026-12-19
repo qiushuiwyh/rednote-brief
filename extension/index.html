@@ -18,7 +18,13 @@
     <button class="plain" id="copyCards" hidden>复制这份简报</button>
   </section>
   <section id="controls" aria-label="阅读材料与设置">
+  <div id="readerPages" hidden>
+    <label for="readerTarget">小红书页面</label>
+    <select id="readerTarget"></select>
+    <button id="refreshPages" class="plain">刷新</button>
+  </div>
   <div class="bar">
+    <button id="openFeed" class="primary" hidden>打开小红书 ↗</button>
     <button id="scan" class="primary">读取本页</button>
     <button id="import">导入</button><input id="files" type="file" accept=".json,.jsonl,.md,.markdown" multiple hidden>
     <label>挑出最多 <select id="limit"><option>3</option><option>5</option><option>10</option></select> 条</label>

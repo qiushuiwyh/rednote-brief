@@ -29,12 +29,21 @@ async function main(){
     await popup.addInitScript(({google})=>{
       window.active={id:51,url:google}
       window.calls=[]
+      window.probes=[]
+      window.pending={query:'AI & IC'}
       window.reply={ok:true,count:1,tabId:93}
       window.close=()=>calls.push('close')
       window.chrome={
         tabs:{query:async()=>[active],update:async(id,options)=>calls.push({id,options})},
         storage:{local:{get:async()=>({})}},
-        runtime:{sendMessage:async msg=>{calls.push(msg);return reply}},
+        runtime:{sendMessage:async msg=>{
+          if(msg.type==='google-pending'){
+            probes.push(msg)
+            return pending
+          }
+          calls.push(msg)
+          return reply
+        }},
         scripting:{executeScript:async({target,func,args})=>{
           calls.push(target)
           return [{result:await injectFixture(func.toString(),args)}]
@@ -47,6 +56,7 @@ async function main(){
       await popup.goto(launcher)
       await popup.waitForSelector('#google')
       assert.deepEqual(await popup.evaluate(()=>calls),[])
+      assert.deepEqual(await popup.evaluate(()=>probes),[{type:'google-pending',tabId:51}])
     }
     const result=(id,attr='',snippet='这是来自网页的摘录，用于对比实验方法和应用条件。')=>
       '<div class="g" '+attr+'><a href="https://example.org/article/'+id+'?token=private#private"><h3>测试网页 '+id+'</h3></a>'+
@@ -75,18 +85,27 @@ async function main(){
     assert.equal(await popup.evaluate(()=>calls.length),4)
     await popup.evaluate(()=>window.active.id=52)
     await popup.click('#google')
-    await popup.waitForSelector('#notice')
+    await popup.waitForSelector('#google',{state:'hidden'})
     assert.equal(await popup.evaluate(()=>calls.length),4)
+    await show(fixture)
+    await popup.evaluate(()=>window.pending=undefined)
+    await popup.click('#google')
+    await popup.waitForSelector('#google',{state:'hidden'})
+    assert.deepEqual(await popup.evaluate(()=>calls),[])
     await show('<form id="captcha-form">blocked</form>'+result(1))
     await popup.click('#google')
     await popup.waitForSelector('#notice')
     assert.match(await popup.innerText('#notice'),/手动复制/)
     assert.deepEqual(await popup.evaluate(()=>calls),[{tabId:51}])
-    for(const url of ['https://www.google.com.invalid/search?q=x','https://www.google.com/search','https://www.google.com/mail?q=x']){
+    for(const url of ['https://www.google.com.invalid/search?q=x','https://www.google.com/search','https://www.google.com/mail?q=x',
+      'https://www.google.com/search?q=unrelated','https://www.xiaohongshu.com/explore']){
       await popup.goto('about:blank')
       await popup.goto(launcher+'#'+url)
       assert.equal(await popup.isVisible('#google'),false)
-      assert.ok(await popup.isVisible('#search')&&await popup.isVisible('#read'))
+      assert.ok(await popup.isVisible('#search'))
+      assert.equal(await popup.locator('#read').count(),0)
+      assert.equal(await popup.locator('main button:visible').count(),1)
+      assert.deepEqual(await popup.evaluate(()=>probes),url.endsWith('q=unrelated')?[{type:'google-pending',tabId:51}]:[])
       assert.deepEqual(await popup.evaluate(()=>calls),[])
     }
     assert.deepEqual(unexpected,[])

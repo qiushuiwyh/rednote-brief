@@ -93,6 +93,11 @@ body:has(#compose:not([hidden])) #about{order:-1}
 #ask{padding:18px 16px 15px;transition:border-color .18s,box-shadow .18s}
 #ask:has(#topic:focus){border-color:color-mix(in srgb,var(--accent) 47%,var(--line));box-shadow:var(--lift),0 0 0 3px color-mix(in srgb,var(--accent) 7%,transparent)}
 .queryline{display:flex;align-items:center;gap:13px;color:var(--muted);padding:4px 9px 24px}
+#readerOffer{display:flex;gap:10px;align-items:center;width:100%;border-radius:12px;margin:-9px 0 14px;padding:12px;color:var(--accent);background:var(--soft);font-size:13px;text-align:left}
+#readerOffer:hover,#readerOffer:focus-visible{background:var(--wash)}
+#readerOffer b{font-size:14px;color:var(--ink)}
+#readerOffer small{display:inline-block;color:var(--muted);font-size:12px;margin-left:12px}
+#readerOffer span:last-child{margin-left:auto;white-space:nowrap}
 #topic{color:var(--ink);width:100%;font-size:19px;line-height:1.65;letter-spacing:-.015em;outline:none}
 .toolbar{position:relative;gap:7px;flex-wrap:wrap}
 .toolbar button:not(#submit),.mode{height:36px;border-radius:10px;gap:7px;padding:0 10px;font-size:13px;color:var(--body);font-weight:510;white-space:nowrap}
@@ -337,6 +342,7 @@ dialog .row{gap:14px}
   .toolbar:has(#agentControls:not([hidden])) #customize{padding:0 7px}
 }
 @media(max-width:685px){
+  #readerOffer small{display:block;margin:3px 0 0}
   :root{--gutter:17px}
   .rail{min-height:66px;gap:16px}
   .brand{font-size:19px;gap:6px}

@@ -5,6 +5,21 @@ const oneLine=s=>typeof s==='string'?s.slice(0,4096)
   .replace(/\p{Cf}/gu,'').replace(/[\p{Cc}\s]+/gu,' ').trim():''
 const bare=s=>s.replace(/^[\s,。:!?、"'“”《》「」]+|[\s,。:!?、"'“”《》「」]+$/gu, '').replace(/\.$/,'').trim()
 const kinds=['concept','howto','explore']
+// A local, explicit request for the reader. A source preference, a page URL
+// or a query mentioning the platform alone is never an instruction to read.
+export function wantsNoteReader(topic){
+  const q=bare(oneLine(topic).normalize('NFKC').toLowerCase())
+    .replace(/\b(?:xhs|rednote|xiaohongshu)\b/g,'小红书').replace(/[\s,，]/g,'')
+    .replace(/细读|深读|仔细读|仔细阅读|深度阅读|深度解读/g,'精读')
+  if(!q.includes('小红书')||!q.includes('精读'))return false
+  if(/https?:\/\/|不要|不用|无需|不想|不需要|别|关闭|禁用|取消|移除|删除|^(?:怎么|如何|什么是)|(?:怎么用|是什么|教程|功能|方法)$/.test(q))return false
+  if(/知乎|微博|抖音|github|b站|微信/.test(q))return false
+  // Distinguish “精读小红书的帖子” from “小红书上有哪些英语精读帖子”.
+  const command=q.replace(/^(?:我?想要?|我希望|我要|请|麻烦你?|你能否?|你?能不能|你?可以|帮我|给我|帮忙|让你|打开|把|对|在|去|先)+/,'')
+  return /^精读(?:一下|下)?(?:在|我|我的|今天|这几篇|这篇|这条|这些|以下|来自|来自于|发给你的|收藏的|打开的|当前|推荐的){0,4}小红书/.test(command)||
+    /^小红书(?:推荐|上|里|里面的)?精读(?:一下|下|吧|吗)?$/.test(command)||
+    /小红书[^。?!;]*(?:帖子|贴子|笔记|推荐流|推荐页|推送|图文|这篇|这条|这几篇|首页)(?:请|帮我|给我|再|进行)?精读(?:一下|下)?[吧吗呢]?$/.test(command)
+}
 const comparison=/对比|比较|有何差|区别|差异|哪[种个家]更|怎么选|哪个好|二选一|\b(?:vs\.?|versus|compare|comparison|differences?|better than)\b/i
 
 export function understand(topic){
