@@ -2,6 +2,7 @@
 // https://github.com/LinkisLethe/REDnote-clipper/blob/main/src/core/markdown.ts
 // https://github.com/bonchiang96/xiaohongshu-importer/blob/main/main.ts#L122-L219
 // No YAML loader, HTML renderer, network requests or media file reads.
+import {normalizeSocialDate,publicationFields} from './core.mjs'
 const keys = new Set(['title','author','source','note_id','platform','Imported At','category','date'])
 const noteId = /^[a-f0-9]{24}$/i
 const fail = () => { throw new Error('无法识别这份小红书 Markdown，请检查导出格式和笔记编号。') }
@@ -11,7 +12,7 @@ function metadata(lines) {
   for (const line of lines) {
     const sep = line.indexOf(':')
     const key = line.slice(0, sep)
-    if (sep < 1 || !keys.has(key)) continue
+    if (sep < 1 || (!keys.has(key) && !publicationFields.includes(key))) continue
     if (key in meta) fail()
     let value = line.slice(sep + 1).trim()
     if (value.startsWith('"')) {
@@ -98,5 +99,6 @@ export function parseClipper(text) {
   const ocr = [...pages].filter(([,rows]) => rows.length).sort(([a],[b]) => a-b)
     .map(([number,rows]) => '图片 ' + number + '：' + rows.join(' ')).join('\n')
   if (!title && !body.length && !ocr) fail()
-  return {id,title,author:plain(meta.author || ''),body:body.join('\n'),ocr,opened:true}
+  const date=publicationFields.map(key=>normalizeSocialDate(meta[key],null)).find(Boolean)
+  return {id,title,author:plain(meta.author || ''),body:body.join('\n'),ocr,opened:true,...(date?{date}:{})}
 }

@@ -1,3 +1,4 @@
+import {safeGoogleURL} from './google.mjs'
 // Browser-only fallback. No storage, credentials, network, or calls into Codex.
 // Keep the original question for the reader; only the shorter subject is a search hint.
 const oneLine=s=>typeof s==='string'?s.slice(0,4096)
@@ -64,6 +65,7 @@ const paths={
 }
 function permalink(p){
   if(typeof p.url!=='string'||p.url.length>1800||p.demo)return ''
+  if(p.platform==='google')return safeGoogleURL(p.url)
   try{
     const u=new URL(p.url)
     if(u.protocol!=='https:'||u.username||u.password||u.port)return ''
@@ -143,7 +145,7 @@ export function readingPrompt({topic,focus='',intent,picks=[],insight=null}={}){
     const actions=insight.steps.slice(0,5).map(step=>excerpt(step?.action,120)).filter(x=>x&&x!==answer)
     if(actions.length)lines.push('原计划中的动作，保留适用部分并补齐缺漏　'+JSON.stringify(actions))
   }
-  if(notes.length)lines.push('','拾读材料')
+  if(notes.length)lines.push('','问一圈材料')
   for(const n of notes){
     const heading=(n.demo?'虚构示例，不能当作事实。':'')+(n.source?n.source+' · ':'')+n.title
     lines.push('['+n.ref+'] '+JSON.stringify(heading),'摘录　'+JSON.stringify(n.summary))

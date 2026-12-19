@@ -3,15 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>拾读 · Shidu</title>
+  <title>问一圈</title>
   <link rel="stylesheet" href="launcher.css">
 </head>
 <body>
   <header>
-    <svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6.5 15 11v17L2 22.5Z" fill="#668aff"/><path d="M6 2.5 15 10v18L6 20Z" fill="#3457ed"/><path d="m17 11 13-4.5v16L17 28Z" fill="#2443d2"/><path d="m17 10 9-7.5V20l-9 8Z" fill="#5581ff"/></svg>
-    <strong>拾读</strong><span>Shidu</span><small id="sources"></small>
+    <img class="mark" src="mark.svg" width="34" height="31" alt="">
+    <strong>问一圈</strong><small id="sources"></small>
   </header>
   <main>
+    <button id="google" hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 11h11a5 5 0 0 1 0 10H9M10 5l-6 6 6 6"/>
+      </svg>
+      <span><b>带回 Google 结果</b>只取本页最多 10 条标题、链接和摘要</span>
+      <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <p id="notice" role="status" hidden></p>
     <button id="search" aria-label="关联搜索，在新标签页打开">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M11 4a7 7 0 1 0 7 7m-2 5 5 5"/>

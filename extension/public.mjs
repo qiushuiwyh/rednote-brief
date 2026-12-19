@@ -1,3 +1,4 @@
+import {sourceDate} from './publication.mjs'
 // Anonymous, read-only public search. Only the selected platform gets the query.
 // No credentials, keyword profile, redirects, remote markup or third-party links.
 // https://docs.github.com/en/rest/search/search
@@ -24,10 +25,8 @@ const pause = (id,seconds)=>{
 }
 const positive = n => /^[1-9]\d{0,14}$/.test(String(n)) ? String(n) : ''
 const score = n => Number.isSafeInteger(n) ? Math.max(0,n) : 0
-const day = input => {
-  if(typeof input!=='string' && typeof input!=='number')return ''
-  const d = new Date(typeof input==='number'?input*1000:input)
-  return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)
+function unixSeconds(n){
+  return Number.isSafeInteger(n)&&n>0&&n<=9999999999?new Date(n*1000).toISOString():''
 }
 const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',hellip:'…'}
 function decode(s) {
@@ -58,7 +57,7 @@ function note(platform,id,kind,title,url,content,author,date,popularity,descript
   const excerpt=description || content?.length>32000 || body.endsWith('…') ||
     (typeof content==='string' && /<pre\b|\x60{3}/i.test(content))
   return {platform,id,kind,title:plain(title,165),url,body,author:plain(author,60),
-    date:day(date),popularity:score(popularity),coverage:body?(excerpt?'excerpt':'body'):'title'}
+    date:sourceDate(date),popularity:score(popularity),coverage:body?(excerpt?'excerpt':'body'):'title'}
 }
 function limited(items) {
   const result=[],seen=new Set()
@@ -131,8 +130,10 @@ async function github(query,signal) {
   for(const x of repos.value||[]){
     const name=repoPath(x.full_name)
     if(!name || x.private || x.archived)continue
-    projects.push(note('github',name,'GitHub 仓库简介',name,'https://github.com/'+name,
-      x.description,x.owner?.login,x.created_at,x.stargazers_count,true))
+    const project=note('github',name,'GitHub 仓库简介',name,'https://github.com/'+name,
+      x.description,x.owner?.login,x.created_at,x.stargazers_count,true)
+    if(project.date)project.dateKind='created'
+    projects.push(project)
   }
   // Reserve up to four slots for each source type and refill unused slots.
   const items=limited([...threads.slice(0,4),...projects,...threads.slice(4)])
@@ -164,7 +165,7 @@ async function hackerNews(query,signal){
     const comment=comments.get(String(story.objectID)), x=comment||story
     const id=positive(x.objectID)
     return note('hn',id,comment?'HN 评论':'HN 帖子',story.title,'https://news.ycombinator.com/item?id='+id,
-      comment?x.comment_text:x.story_text,x.author,x.created_at,comment?0:x.points)
+      comment?x.comment_text:x.story_text,x.author,x.created_at??unixSeconds(x.created_at_i),comment?0:x.points)
   })
   return {items:limited(items),message}
 }
@@ -191,7 +192,7 @@ async function stackOverflow(query,signal) {
     const x=accepted?a:q,id=positive(accepted?x.answer_id:x.question_id)
     const item=note('stackoverflow',id,accepted?'Stack Overflow 采纳回答':'Stack Overflow 提问',
       q.title,'https://stackoverflow.com/'+(accepted?'a/':'questions/')+id,x.body,
-      x.owner?.display_name,x.creation_date,x.score)
+      x.owner?.display_name,unixSeconds(x.creation_date),x.score)
     if(positive(x.owner?.user_id))item.authorURL='https://stackoverflow.com/users/'+x.owner.user_id
     if(/^CC BY-SA (2\.5|3\.0|4\.0)$/.test(x.content_license))item.license=x.content_license
     return item

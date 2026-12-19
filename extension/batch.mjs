@@ -121,8 +121,8 @@ export async function batch(runId,progress=()=>{}){
           if(e.message==='登录或验证受限') throw e
         }finally{await close(tab)}
       }
-      const {id,title,author,body}=note
-      const row={id,title,author,body,ocr,reasons:entry.reasons,topics:entry.topics,references:refs}
+      const {id,title,author,body,date,dateKind}=note
+      const row={id,title,author,body,date,dateKind,ocr,reasons:entry.reasons,topics:entry.topics,references:refs}
       if(excluded(row)) continue
       row.brief=cardFor(row,terms)
       details.push(row)

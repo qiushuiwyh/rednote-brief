@@ -91,6 +91,22 @@ def line(value, limit=240):
     text = re.sub(r'(?i)(?:[a-z][a-z0-9+.-]*://|www\.)\S+', '', text)
     return ' '.join(text.split())[:limit]
 
+def publication(item):
+    """Old digests do not have a date on each note. Never use the digest date."""
+    label = '更新' if item.get('dateKind') == 'updated' else '发布'
+    raw = item.get('date')
+    if isinstance(raw, str):
+        try:
+            if re.fullmatch(r'\d{4}-\d\d-\d\d', raw):
+                return label + '于 ' + dt.date.fromisoformat(raw).isoformat()
+            if re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)', raw):
+                fmt = '%Y-%m-%dT%H:%M:%S' + ('.%f' if '.' in raw else '') + '%z'
+                local = dt.datetime.strptime(raw, fmt).astimezone(CHINA)
+                return label + '于 ' + local.strftime('%Y-%m-%d %H:%M')
+        except (ValueError, OverflowError):
+            pass
+    return label + '时间未知'
+
 def brief_text(report):
     """Format the current report only. Rendering never triggers another read."""
     reason = line(report.get('reason'), 160)
@@ -125,7 +141,7 @@ def brief_text(report):
             continue
         title = line(item.get('title'), 100) or '无标题笔记'
         source = line(card.get('source'), 80) or '来源范围不详'
-        cards.append(f'{len(cards)+1}. {title} · 预计 {seconds} 秒\n'
+        cards.append(f'{len(cards)+1}. {title} · {publication(item)} · 预计 {seconds} 秒\n'
                      f'讲了什么｜{summary}\n对你有什么用｜{value}\n'
                      f'出处｜{source} · https://www.xiaohongshu.com/explore/{ident.lower()}')
         total += seconds
@@ -134,7 +150,7 @@ def brief_text(report):
     if not cards:
         return '精选 0 篇 · 现有摘录没有足够具体的内容，可以跳过。'
     count = report.get('feedCount')
-    header = '拾读 · ' + line(report.get('date'), 10)
+    header = '问一圈 · ' + line(report.get('date'), 10)
     if type(count) is int and count >= 0:
         header += f' · 筛选 {count} 张推荐卡'
     header += f' · 精选 {len(cards)} 篇 · 预计 {total} 秒'

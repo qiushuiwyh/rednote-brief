@@ -2,6 +2,8 @@ import {understand,readingPrompt,localInsight} from './intent.mjs'
 import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
 import {planTopic,curate} from './relevance.mjs'
 import {searchPublic} from './public.mjs'
+import {sourceDate,publication,publicationNode} from './publication.mjs'
+import {parseGoogleResults,safeGoogleURL} from './google.mjs'
 import {searchWiki} from './wiki.mjs'
 import {checkCommunity,searchCommunity} from './community.mjs'
 
@@ -9,12 +11,13 @@ const $=id=>document.getElementById(id)
 const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
 const platforms={
   xhs:['小红书','小红书','#cf2845','图文经验','https://www.xiaohongshu.com/explore'],
-  zhihu:['知乎','知','#2365da','问答与文章','https://www.zhihu.com/signin'],
+  zhihu:['知乎','知','#475950','问答与文章','https://www.zhihu.com/signin'],
   x:['X','𝕏','#191e1d','公开动态','https://x.com/i/flow/login'],
   github:['GitHub','GH','#343b44','项目与问题'],
   hn:['Hacker News','Y','#cd541a','社区讨论'],
   stackoverflow:['Stack Overflow','SO','#b8561d','开发问答'],
-  wiki:['维基百科','W','#525e57','概念与背景']
+  wiki:['维基百科','W','#525e57','概念与背景'],
+  google:['Google','G','#615346','网页 · 选取结果']
 }
 const ids=Object.keys(platforms)
 const social=id=>!!platforms[id][4]
@@ -69,7 +72,7 @@ function show(screen){
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
-  document.title='拾读 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
+  document.title='问一圈 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
   window.scrollTo(0,0)
 }
 function help(el,id,r){
@@ -191,6 +194,69 @@ function describeQueries(root,entries){
     byWord.set(query,[...(byWord.get(query)||[]),name(id)])
   for(const [word,sites] of byWord)root.append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
 }
+
+// A foreground, user-initiated search. Keep the return address in the
+// originating tab only. Never send a saved focus or an agent-generated term.
+let googleRows=[],googleTab,googleTopic=''
+function showGoogle(rows,message=''){
+  googleRows=rows
+  $('googleClear').hidden=!rows.length
+  $('googlePaste').value=''
+  $('googleStatus').textContent=message||(rows.length?'已选 '+rows.length+' 条网页摘要。确认后点搜索，一起筛选。':'')
+  $('googleList').replaceChildren(...rows.map(row=>{
+    const li=node('li')
+    const remove=button('移除',()=>showGoogle(googleRows.filter(r=>r!==row)),'link')
+    remove.setAttribute('aria-label','移除 '+row.title)
+    li.append(link(row.title,row.url),remove,node('small','',row.author+' · '+publication(row).text))
+    return li
+  }))
+}
+function updateGoogle(enabled,topic){
+  $('googlePanel').hidden=!enabled||!$('setup').hidden
+  if(topic!==googleTopic||(!enabled&&$('setup').hidden)){
+    googleTab=undefined
+    googleTopic=topic
+    showGoogle([])
+  }
+  $('googleOpen').disabled=!topic
+  $('googleTip').textContent=ext?'在 Google 结果页点扩展，选择「带回 Google 结果」，也可直接粘贴。':'从 Google 复制含标题、链接和摘要的结果，粘贴到下方。'
+}
+function acceptGoogle(rows){
+  if(!terms().topic){showGoogle([],'请先填写要查的话题。');return}
+  if(!rows.length){
+    $('googleStatus').textContent='没找到包含标题、公开链接和摘要的结果。请重新选取。'
+    return
+  }
+  const merged=new Map(googleRows.map(row=>[row.url,row]))
+  for(const row of rows)merged.set(row.url,row)
+  showGoogle([...merged.values()].slice(0,10).map((row,i)=>({...row,id:'google-'+(i+1)})),
+    merged.size>10?'已保留前 10 条，可移除不需要的内容。':'')
+}
+$('googleClear').onclick=()=>{googleTab=undefined;showGoogle([])}
+$('googlePaste').onpaste=event=>{
+  event.preventDefault()
+  const data=event.clipboardData
+  if(data)acceptGoogle(parseGoogleResults(data.getData('text/plain'),data.getData('text/html')))
+}
+$('googleOpen').onclick=async()=>{
+  const {topic}=terms()
+  if(!topic||!selected.includes('google'))return
+  const url='https://www.google.com/search?q='+encodeURIComponent(topic)
+  if(!ext){window.open(url,'_blank','noopener,noreferrer');return}
+  try{
+    const tab=await chrome.tabs.create({url})
+    if(topic===googleTopic)googleTab=tab.id
+  }catch{notify('未能打开 Google。也可以直接粘贴结果。')}
+}
+if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(sender.url!==chrome.runtime.getURL('launcher.html')||msg?.type!=='google-selection'||
+    !Number.isInteger(googleTab)||googleTab!==msg.tabId||googleTopic!==msg.query||
+    $('googlePanel').hidden||$('compose').hidden||active||job||!Array.isArray(msg.entries))return
+  const rows=parseGoogleResults('','',msg.entries)
+  acceptGoogle(rows)
+  chrome.tabs.getCurrent().then(tab=>reply({ok:!!rows.length,count:rows.length,tabId:tab?.id})).catch(()=>reply({ok:false}))
+  return true
+})
 function preview(){
   const open=!$('setup').hidden
   const sources=open?pending:selected
@@ -200,9 +266,10 @@ function preview(){
   chooser.title=open?'收起来源并确认选择':'调整搜索来源'
   chooser.setAttribute('aria-label',chooser.title+' '+sources.map(name).join('、'))
   $('hints').hidden=open
-  const hasEnglish=sources.some(id=>!social(id)&&id!=='wiki')
+  const hasEnglish=sources.some(id=>['github','hn','stackoverflow'].includes(id))
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
-  const {p,manual}=terms()
+  const {p,manual,topic}=terms()
+  updateGoogle(sources.includes('google'),topic)
   const deep=assistantMode().enabled
   $('deepInfo').hidden=!deep
   $('effortToggle').disabled=!deep||levels.length<2||checking
@@ -211,7 +278,7 @@ function preview(){
   $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
   $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
   $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
-  describeQueries($('preview'),sources.map(id=>({id,query:platformTerm(id,p)})))
+  describeQueries($('preview'),sources.map(id=>({id,query:id==='google'?topic:platformTerm(id,p)})))
   if(deep)$('preview').append(node('p','','上面是基础词。Codex 会按话题调整，手填的英文词优先。'))
   $('termsTitle').textContent=deep?'基础检索词与手动调整':hasEnglish&&p.english&&p.local!==p.english?
     '英文检索词 · '+p.english+'　修改':'查看将发送的检索词'
@@ -358,7 +425,7 @@ $('compose').addEventListener('keydown',e=>{
     $('customize').focus()
   }
 })
-$('again').onclick=()=>{$('share').checked=false;compose(false,takeDraft());$('topic').select()}
+$('again').onclick=()=>{$('googleClear').click();$('share').checked=false;compose(false,takeDraft());$('topic').select()}
 $('about').onclick=$('footAbout').onclick=()=>{
   if(location.hash!=='#demo')history.replaceState(null,'','#about')
   $('story').showModal()
@@ -373,6 +440,7 @@ $('cancel').onclick=()=>active?.abort()
 addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})
 
 async function collect(id,query,controller,progress){
+  if(id==='google')return {id,status:'ok',items:googleRows,message:'仅使用你选取的网页摘要。'}
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(social(id)?48000:16000)])
   const options={signal,onProgress:progress}
   const get=()=>social(id)?searchCommunity(id,query,options):
@@ -392,6 +460,11 @@ async function start(){
     if(job)await finishJob(null,problem)
     compose()
     notify(problem)
+    return
+  }
+  if(selected.includes('google')&&!googleRows.length){
+    $('googleStatus').textContent='请先带回或粘贴 Google 结果，或在来源里取消勾选。'
+    $('googleOpen').focus()
     return
   }
   const controller=active=new AbortController()
@@ -420,7 +493,7 @@ async function start(){
     $('jobs').replaceChildren()
     const words=enrichedTerms(base,plan,manual)
     const sources=await Promise.all(selected.map(async id=>{
-      const query=platformTerm(id,words)
+      const query=id==='google'?topic:platformTerm(id,words)
       const li=node('li'),status=node('span','','检索中…')
       const label=node('div','jobName',name(id))
       label.append(node('small','',query))
@@ -505,7 +578,7 @@ function article(p,i){
   el.id='note-'+i
   el.tabIndex=-1
   const lead=node('div','lead')
-  lead.append(badge(p.platform),node('b','',name(p.platform)),node('span','',Array.from(new Set([p.kind,p.source].filter(Boolean))).join(' · ')),node('span','num',number(i)))
+  lead.append(badge(p.platform),node('b','',name(p.platform)),node('span','',Array.from(new Set([p.kind,p.source].filter(Boolean))).join(' · ')),publicationNode(p),node('span','num',number(i)))
   const title=node('h3')
   title.append(p.url==='#'?p.title:link(p.title,p.url))
   const value=node('p','value')
@@ -522,7 +595,6 @@ function article(p,i){
   const by=node('div','by')
   if(p.author)by.append(authorURL(p)?link(p.author,authorURL(p)):p.author,' · ')
   if(licenseURL(p))by.append(link(p.license,licenseURL(p)),' · ')
-  if(/^\d{4}-\d\d-\d\d/.test(p.date))by.append(p.date.slice(0,10),' · ')
   by.append(p.why,' · 约 '+p.seconds+' 秒')
   el.append(by)
   return el
@@ -635,7 +707,10 @@ function render(data){
   $('stats').textContent=(demo?'模拟 '+done+' 个来源':done+' / '+sources.length+' 个来源已响应')+'　·　读到 '+total+' 条　·　精选 '+picks.length+' 条'
   showAnswer(data)
   $('ranQueries').hidden=!!demo
-  if(!demo)describeQueries($('sent'),sources)
+  if(!demo){
+    describeQueries($('sent'),sources.filter(s=>s.id!=='google'))
+    if(sources.some(s=>s.id==='google'))$('sent').append(node('p','','Google　→　手动选取的网页摘要'))
+  }
   $('coverage').replaceChildren()
   for(const s of sources){
     const line=node('div','src')
@@ -669,7 +744,7 @@ function render(data){
 function asText(){
   const {demo,topic,picks,advice}=current
   const insight=current.insight||localInsight(current)
-  const lines=[(demo?'【虚构示例】':'')+'拾读 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
+  const lines=[(demo?'【虚构示例】':'')+'问一圈 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
   if(insight?.example)lines.push(insight.example)
   if(insight?.summary)lines.push('','摘要　'+insight.summary)
   const refs=insight?.refs||advice.refs
@@ -677,7 +752,7 @@ function asText(){
   for(const s of insight?.steps||[])lines.push('',s.when+'　'+s.action,'验收　'+s.check)
   if(picks.some(p=>p.rating))lines.push('','推荐分表示阅读优先级，无法判断事实真伪。')
   for(const [i,p] of picks.entries()){
-    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title)
+    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title,publication(p).text)
     if(p.rating)lines.push('推荐分　'+p.rating.score+'/100　'+p.rating.parts.map(d=>d.name+' '+d.points+'/'+d.max).join('　'))
     if(p.agentSummary)lines.push('归纳　'+p.agentSummary)
     lines.push(p.source+'　'+p.summary,'用途　'+(p.agentValue||p.value))
@@ -692,7 +767,7 @@ $('copy').onclick=async()=>{
 $('download').onclick=()=>{
   const a=node('a')
   a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
-  a.download='拾读-关联简报.txt'
+  a.download='问一圈-关联简报.txt'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -705,7 +780,8 @@ function sample(){
     ['x','每天的专注练习','','动态'],
     ['zhihu','注意力管理实验','注意力管理实验里，我先关闭群聊通知，只保留紧急联系人的提醒，然后记录每个时段被打断的次数。','回答']
   ]
-  const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,demo:true,coverage:body?'body':'title'}))
+  const dates=['2026-12-16T01:35:00Z','2026-12-15T11:20:00Z','2026-12-12','','2026-12-16T01:35:00Z']
+  const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,date:dates[i],demo:true,coverage:body?'body':'title'}))
   const sources=['zhihu','x','xhs'].map(id=>({id,status:'ok',items:items.filter(p=>p.platform===id)}))
   const draft=$('setup').hidden?null:[...pending]
   const report={demo:true,draft,topic:'如何做好注意力管理？',intent:'howto',related:planTopic(topic).related,sources,...curate(items,{topic,intent:'howto'})}
@@ -724,7 +800,7 @@ function sample(){
 $('sample').onclick=sample
 const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
 async function finishJob(data,error){
-  const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage']
+  const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage','date','dateKind']
   const result={topic:data?.topic||$('topic').value,picks:data?.picks.map(p=>({...Object.fromEntries(keys.map(k=>[k,String(p[k]??'')])),rating:p.rating}))||[],
     advice:data?.advice||{text:'',refs:[]},sources:data?.sources.map(s=>({id:s.id,status:s.status,count:s.items.length}))||[]}
   if(data?.requested){
@@ -754,9 +830,11 @@ async function runJob(token){
   $('topic').value=data.topic
   $('focus').value=data.focus||''
   if(data.platforms?.length)selected=allowed(data.platforms)
+  // Interactive Google selections are private to a single UI session.
+  selected=selected.filter(id=>id!=='google')
   preview()
   if(!selected.length){
-    await finishJob(null,'请在拾读中选择来源，或显式指定搜索平台。')
+    await finishJob(null,'请在问一圈中选择来源，或显式指定搜索平台。')
     compose(true)
     return
   }

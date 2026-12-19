@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>拾读 · 把注意力留给值得读的内容</title>
+<meta name="referrer" content="no-referrer"><title>问一圈 · 把注意力留给值得读的内容</title>
 <meta name="description" content="写下一个问题，从多个平台选出最多 5 条值得读的内容。看摘要、用途与出处，接入 Codex 还能获得解释或行动计划。">
-<link rel="stylesheet" href="search.css"></head>
+<link rel="stylesheet" href="search.css"><link rel="icon" href="mark.svg" type="image/svg+xml"></head>
 <body>
 <header><div class="rail">
- <div class="brand"><svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6.5 15 11v17L2 22.5Z" fill="#668aff"/><path d="M6 2.5 15 10v18L6 20Z" fill="#3457ed"/><path d="m17 11 13-4.5v16L17 28Z" fill="#2443d2"/><path d="m17 10 9-7.5V20l-9 8Z" fill="#5581ff"/></svg>拾读<span>Shidu</span></div>
+ <div class="brand"><img class="mark" src="mark.svg" width="34" height="31" alt="">问一圈</div>
  <template id="gitIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.12.78-.24.78-.55v-2.14c-3.22.7-3.9-1.36-3.9-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.72.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.75 2.7 1.24 3.36.95.1-.74.4-1.24.73-1.53-2.57-.29-5.26-1.28-5.26-5.7 0-1.26.46-2.3 1.2-3.1-.12-.29-.53-1.46.12-3.05 0 0 .97-.32 3.16 1.18a11.1 11.1 0 0 1 5.77 0c2.19-1.5 3.16-1.18 3.16-1.18.65 1.59.24 2.76.12 3.05.75.8 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.13v3.14c0 .31.2.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></svg></template>
  <div class="spacer"></div>
- <button class="toplink" id="about" aria-haspopup="dialog">关于拾读</button>
+ <button class="toplink" id="about" aria-haspopup="dialog">关于问一圈</button>
  <button class="outline" id="sample"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="m8.5 7 4.4 3-4.4 3Z" fill="currentColor" stroke-linejoin="round"/></svg>看示例</button>
  <a id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" aria-label="GitHub 项目主页" rel="noopener noreferrer"></a>
  <button class="outline" id="change" hidden>调整来源</button>
@@ -17,35 +17,17 @@
 <main>
 <section id="compose" hidden>
   <div class="intro">
-    <svg class="crane" viewBox="0 0 164 108" width="142" height="94" aria-hidden="true">
-      <defs>
-        <linearGradient id="wing" x1="0" x2=".83" y1=".15" y2="1"><stop stop-color="#98cfff"/><stop offset=".45" stop-color="#538dff"/><stop offset="1" stop-color="#273eee"/></linearGradient>
-        <linearGradient id="body" x1=".1" x2=".94" y1="0" y2="1"><stop stop-color="#688dff"/><stop offset="1" stop-color="#112dc6"/></linearGradient>
-        <linearGradient id="fold" x1="0" x2="1" y1=".6" y2=".1"><stop stop-color="#99b8ff"/><stop offset="1" stop-color="#daeaff"/></linearGradient>
-        <radialGradient id="shade"><stop stop-color="#375bce" stop-opacity=".21"/><stop offset="1" stop-color="#375bce" stop-opacity="0"/></radialGradient>
-      </defs>
-      <ellipse cx="80" cy="100" rx="40" ry="6" fill="url(#shade)"/>
-      <path d="m69 62 32-58 3 52-15 18Z" fill="url(#fold)"/>
-      <path d="m101 4-5 44-19 15Z" fill="#779fff"/>
-      <path d="M5 48 77 61l8 26Z" fill="url(#body)"/>
-      <path d="M5 48 61 65l24 22Z" fill="#1733b7"/>
-      <path d="m45 73 36-21 25 9-21 26Z" fill="url(#wing)"/>
-      <path d="m45 73 40 14-16-20Z" fill="#87adff"/>
-      <path d="M17 6 88 54 69 67 45 73Z" fill="url(#wing)"/>
-      <path d="m17 6 52 61-24 6Z" fill="url(#fold)"/>
-      <path d="m69 67 19-13-3 33Z" fill="url(#body)"/>
-      <path d="M85 87 104 50l30-20-25 40Z" fill="url(#wing)"/>
-      <path d="m85 87 49-57-25 40Z" fill="url(#body)"/>
-      <path d="M134 30 158 49l-33-5Z" fill="#2850e1"/>
-      <path d="m134 30 24 19-27-10Z" fill="#8db5ff"/>
-    </svg>
-    <h1>今天想读懂什么？</h1>
-    <p>跨平台精选，先看结论，再读原文。</p>
+    <div class="wordmark">
+    <img class="sunrise" src="mark.svg" width="80" height="72" alt="">
+    <h1>问一圈</h1>
+    </div>
+    <p>一个问题，从多个平台找答案。</p>
   </div>
   <form id="ask">
     <label class="sr" for="topic">搜索话题</label>
     <div class="queryline">
-      <input id="topic" autocomplete="off" placeholder="输入话题，或直接提问…" maxlength="100" required>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+      <input id="topic" autocomplete="off" placeholder="今天想了解什么？" maxlength="100" required>
     </div>
     <div class="toolbar">
       <button id="selected" type="button" aria-controls="setup" aria-expanded="false"></button>
@@ -74,6 +56,16 @@
         <span>搜索</span><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
     </div>
+    <section id="googlePanel" aria-label="Google 网页结果" hidden>
+      <div class="row">
+        <button type="button" id="googleOpen" class="outline">去 Google 搜索 ↗</button>
+        <button type="button" id="googleClear" class="link" hidden>清空结果</button>
+      </div>
+      <p id="googleTip" class="fine"></p>
+      <textarea id="googlePaste" rows="2" aria-label="粘贴 Google 搜索结果" spellcheck="false" autocomplete="off" placeholder="在此粘贴结果，或按标题、完整网址、摘要分三行粘贴"></textarea>
+      <p id="googleStatus" class="fine" role="status"></p>
+      <ol id="googleList"></ol>
+    </section>
     <div id="preferences" hidden>
       <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，例如能在单卡上复现的方法"></div>
       <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
@@ -92,7 +84,7 @@
       <button id="connect" class="dark">确认来源</button>
     </div>
     <div id="platforms"></div>
-    <div class="fine" id="privacy">登录只在原平台完成，拾读不需要你的密码或验证码。</div>
+    <div class="fine" id="privacy">登录只在原平台完成，问一圈不需要你的密码或验证码。</div>
   </section>
   <template id="hintIcons">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14q6-1 10 1 4-2 10-1V5q-6-1-10 1v14"/></svg>
@@ -135,11 +127,11 @@
   </div>
 </section>
 <dialog id="story" aria-labelledby="storyTitle">
-  <div class="row"><span class="step">拾读　/　Shidu</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
-  <h2 id="storyTitle">为什么做拾读？</h2>
+  <div class="row"><span class="step">关于问一圈</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
+  <h2 id="storyTitle">为什么做「问一圈」？</h2>
   <p>我把一天里最清醒的几个小时留给了工作和研究。等我想看看外面的世界，往往只能在工位摸鱼的时候，或者睡前的那一小会儿。</p>
   <p>越是忙，我越不想错过一篇能改变思路的论文，或是一个能帮我少走弯路的工具。可偏偏在这些注意力最分散的时候，我还得在几个平台之间来回切换，反复读同一条消息的不同版本。</p>
-  <p>所以我做了拾读。如果你带着一个问题来，再选几个你信任的平台。拾读能帮你挑出最多五条，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
+  <p>所以我做了「问一圈」。你只要提个问题，选几个信任的平台。它会挑出最多五条内容，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
   <p class="closing">我希望，哪怕只读两分钟，也能带走一个有用的想法，然后安心地放下手机。</p>
   <button type="button" id="storyDone" class="dark">读完了 <span>→</span></button>
 </dialog>
@@ -151,5 +143,5 @@
 </dialog>
 <div id="alert" role="status" aria-live="polite" hidden></div>
 </main>
-<footer><button class="toplink" id="footAbout">为什么做拾读</button><span id="foot">在本机整理</span></footer>
+<footer><button class="toplink" id="footAbout">关于问一圈</button><span id="foot">在本机整理</span></footer>
 <script type="module" src="search.mjs"></script></body></html>

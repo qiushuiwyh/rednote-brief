@@ -4,7 +4,7 @@ body{width:428px;margin:0;font:14px/1.55 system-ui,"PingFang SC",sans-serif;colo
 header,.bar,footer div,.meta{display:flex;align-items:center;gap:10px}
 header{padding:15px 19px 11px;border-bottom:1px solid var(--hair)}
 strong{font-size:19px;letter-spacing:1px}
-.logo{color:#12644f;width:19px;height:23px;vertical-align:-4px;margin-right:8px}
+.logo{width:25px;height:auto;vertical-align:-4px;margin-right:8px}
 .sub{font-size:10px;font-weight:650;letter-spacing:1.45px;color:var(--teal)}
 #clear,.bar label,.meta button{margin-left:auto}
 main{padding:16px 19px 0}
@@ -27,7 +27,8 @@ h1{font-size:19px;color:var(--ink);margin:0 0 10px}
 #list,#others{max-height:257px;overflow-y:auto}
 article{border-bottom:1px solid var(--hair);padding:8px 2px;font-size:14px}
 article:first-child{padding-top:1px}
-.meta{font-size:12px;color:var(--dim);gap:6px}
+.meta{font-size:12px;color:var(--dim);gap:6px;flex-wrap:wrap}
+.publication{font-variant-numeric:tabular-nums;white-space:nowrap}
 .meta span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:165px}
 .meta b{font-weight:550;color:#834c22;background:#fbefdf;border-radius:5px;padding:2px 6px}
 .meta b.read{color:var(--teal);background:#e2f1e8}
@@ -65,7 +66,7 @@ html:has(.desk){background:#eff3ed}
 :root{--ink:#132f2b;--paper:#f9f9f3;--teal:#11634f;--warm:#914016}
 body{max-width:100%;line-height:1.6}
 header{padding:15px 19px;gap:12px}
-header strong{font-weight:750}
+header strong{font-family:"Songti SC","STSong",serif;font-weight:700}
 header .sub{margin-top:4px;color:#5a736a;letter-spacing:2px}
 button{transition:background-color .14s}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8bd67;outline-offset:2px}

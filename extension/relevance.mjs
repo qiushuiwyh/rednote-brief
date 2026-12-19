@@ -1,3 +1,6 @@
+import {sourceDate} from './publication.mjs'
+import {safeGoogleURL} from './google.mjs'
+
 // Local topic planning and extractive ranking. Neither focus nor the user's
 // interests belong in platform queries or in shareable explanations.
 const tidy = (s,n=200) => typeof s==='string' ? s.slice(0,n)
@@ -173,6 +176,7 @@ const hosts={
   x:['x.com'], wiki:['en.wikipedia.org','zh.wikipedia.org']
 }
 function reference(row){
+  if(row.platform==='google')return safeGoogleURL(row.url)
   if(!Object.hasOwn(hosts,row.platform))return ''
   if(row.demo===true&&!row.url)return '#'
   try{
@@ -355,7 +359,12 @@ export function curate(items,{topic,focus='',interests='',limit=5,aliases=[],int
       counts.insufficient++
       continue
     }
-    const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80)}
+    const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80),date:sourceDate(item.date)}
+    if(!safe.date||!safe.dateKind)delete safe.dateKind
+    else if(!['created','updated','published'].includes(safe.dateKind)){
+      delete safe.dateKind
+      safe.date=''
+    }
     const result=evaluate(safe,parts,hints,interestsLocal,tidy(focus),q,intent)
     if(result===null)counts.insufficient++
     else if(!result)counts.offTopic++

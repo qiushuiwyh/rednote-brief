@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "拾读 · Shidu",
-  "version": "0.7.0",
+  "name": "问一圈 · 跨平台搜索",
+  "version": "0.8.0",
   "description": "让本机 Codex 拆解问题、跨平台搜集资料、逐条总结，按需解释概念或给出可执行的计划。支持一键生成 Prompt。",
+  "icons": {"16":"mark16.png","32":"mark32.png","48":"mark48.png","128":"mark128.png"},
   "permissions": ["activeTab", "scripting", "storage", "nativeMessaging"],
   "host_permissions": ["https://www.xiaohongshu.com/*"],
   "optional_host_permissions": ["https://www.zhihu.com/*", "https://x.com/*"],
   "background": {"service_worker":"feedback.mjs","type":"module"},
   "content_scripts":[{"matches":["https://www.xiaohongshu.com/explore*","https://www.xiaohongshu.com/search_result*","https://www.xiaohongshu.com/discovery/item/*"], "js":["attention.js"], "run_at":"document_idle"}],
   "options_page": "search.html",
-  "action": {"default_popup": "launcher.html", "default_title": "拾读 · 关联搜索与推荐精读"}
+  "action": {"default_popup": "launcher.html", "default_title": "问一圈 · 关联搜索与推荐精读"}
 }

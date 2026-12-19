@@ -30,12 +30,15 @@ const login='<div class="login-modal">立即登录</div>'
 const verify='<div class="verify-container">安全验证</div>'
 const card=(k,title,host='')=>'<section class="note-item"><a hidden href="'+host+'/explore/'+id(k)+'"></a>'+
   '<a class="cover" href="'+host+'/explore/'+id(k)+'?xsec_token=TEST_ONLY">图</a>'+
+  (k==='1'?'<span class="date">2025-12-10 北京</span>':'')+
   '<div class="title">'+title+'</div><div class="footer"><span class="name">作者 '+k+'</span></div></section>'
 const detail=k=>'<div id="noteContainer"><div id="detail-title">模型速度 '+k+'</div>'+
   '<div id="detail-desc">固定并发数后，模型速度提高 3%。https://example.invalid/?token=TEST_ONLY</div>'+
-  '<div class="comments-container">private comment</div></div>'
-const result=(url,title,body='')=>'<div class="Card SearchResult-Card"><h2 class="ContentItem-title"><a href="'+url+'">'+title+'</a></h2>'+
-  '<span class="RichText ztext">'+body+'</span><p>private</p></div>'
+  '<div class="comments-container">private comment<span class="date">2025-12-24</span></div>'+
+  '<span class="date" hidden>2025-12-01</span><span class="date">'+
+  (k==='3'?'<time datetime="2025-12-23T08:00:00Z">昨天</time>':'编辑于 2025-12-20 广东')+'</span></div>'
+const result=(url,title,body='',time='')=>'<div class="Card SearchResult-Card"><h2 class="ContentItem-title"><a href="'+url+'">'+title+'</a></h2>'+
+  '<span class="RichText ztext">'+body+'</span><p>private</p>'+time+'</div>'
 
 async function scenarioTest(ctx){
   const nav=[],unexpected=[],errors=[]
@@ -66,8 +69,9 @@ async function scenarioTest(ctx){
       html=profile
       if(u.pathname==='/search'){
         html+=result('https://[invalid/','畸形链接')+
-          result('//www.zhihu.com/question/123/answer/456?token=TEST_ONLY','模型速度与并发','并发增大后排队时间比计算时间更长。阅读全文')+
-          result('//zhuanlan.zhihu.com/p/987?key=TEST_ONLY','并发测试','实测延迟下降。')+
+          result('//www.zhihu.com/question/123/answer/456?token=TEST_ONLY','模型速度与并发','并发增大后排队时间比计算时间更长。阅读全文',
+            '<div class="ContentItem-time"><span data-tooltip="发布于 2025-09-18 09:12">编辑于 2025-10-01</span></div>')+
+          result('//zhuanlan.zhihu.com/p/987?key=TEST_ONLY','并发测试','实测延迟下降。','<div class="SearchItem-time">编辑于 2025-12-31</div>')+
           result('/question/123/answer/456#comment','重复')+
           result('/question/778','相关问题')+
           result('//www.zhihu.com.invalid/question/9','站外')+
@@ -154,6 +158,8 @@ async function scenarioTest(ctx){
   assert.equal(nav[0].searchParams.get('q'),query)
   assert.deepEqual(a.items.map(x=>x.url),[zhihu+'/question/123/answer/456','https://zhuanlan.zhihu.com/p/987',zhihu+'/question/778'])
   assert.deepEqual(a.items.map(x=>x.coverage),['excerpt','excerpt','title'])
+  assert.deepEqual(a.items.map(x=>x.date),['2025-09-18T09:12:00+08:00','2025-12-31',undefined])
+  assert.equal(a.items[1].dateKind,'updated')
   assert.doesNotMatch(a.items[0].body,/阅读全文/)
   const xposts=await run('x')
   assert.equal(xposts.status,'ok')
@@ -161,12 +167,14 @@ async function scenarioTest(ctx){
   assert.equal(nav[0].searchParams.get('q'),query)
   assert.equal(nav[0].searchParams.get('src'),'typed_query')
   assert.deepEqual(xposts.items.map(r=>r.url),[1,2,3,4,5,6].map(n=>x+'/reader_01/status/'+n))
-  assert.ok(xposts.items.every(r=>r.date==='2026-01-02'&&r.author==='@reader_01'&&r.coverage==='excerpt'&&r.platform==='x'))
+  assert.ok(xposts.items.every(r=>r.date==='2026-01-02T10:00:00Z'&&r.author==='@reader_01'&&r.coverage==='excerpt'&&r.platform==='x'))
   const b=await run('xhs')
   assert.equal(b.status,'ok')
   assert.equal(nav[0].searchParams.get('keyword'),query)
   assert.equal(nav.length,4)
   assert.deepEqual(b.items.map(x=>x.id),['3','2','1'].map(id))
+  assert.deepEqual(b.items.map(x=>x.date),['2025-12-23T08:00:00Z','2025-12-20','2025-12-10'])
+  assert.deepEqual(b.items.map(x=>x.dateKind),[undefined,'updated',undefined])
   assert.ok(b.items.every(x=>x.coverage==='body'&&x.body.includes('3%')&&x.url===xhs+'/explore/'+x.id))
   const stopped=await run('xhs','search','midBlock')
   assert.equal(stopped.status,'blocked')

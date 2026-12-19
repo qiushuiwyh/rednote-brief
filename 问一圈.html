@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>拾读 · 小红书推荐精读</title><style>:root{color-scheme:light;--ink:#162d2a;--teal:#086551;--dim:#576963;--hair:#dce4dd;--paper:#fafbf7}
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>问一圈 · 小红书推荐精读</title><style>:root{color-scheme:light;--ink:#162d2a;--teal:#086551;--dim:#576963;--hair:#dce4dd;--paper:#fafbf7}
 *{box-sizing:border-box}
 body{width:428px;margin:0;font:14px/1.55 system-ui,"PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}
 header,.bar,footer div,.meta{display:flex;align-items:center;gap:10px}
 header{padding:15px 19px 11px;border-bottom:1px solid var(--hair)}
 strong{font-size:19px;letter-spacing:1px}
-.logo{color:#12644f;width:19px;height:23px;vertical-align:-4px;margin-right:8px}
+.logo{width:25px;height:auto;vertical-align:-4px;margin-right:8px}
 .sub{font-size:10px;font-weight:650;letter-spacing:1.45px;color:var(--teal)}
 #clear,.bar label,.meta button{margin-left:auto}
 main{padding:16px 19px 0}
@@ -30,7 +30,8 @@ h1{font-size:19px;color:var(--ink);margin:0 0 10px}
 #list,#others{max-height:257px;overflow-y:auto}
 article{border-bottom:1px solid var(--hair);padding:8px 2px;font-size:14px}
 article:first-child{padding-top:1px}
-.meta{font-size:12px;color:var(--dim);gap:6px}
+.meta{font-size:12px;color:var(--dim);gap:6px;flex-wrap:wrap}
+.publication{font-variant-numeric:tabular-nums;white-space:nowrap}
 .meta span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:165px}
 .meta b{font-weight:550;color:#834c22;background:#fbefdf;border-radius:5px;padding:2px 6px}
 .meta b.read{color:var(--teal);background:#e2f1e8}
@@ -68,7 +69,7 @@ html:has(.desk){background:#eff3ed}
 :root{--ink:#132f2b;--paper:#f9f9f3;--teal:#11634f;--warm:#914016}
 body{max-width:100%;line-height:1.6}
 header{padding:15px 19px;gap:12px}
-header strong{font-weight:750}
+header strong{font-family:"Songti SC","STSong",serif;font-weight:700}
 header .sub{margin-top:4px;color:#5a736a;letter-spacing:2px}
 button{transition:background-color .14s}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8bd67;outline-offset:2px}
@@ -132,9 +133,9 @@ html:has(.desk){background:#f0f3ec}
  footer button{font-size:13px}
  .meta{flex-wrap:wrap}
 }
-</style></head>
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" type="image/svg+xml"></head>
 <body>
-<header><strong><svg class="logo" viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M2 4a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v27l-12-7-12 7z"/><path fill="none" stroke="#fffaee" stroke-width="2.3" stroke-linecap="round" d="M8 9h12M8 15h7"/></svg>拾读</strong><span class="sub">推荐精读</span><button class="plain" id="clear" disabled>清空本轮</button></header>
+<header><strong><img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" width="34" height="31" alt="">问一圈</strong><span class="sub">推荐精读</span><button class="plain" id="clear" disabled>清空本轮</button></header>
 <main>
   <div class="timebar"><span>我有</span><div id="budget" role="group" aria-label="阅读时间预算">
     <button data-seconds="15" aria-pressed="false">15 秒</button>
@@ -325,9 +326,9 @@ function readingPlan(notes,seconds=30) {
 
 // These examples are invented. They have no source IDs and never enter feedback or exports.
 const examples = [
-  {title:'模型更快，用户却等得更久？',body:'对比两种推理服务时，我们固定请求长度与并发数，把排队时间和模型计算时间分开记录。',topics:['AI Infra']},
-  {title:'让下一位同事能复现实验',body:'每次跑实验都把数据版本、代码提交号和随机种子写进同一个结果目录。',topics:['科研工具']},
-  {title:'开完会，谁来跟进？',body:'把每项决议整理成一行，标记负责人、交付物和截止时间，散会前留两分钟逐条确认。',topics:['工作效率']},
+  {date:'2026-12-16T01:35:00Z',title:'模型更快，用户却等得更久？',body:'对比两种推理服务时，我们固定请求长度与并发数，把排队时间和模型计算时间分开记录。',topics:['AI Infra']},
+  {date:'2026-12-15',title:'让下一位同事能复现实验',body:'每次跑实验都把数据版本、代码提交号和随机种子写进同一个结果目录。',topics:['科研工具']},
+  {date:'2026-12-14T07:12:00Z',title:'开完会，谁来跟进？',body:'把每项决议整理成一行，标记负责人、交付物和截止时间，散会前留两分钟逐条确认。',topics:['工作效率']},
   {title:'这个神器一定要试试',body:''}
 ]
 
@@ -521,6 +522,7 @@ const {parseClipper} = (()=>{
 // https://github.com/LinkisLethe/REDnote-clipper/blob/main/src/core/markdown.ts
 // https://github.com/bonchiang96/xiaohongshu-importer/blob/main/main.ts#L122-L219
 // No YAML loader, HTML renderer, network requests or media file reads.
+
 const keys = new Set(['title','author','source','note_id','platform','Imported At','category','date'])
 const noteId = /^[a-f0-9]{24}$/i
 const fail = () => { throw new Error('无法识别这份小红书 Markdown，请检查导出格式和笔记编号。') }
@@ -530,7 +532,7 @@ function metadata(lines) {
   for (const line of lines) {
     const sep = line.indexOf(':')
     const key = line.slice(0, sep)
-    if (sep < 1 || !keys.has(key)) continue
+    if (sep < 1 || (!keys.has(key) && !publicationFields.includes(key))) continue
     if (key in meta) fail()
     let value = line.slice(sep + 1).trim()
     if (value.startsWith('"')) {
@@ -617,7 +619,8 @@ function parseClipper(text) {
   const ocr = [...pages].filter(([,rows]) => rows.length).sort(([a],[b]) => a-b)
     .map(([number,rows]) => '图片 ' + number + '：' + rows.join(' ')).join('\n')
   if (!title && !body.length && !ocr) fail()
-  return {id,title,author:plain(meta.author || ''),body:body.join('\n'),ocr,opened:true}
+  const date=publicationFields.map(key=>normalizeSocialDate(meta[key],null)).find(Boolean)
+  return {id,title,author:plain(meta.author || ''),body:body.join('\n'),ocr,opened:true,...(date?{date}:{})}
 }
 
 return {parseClipper}})()
@@ -627,6 +630,7 @@ const {parseFeed} = (()=>{
 // https://github.com/jackwener/OpenCLI/blob/main/clis/xiaohongshu/feed.js
 // https://github.com/jackwener/OpenCLI/blob/main/src/command-output.ts
 // https://github.com/ONEMULE/xhs-favorites/blob/main/src/extractors.js
+
 const invalid = () => new Error('未识别到有效的首页卡片，请检查 JSON 或 JSONL 导出文件。')
 
 function decode(text) {
@@ -663,17 +667,24 @@ function parseFeed(text) {
   if (!Array.isArray(rows)) throw invalid()
 
   const cards = []
-  const seen = new Set()
+  const seen = new Map()
   for (const row of rows) {
     const key = favorites ? row?.note_id : row?.id
     if (typeof key !== 'string' || !/^[a-f0-9]{24}$/i.test(key)) continue
     const id = key.toLowerCase()
-    if (seen.has(id)) continue
-    seen.add(id)
-    cards.push({
+    const date=publicationFields.filter(key=>Object.hasOwn(row,key))
+      .map(key=>normalizeSocialDate(row[key],null)).find(Boolean)
+    const earlier=seen.get(id)
+    if (earlier) {
+      if (date && (!earlier.date || (!earlier.date.includes('T') && date.includes('T')))) earlier.date=date
+      continue
+    }
+    const card={
       id, title: label(row.title).slice(0,140), author: label(row.author).slice(0,50),
-      body: '', opened: false
-    })
+      body: '', opened: false, ...(date?{date}:{})
+    }
+    cards.push(card)
+    seen.set(id,card)
     if (cards.length === 100) break
   }
   if (!cards.length) throw invalid()
@@ -682,9 +693,64 @@ function parseFeed(text) {
 
 return {parseFeed}})()
 
-const {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet} = (()=>{
+const {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet,normalizeSocialDate,publicationFields} = (()=>{
 const topics = '科研，AI，GPU，开发工具，学习方法，工作效率，实习'
 const source = id => 'https://www.xiaohongshu.com/explore/' + id
+// The generic 'date', 'time' and 'Imported At' fields in export files may
+// describe the export itself. Only accept explicit publication fields.
+const publicationFields = ['published','published_at','publishedAt','Published At','datePublished','publish_at','publishAt',
+  'publish_time','publishTime','published_time','publishedTime','publish_date','publishDate','published_date','publishedDate','发布时间','发布日期']
+const chinaDay = stamp => new Date(stamp+8*3600000).toISOString().slice(0,10)
+const pad = n => String(n).padStart(2,'0')
+
+// Page labels without a zone follow the Chinese sites' Beijing calendar.
+// Pass null on import/replay: there is no reliable reference for "yesterday".
+function normalizeSocialDate(value, now=Date.now()) {
+  if (typeof value!=='string' && typeof value!=='number') return ''
+  let text=String(value).trim()
+  if (!text || text.length>64) return ''
+  if (/^[1-9]\d{9}(?:\d{3})?$/.test(text)) return new Date(+text*(text.length===10?1000:1)).toISOString()
+  text=text.replace(/^(?:发布|发表|发帖|提问|创建)(?:于|时间)?\s*[:：]?\s*/, '')
+    .replace(/\s*(?:发布|发表)$/, '').replace(/(\d)\s+(?=(?:秒|分钟|小时|天)前)/,'$1').trim()
+  // Location suffixes can occur after a space or a separator. Never preserve
+  // or export the location itself.
+  if (now!==null) text=text.replace(/(?:\s+|\s*[·•]\s*)(?:IP属地[:：]?\s*)?(?!(?:秒|分钟|小时|天)前$)[\p{Script=Han}]{2,12}$/u,'').trim()
+  const today=now!==null && Number.isFinite(+now)?chinaDay(+now):''
+  if (today) {
+    const ago=/^(刚刚|(\d{1,3})\s*(秒|分钟|小时|天)前)$/.exec(text)
+    if (ago) {
+      const unit=({秒:1000,分钟:60000,小时:3600000,天:86400000})[ago[3]] || 60000
+      const end=now-(Number(ago[2])||0)*unit
+      // Minute/hour counts can be rounded down. Don't invent a precise clock
+      // time or assign a calendar day if either side of midnight is possible.
+      return unit===86400000 || chinaDay(end)===chinaDay(end-unit) ? chinaDay(end) : ''
+    }
+    text=text.replace(/^(今天|昨天|前天)/,s=>chinaDay(now-['今天','昨天','前天'].indexOf(s)*86400000))
+  }
+  const match=/^(?:(\d{4})[-/年])?(\d{1,2})[-/月](\d{1,2})日?(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(\.\d{1,6})?)?(Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?)?$/.exec(text)
+  if (!match) return ''
+  const [,year,month,day,hour,minute,second='00',fraction='',zone='+08:00']=match
+  const date=(year || today.slice(0,4))+'-'+pad(month)+'-'+pad(day)
+  if (year==='0000' || (!year && (!today || date>today))) return ''
+  const instant=Date.parse(date+'T00:00:00Z')
+  if (!Number.isFinite(instant) || new Date(instant).toISOString().slice(0,10)!==date) return ''
+  if (!hour) return date
+  const stamp=date+'T'+pad(hour)+':'+minute+':'+second+fraction+zone
+  return +hour<24 && Number.isFinite(Date.parse(stamp)) ? stamp : ''
+}
+
+function mergedTime(past,item) {
+  if (item.screen) return {}
+  const previous=normalizeSocialDate(past?.date,null), current=normalizeSocialDate(item.date)
+  if (!current && !previous) return {}
+  // Publication beats edit time. Within the same kind prefer precise clocks,
+  // then the opened detail over a list card.
+  const score=(row,date)=>date ? (row.dateKind==='updated'?0:4)+(date.includes('T')?2:0)+(row.opened?1:0) : -1
+  const useNew=score(item,current)>=score(past,previous)
+  const row=useNew?item:past
+  return {date:useNew?current:previous,...(row.dateKind==='updated'?{dateKind:'updated'}:{})}
+}
+
 const clean = (s,n) => String(s || '')
   .replace(/[\x00-\x20\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g,' ')
   .replace(/https?:\/\/[^\s，。；！？<>]+/gi,'[链接已略]')
@@ -701,6 +767,7 @@ function merge(old, fresh) {
     const author = clean(item.author,50)
     const row = {
       id:item.id, ...(item.screen?{screen:true}:{}),
+      ...mergedTime(past,item),
       title: (opened ? title : '') || past?.title || title,
       author: (opened ? author : '') || past?.author || author,
       body: (opened ? clean(item.body,1800) : '') || past?.body || '',
@@ -750,7 +817,7 @@ function packet(rows,seconds=30) {
   const budget=[15,30,60].includes(seconds)?seconds:30
   if (!rows.length) return ''
   const rules = [
-    '# 拾读 · 个人阅读材料',
+    '# 问一圈 · 个人阅读材料',
     '请按约 '+budget+' 秒写中文简报，最多 '+({15:1,30:2,60:3})[budget]+' 条，允许零条。合并同一事件，标出原编号。',
     '每条先写「讲了什么」概括方法、结果和条件，再写「对你有什么用」指出适用场景和具体做法。没有实质内容时直接跳过。',
     '仅标题只能判断是否值得点开。正文与图片识字均为节选，不含原图或视频。图片识字可能混入评论或误读数字，逐项注明图号。区分作者自述、证据与待核实事项，勿补造缺失内容或宣称读完。',
@@ -765,7 +832,9 @@ function packet(rows,seconds=30) {
   while(n>0){
     const lines=selected.map((x,i)=>{
       const limit=x.ocr && x.body ? Math.floor(n/2) : n
+      const date=x.screen?'':normalizeSocialDate(x.date,null)
       return '    '+JSON.stringify({编号:i+1,阅读范围:scope(x),标题:x.title || '无标题',作者:x.author,
+        [x.dateKind==='updated'?'更新时间':'发布时间']:date||undefined,
         正文节选:x.body?.slice(0,limit)||undefined,图片识字节选:x.ocr?.slice(0,limit)||undefined,原帖:x.screen?undefined:source(x.id)})
     })
     const result=[...rules,...lines,''].join('\n')
@@ -775,7 +844,47 @@ function packet(rows,seconds=30) {
   throw new Error('摘录过长，请减少篇数')
 }
 
-return {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet}})()
+return {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet,normalizeSocialDate,publicationFields}})()
+
+const {publication,publicationNode} = (()=>{
+// Keep day-only dates independent of the viewer's time zone. Never let
+// Date.parse guess a zone or silently roll an impossible day into next month.
+const timestamp=/^(?!0000)\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00)))?$/
+function sourceDate(input){
+  if(typeof input!=='string'||!timestamp.test(input))return ''
+  const day=input.slice(0,10),d=new Date(day)
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===day?input:''
+}
+
+// Date-only metadata is a calendar day, never an implicit UTC midnight.
+const beijing = new Intl.DateTimeFormat('sv-SE', {
+  timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit',
+  hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+})
+function publication(row){
+  const date=sourceDate(row.date)
+  // Search snippets can show the original publication OR the last update.
+  if(row.platform==='google')return date?{date,text:'网页标注 '+date.slice(0,10)}:{text:'网页日期未知'}
+  const kind=row.dateKind||(row.platform==='wiki'?'updated':row.kind==='GitHub 仓库简介'?'created':'published')
+  const created=kind==='created'
+  if(!date)return {text:created?'创建时间未知':kind==='updated'?'更新时间未知':'发布时间未知'}
+  const stamp=new Date(date)
+  const label=created?'创建于':kind==='updated'?'更新于':'发布于'
+  const exact=date.length>10
+  return {text:label+' '+(exact?beijing.format(stamp):date),date,exact}
+}
+
+function publicationNode(row){
+  const {date,text,exact}=publication(row)
+  const el=document.createElement(date?'time':'span')
+  el.className='publication'
+  el.textContent=text
+  if(date)el.dateTime=date
+  if(exact)el.title='北京时间（UTC+8）'
+  return el
+}
+
+return {publication,publicationNode}})()
 
 const {readPage,locateCard} = (()=>{
 // Chrome serializes this function. It must not depend on module scope.
@@ -795,6 +904,32 @@ function readPage() {
   }
   const first = (root,selector) => [...root.querySelectorAll(selector)].find(visible)
   const txt = (root,sel) => first(root,sel)?.innerText?.trim() || ''
+  // Restrict timestamps to the note itself, excluding replies, text and other
+  // cards behind the detail view. Normalize display labels at the merge boundary.
+  const publication = root => {
+    const scope = root===document ? ':is(#noteContainer,.note-container,.note-content,.note-scroller,.note-detail-mask) ' : ''
+    const selector = ':is(.date,.note-date,.publish-date,.publish-time,.author-wrapper .time,.footer .time,.bottom-container .time,time,[itemprop="datePublished"])'
+    let fallback={}
+    for (const el of root.querySelectorAll(scope+selector)) {
+      if (!visible(el) || el.closest('[class*="comment" i],#detail-desc,.desc,.note-text,.title,[class*="recommend" i]') ||
+          (root===document && el.closest('.note-item'))) continue
+      const label = el.innerText.trim()
+      const title = el.getAttribute('title') || ''
+      const parent = el.closest('.date,.publish-time,.note-date,.publish-date')
+      const updated=/编辑|修改|更新|edited|updated/i.test([label,title,parent?.innerText].join(' '))
+      const time = first(el,'time[datetime]') || el
+      const published=[title,label].find(s=>/^发布于/.test(s))
+      const stamp=published && updated ? published :
+        time.getAttribute('datetime') || (/^(?:发布于\s*)?\d{4}[-年/]/.test(title)?title:label)
+      // The page may append the author's location. Keep it out of the row.
+      const date=stamp.replace(/^(?:发布|编辑|修改|更新)(?:于|时间)?\s*[:：]?\s*/,'')
+        .replace(/(?:\s+|\s*[·•]\s*)(?:IP属地[:：]?\s*)?(?!(?:秒|分钟|小时|天)前$)[\p{Script=Han}]{2,12}$/u,'').trim()
+      if (!date || date.length>64) continue
+      if (!updated || published) return {date}
+      if (!fallback.date) fallback={date,dateKind:'updated'}
+    }
+    return fallback
+  }
   // Avoid modal backdrops. Never scan account settings, messages or user profiles.
   if (first(document,'.login-container, .login-modal, .login-wrapper, .login-mask, #login-container, .verify-container')) {
     return {error:'页面有登录或验证提示。请自行处理后再读取。'}
@@ -805,7 +940,7 @@ function readPage() {
     const body = txt(document,'#detail-desc, .note-content .desc, .note-content .note-text')
     const author = txt(document,'#noteContainer .author-wrapper .name, #noteContainer .author-wrapper .username, .note-container .author-wrapper .username, .note-detail-mask .author .username, .note-scroller .author .name')
     if (!body && !title && !first(document,'#noteContainer .xhs-slider-container img')) return {error:'尚未读到详情。请等页面加载，或用截图补充。'}
-    return {kind:'detail', items:[{id, title, author, body:body.slice(0,2200), opened:true}]}
+    return {kind:'detail', items:[{id, title, author, body:body.slice(0,2200), opened:true, ...publication(document)}]}
   }
   if (!/^\/(?:explore|search_result)?\/?$/.test(location.pathname) ||
       first(document,'.note-detail-mask, #detail-desc, #detail-title')) {
@@ -819,7 +954,7 @@ function readPage() {
     const title = txt(card,'.footer .title, .title, .note-title')
     const author = txt(card,'.author-wrapper .name, .footer .name, .author .name, .author .nickname, .author .username')
     // Some image-only notes have an author and no title. Preserve that uncertainty.
-    items.push({id,title,author,body:'',opened:false})
+    items.push({id,title,author,body:'',opened:false,...publication(card)})
     if (items.length >= 100) break
   }
   if (!items.length) return {error:'没找到已加载的笔记卡片。可等页面加载后重试，或用截图。'}
@@ -844,6 +979,7 @@ function locateCard(id) {
 }
 
 return {readPage,locateCard}})()
+
 
 
 
@@ -923,7 +1059,7 @@ function renderInterest(){
 function article(x,included) {
   const el = document.createElement('article')
   const meta = node('div','','meta')
-  meta.append(node('b',scope(x),level(x)?'read':''),node('span',x.author || (x.screen?'请核对原图':'作者未显示')))
+  meta.append(node('b',scope(x),level(x)?'read':''),node('span',x.author || (x.screen?'请核对原图':'作者未显示')),publicationNode(x))
   if (x.blocked || x.already) meta.append(node('span',x.blocked?'已排除':'已读'))
   else if (x.hits.length) meta.append(node('span',x.hits.slice(0,2).join(' · ')))
   const btn = node('button',included ? '跳过' : '恢复','plain')
@@ -999,7 +1135,7 @@ function shortCard(x,index){
   const b=x.brief
   const card=node('div','','quick')
   const tag=node('div','','cardSource')
-  tag.append(node('span',String(index+1).padStart(2,'0')),node('span',b.source),node('span','约 '+b.seconds+' 秒'))
+  tag.append(node('span',String(index+1).padStart(2,'0')),node('span',b.source),publicationNode(x),node('span','约 '+b.seconds+' 秒'))
   const hasLink=!demo && !x.screen && /^[a-f0-9]{24}$/.test(x.id)
   const title=node(hasLink?'a':'h2',x.title || '未命名笔记','cardTitle')
   if(hasLink){
@@ -1042,7 +1178,7 @@ function renderCards(){
   $('expandCards').textContent=expanded?'收起':'再看 '+plan.later.length+' 篇'
   $('copyCards').hidden=!cards.length
   $('copyCards').textContent='复制这份简报'
-  const lines=cards.map((x,i)=>[String(i+1)+'. '+(x.title || '未命名笔记')+' · '+x.brief.source,
+  const lines=cards.map((x,i)=>[String(i+1)+'. '+(x.title || '未命名笔记')+' · '+x.brief.source,publication(x).text,
     '讲了什么　'+x.brief.summary,'对你有什么用　'+x.brief.value,
     !demo && !x.screen && /^[a-f0-9]{24}$/.test(x.id)?source(x.id):''].filter(Boolean).join('\n'))
   copied=[sourceName+' · 本地摘句，未经外部核实',...lines].join('\n\n')
@@ -1175,7 +1311,7 @@ $('copy').onclick = async () => {
 $('save').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([packet(chosen,budget)],{type:'text/markdown;charset=utf-8'}))
-  link.download = '拾读-'+Date.now()+'.md'
+  link.download = '问一圈-'+Date.now()+'.md'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1500)
 }

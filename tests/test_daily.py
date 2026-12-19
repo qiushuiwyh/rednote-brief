@@ -19,6 +19,18 @@ def item(ch, seconds, eligible=True):
         'value': '可在提交前查错。', 'source': '图片第 2 页 · 待核'}}
 
 class ShortCards(unittest.TestCase):
+    def test_publication_is_not_digest_date(self):
+        report = {'date': '2026-12-20', 'status': 'ok', 'budget': 60, 'items': [
+            dict(item('a', 4), date='2026-12-16T20:05:14Z'),
+            dict(item('b', 4), date='2025-12-04', dateKind='updated'),
+            item('c', 4)]}
+        text = daily.brief_text(report)
+        self.assertIn('发布于 2026-12-17 04:05', text)
+        self.assertIn('更新于 2025-12-04 ·', text)
+        self.assertIn('发布时间未知', text)
+        self.assertNotIn('发布于 2026-12-20', text)
+        self.assertEqual(daily.publication({'date': '2025-02-29'}), '发布时间未知')
+
     def test_limits_and_default(self):
         report = {'status': 'ok', 'feedCount': 30, 'date': '2026-01-03',
                   'items': [item('a', 5), item('b', 6), item('c', 7)]}

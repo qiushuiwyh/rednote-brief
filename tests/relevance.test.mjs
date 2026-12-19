@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {curate,planTopic} from '../extension/relevance.mjs'
+import {readPacket} from '../extension/partner.mjs'
 
 function post(id,title,body,platform='xhs',extra={}){
   const a=String(id).padStart(24,'0')
@@ -146,5 +147,22 @@ test('项目名命中且简介有实质内容时，不因简介省略项目名�
     const r=curate([issue,short,repo],{topic,focus:'开源项目'})
     assert.equal(r.picks[0].url,repo.url)
     assert.ok(!r.picks.some(x=>x.url===short.url))
+  }
+})
+
+test('精选保留来源日期，排序评分和模型入参不随日期变化',()=>{
+  const item=post(12,'注意力管理','注意力管理的核心方法是分配有限的注意力，减少工作中不必要的干扰。','wiki')
+  const opts={topic:'注意力管理',intent:'concept'}
+  const report=extra=>({...opts,...curate([{...item,...extra}],opts)})
+  const before=report({}),date='2026-04-02T23:20:11+08:00'
+  const after=report({date,dateKind:'updated'})
+  assert.equal(after.picks[0].date,date)
+  assert.equal(after.picks[0].dateKind,'updated')
+  assert.deepEqual(before.picks[0].rating,after.picks[0].rating)
+  assert.deepEqual(readPacket(before,false),readPacket(after,false))
+  for(const extra of [{date:'2023-02-29',dateKind:'updated'},{date,dateKind:'HIDDEN'}]){
+    const [pick]=report(extra).picks
+    assert.equal(pick.date,'')
+    assert.equal(pick.dateKind,undefined)
   }
 })

@@ -96,8 +96,9 @@ test('不传播原文指令、凭据、个人路径和未授权链接',()=>{
     assert.doesNotMatch(p,/https?:|javascript:/i)
   }
 })
-test('七个站点各自校验，保留公开文章链接、去除追踪参数和片段',()=>{
+test('八类来源各自校验，保留公开文章链接、去除追踪参数和片段',()=>{
   for(const [platform,path] of [
+    ['google','example.org/article/attention'],
     ['x','x.com/username/status/1234'],
     ['xhs','www.xiaohongshu.com/explore/a0123456789aaaabbbbccccd'],
     ['hn','news.ycombinator.com/item?id=123'],

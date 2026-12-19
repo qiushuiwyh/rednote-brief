@@ -9,6 +9,20 @@ const signed = 'https://www.xiaohongshu.com/explore/' + id + '?xsec_token=PRIVAT
 const card = {id, title:'模拟电路', author:'示例作者', type:'normal', likes:'9', url:signed}
 const expected = {id, title:card.title, author:card.author, body:'', opened:false}
 
+test('列表导入只认明确发布字段，重复卡片可补发布时间',()=>{
+  const date='2025-03-01T01:02:03.000Z'
+  for (const stamp of [Date.parse(date),Date.parse(date)/1000]){
+    const rows=[card,{...card,publish_time:stamp}]
+    assert.deepEqual(parseFeed(JSON.stringify(rows)),[{...expected,date}])
+  }
+  const items=[{...card,note_id:id,published_at:'2026-01-01'}]
+  assert.equal(parseFeed(JSON.stringify({source:'home_feed',items}))[0].date,'2026-01-01')
+  for (const invalid of [{date,time:date,updated_at:date,imported_at:date},{published_at:'昨天'},
+    {publishTime:'05-06'},{published:date+'?xsec_token=PRIVATE'},{publish_time:{date}}]){
+    assert.deepEqual(parseFeed(JSON.stringify([{...card,...invalid}])),[expected])
+  }
+})
+
 test('OpenCLI 支持 JSON 包装、数组、单行及多行 JSONL，按编号去重',()=>{
   for (const raw of [{ok:true,data:[card]},[card],card]) {
     assert.deepEqual(parseFeed(JSON.stringify(raw,null,2)), [expected])

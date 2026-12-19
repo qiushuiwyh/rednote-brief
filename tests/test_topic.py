@@ -45,7 +45,7 @@ class Topic(unittest.TestCase):
         picked = dict(id="1", platform="stackoverflow", title="Title", summary="提问摘要。",
                       source="正文摘句", license="CC BY-SA 4.0", url="https://stackoverflow.com/questions/1",
                       authorURL="https://stackoverflow.com/users/2", author="A", coverage="body",
-                      kind="Stack Overflow 提问", why="命中话题", value="复现问题")
+                      kind="Stack Overflow 提问", why="命中话题", value="复现问题", date="2024-02-29T21:23:45.000Z")
         result = dict(topic=TITLE, picks=[picked], advice=dict(text="看原文", refs=[1]),
                       sources=[dict(id="stackoverflow", status="ok", count=1)])
 
@@ -81,6 +81,7 @@ class Topic(unittest.TestCase):
                        cards=[card], steps=[])
         result = dict(topic=TITLE, agent="complete", plan=plan, insight=insight,
                       picks=[dict(platform="github", id="demo/cache", title="缓存示例",
+                                  date="2024-12-01T09:00:01Z", dateKind="created",
                                   summary="演示缓存复用。", url="https://github.com/demo/cache")],
                       advice=dict(text=insight["answer"], refs=[1]),
                       sources=[dict(id="github", status="ok", count=1)])
@@ -216,6 +217,33 @@ class Topic(unittest.TestCase):
         picks[0]["url"] += "?xsec_token=secret"
         with self.assertRaises(ValueError):
             topic.host.topic_result(result, request)
+
+    def test_source_date_validation(self):
+        request = topic.host.topic_request(TITLE, "", [])
+        def checked(platform, path, **fields):
+            item = dict(platform=platform, id="12", url="https://" + path, **fields)
+            result = dict(topic=TITLE, advice=dict(text="核对", refs=[1]), picks=[item],
+                          sources=[dict(id=platform, count=1, status="ok")])
+            return topic.host.topic_result(result, request)["picks"][0]
+        issue = ("github", "github.com/demo/cache/issues/1")
+        wiki = ("wiki", "en.wikipedia.org/wiki/Cache")
+        article = ("zhihu", "zhuanlan.zhihu.com/p/12")
+        for source, date, kind in [(issue, "2024-02-29", ""), (wiki, "2024-05-30T16:17:18Z", "updated"),
+                                   (article, "2024-12-29T02:03:04.12+08:00", "updated")]:
+            pick = checked(*source, date=date, dateKind=kind)
+            self.assertEqual(pick["date"], date)
+            self.assertEqual(pick.get("dateKind", ""), kind)
+        self.assertNotIn("date", checked(*issue, date="", dateKind=""))
+        for bad in [None, False, 0, {}, ["2024-02-29"], "0000-01-01", "2023-02-29", "2024-13-01",
+                    "2025-02-29T12:00:00Z", "2024-04-01T24:01:00Z", "2024-08-01T23:59:59",
+                    "2024-09-24T00:00:00+14:35", "2024-09-24T00:00:00Z\n", "2024-01-01 token=HIDDEN"]:
+            with self.subTest(value=bad), self.assertRaises(ValueError):
+                checked(*issue, date=bad)
+        for source, kind in [(wiki, "published"), (issue, "created"), (article, "HIDDEN"), (issue, None)]:
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                checked(*source, date="2024-01-01", dateKind=kind)
+        with self.assertRaises(ValueError):
+            checked(*article, dateKind="updated")
 
     def test_default_sources_error(self):
         result = dict(topic="", advice=dict(text="", refs=[]), picks=[], sources=[], error="没有可用平台")

@@ -1,24 +1,26 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>拾读 · 把注意力留给值得读的内容</title>
+<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>问一圈 · 把注意力留给值得读的内容</title>
 <meta name="description" content="写下一个问题，从多个平台选出最多 5 条值得读的内容。看摘要、用途与出处，接入 Codex 还能获得解释或行动计划。">
 <style>/* The web page and the extension use the same offline type and colour system. */
 :root{
   color-scheme:light dark;
-  --paper:#fafbfd;--card:#fff;--ink:#161920;--body:#383f4e;--muted:#677080;
-  --line:#e3e6ed;--soft:#f2f4f8;--hover:#eceff6;--accent:#3457ed;--active:#2244cc;
-  --wash:#edf2ff;--edge:#d4deff;--err:#984e10;--warn:#fff4e4;
-  --lift:0 16px 42px -14px #26396719,0 3px 10px #17295106,0 1px 2px #22335806;
-  --floating:0 18px 65px -15px #1726463d,0 2px 10px #2535610c;
+  --action:#b84c2a;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --paper:#f8f7f2;--card:#fff;--ink:#24221f;--body:#48443e;--muted:#746c63;
+  --line:#e8e2d9;--soft:#f6f2ed;--hover:#efeae2;--accent:#aa4327;--active:#963217;
+  --wash:#fcf0e7;--edge:#f2cdb6;--err:#984e10;--warn:#fff4e4;
+  --lift:0 10px 28px -10px #49361916,0 2px 5px #47351009;
+  --floating:0 18px 65px -15px #53341e32,0 2px 10px #58331e0d;
   --gutter:clamp(22px,4.25vw,76px);
   font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --paper:#101116;--card:#1c1e26;--ink:#f3f5fc;--body:#d0d4df;--muted:#a1a8ba;
-    --line:#333743;--soft:#252934;--hover:#2d3240;--accent:#96afff;--active:#bcceff;
-    --wash:#242e4b;--edge:#3d5181;--err:#ffcc91;--warn:#3c2d21;
+    --paper:#191715;--card:#24211f;--ink:#fff8ec;--body:#ded8ce;--muted:#b8ada3;
+    --line:#413a34;--soft:#302b26;--hover:#403730;--accent:#ff9c75;--active:#ffbea0;
+    --wash:#402a20;--edge:#754630;--err:#ffcc91;--warn:#3c2d21;
     --lift:0 14px 35px #0002;--floating:0 15px 55px #0006;
   }
 }
@@ -51,16 +53,15 @@ svg{flex:none;display:block}
 .row,.rail,footer,.recTop,.dialogFoot{justify-content:space-between}
 .rail,footer{width:min(1440px,100%);padding-inline:var(--gutter);margin-inline:auto}
 .rail{min-height:80px;gap:24px}
-.brand{font-size:21px;letter-spacing:-.04em;font-weight:700;line-height:1.2}
-.brand span{font-size:18px;font-weight:570;color:var(--muted);letter-spacing:-.04em;margin-left:-2px}
+.brand{font-family:var(--serif);font-size:23px;letter-spacing:.035em;font-weight:700;line-height:1.2}
 .spacer{flex:1}
 .toplink,#repo{color:var(--body);min-height:38px}
 #repo{justify-content:center}
 .outline,.dark,#makePrompt{justify-content:center;padding:0 15px;min-height:37px;border-radius:11px;font-size:13px;white-space:nowrap}
 .outline,#makePrompt{background:var(--card);border:1px solid var(--line);color:var(--body)}
 .outline:hover:enabled,#makePrompt:hover:enabled{background:var(--soft);border-color:var(--edge);color:var(--accent)}
-.dark{background:#3457ed;color:white;font-weight:570;box-shadow:inset 0 1px 1px #ffffff26,0 2px 4px #2143c119}
-.dark:enabled:hover{background:#2545d7;box-shadow:0 3px 12px #2143c12b}
+.dark{background:var(--action);color:white;font-weight:570;box-shadow:inset 0 1px 1px #ffffff26,0 2px 4px #85371920}
+.dark:enabled:hover{background:#99391b;box-shadow:0 3px 12px #85371930}
 .dark:enabled:active{transform:translateY(1px)}
 #sample{border-radius:22px;gap:6px}
 main{flex:1;width:100%;padding:0 var(--gutter)}
@@ -71,30 +72,20 @@ footer .toplink{color:inherit;font-size:inherit;min-height:32px}
 body:has(#compose:not([hidden])) footer{display:none}
 
 /* Search desk */
-body:has(#compose:not([hidden])){
-  background:radial-gradient(ellipse 48% 48% at 50% 48%,#ffffffe6 15%,transparent 100%),linear-gradient(171deg,#fff 21%,#f5f8ff 67%,#eaf1ff);
-  position:relative;isolation:isolate;
-}
-body:has(#compose:not([hidden])):before,body:has(#compose:not([hidden])):after{
-  content:"";position:absolute;inset:auto 0 0;height:min(48svh,44vw);z-index:-1;pointer-events:none;
-  background:repeating-radial-gradient(ellipse 106% 146% at 74% -23%,transparent 0,transparent calc(2.95% - 1.4px),#708ff559 calc(2.95% - .6px),transparent 2.95%);
-  mask-image:linear-gradient(42deg,#000a,transparent 29%);
-}
-body:has(#compose:not([hidden])):after{transform:scaleX(-1)}
-@media(prefers-color-scheme:dark){
-  body:has(#compose:not([hidden])){background:linear-gradient(171deg,#101116 25%,#171a27 65%,#1c2745)}
-}
-
-#compose{max-width:760px;margin:clamp(32px,calc(30svh - 165px),230px) auto 36px}
-.intro{text-align:center;margin-bottom:33px}
-.crane{margin:0 auto 18px}
-.intro h1{font-size:clamp(32px,3.2vw,44px);font-weight:650;line-height:1.35;padding-left:.42em;letter-spacing:-.045em}
-.intro p{font-size:15px;color:var(--muted);margin-top:10px;text-wrap:balance}
-#ask,.setup{border:1px solid var(--line);background:var(--card);box-shadow:var(--lift);border-radius:24px}
+body:has(#compose:not([hidden])) .brand{display:none}
+body:has(#compose:not([hidden])) #about{order:-1}
+#compose{max-width:720px;margin:clamp(42px,calc(32svh - 125px),248px) auto 36px}
+.intro{text-align:center;margin-bottom:29px}
+.mark,.sunrise{display:block;flex:none}
+.wordmark{display:flex;align-items:center;justify-content:center;gap:16px}
+.sunrise{width:80px;height:auto}
+.intro h1{font-family:var(--serif);font-size:clamp(48px,5vw,66px);font-weight:700;line-height:1.35;letter-spacing:.025em}
+.intro p{font-size:15px;color:var(--muted);margin-top:13px;letter-spacing:.03em;text-wrap:balance}
+#ask,.setup{border:1px solid var(--line);background:var(--card);box-shadow:var(--lift);border-radius:22px}
 #ask{padding:18px 16px 15px;transition:border-color .18s,box-shadow .18s}
 #ask:has(#topic:focus){border-color:color-mix(in srgb,var(--accent) 47%,var(--line));box-shadow:var(--lift),0 0 0 3px color-mix(in srgb,var(--accent) 7%,transparent)}
-.queryline{padding:4px 9px 24px}
-#topic{width:100%;font-size:20px;line-height:1.65;letter-spacing:-.015em;outline:none}
+.queryline{display:flex;align-items:center;gap:13px;color:var(--muted);padding:4px 9px 24px}
+#topic{color:var(--ink);width:100%;font-size:19px;line-height:1.65;letter-spacing:-.015em;outline:none}
 .toolbar{position:relative;gap:7px;flex-wrap:wrap}
 .toolbar button:not(#submit),.mode{height:36px;border-radius:10px;gap:7px;padding:0 10px;font-size:13px;color:var(--body);font-weight:510;white-space:nowrap}
 .toolbar button:not(#submit):hover:enabled,.mode:hover{background:var(--soft)}
@@ -111,7 +102,7 @@ body:has(#compose:not([hidden])):after{transform:scaleX(-1)}
 .mode{cursor:pointer}
 #deep{appearance:none;background:var(--line);border-radius:20px;width:26px;height:16px;padding:2px;transition:background .15s}
 #deep:before{content:"";display:block;height:12px;width:12px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}
-#deep:checked{background:#3457ed}
+#deep:checked{background:var(--action)}
 #deep:checked:before{transform:translateX(10px)}
 .mode:has(:checked) svg,.mode:has(:checked),#effortValue{color:var(--accent)}
 #effortToggle:disabled{opacity:.55}
@@ -149,8 +140,8 @@ summary::-webkit-details-marker{display:none}
 .terms summary{min-height:32px;color:var(--accent)}
 #preview,#sent{font-size:13px;margin:6px 0;padding:10px 14px;background:var(--soft);border-radius:10px}
 #hints{justify-content:center;flex-wrap:wrap;gap:10px;margin-top:24px}
-#hints button{font-size:13px;min-height:37px;padding:0 14px;color:var(--body);background:var(--card);border:1px solid var(--line);border-radius:24px;font-weight:450}
-#hints button:hover{color:var(--accent);border-color:var(--edge);box-shadow:0 3px 8px #1b2e5808}
+#hints button{font-size:13px;min-height:37px;padding:0 14px;color:var(--body);background:transparent;border:1px solid var(--line);border-radius:24px;font-weight:450}
+#hints button:hover{color:var(--accent);border-color:var(--edge);box-shadow:0 3px 8px #3f241108}
 #hints svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;color:var(--muted)}
 #hints button:hover svg{color:inherit}
 .shortHint{display:none}
@@ -165,7 +156,6 @@ summary::-webkit-details-marker{display:none}
 .badge[data-id=wiki]{font:20px/1 Georgia,serif;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .badge[data-id=xhs]{font-size:9px}
 .badge[data-id=hn]{background:#fa6916;font-weight:540}
-.badge[data-id=zhihu]{background:#1677ff}
 .setup{padding:18px 23px;border-radius:19px;margin-top:13px}
 .pickerHead{gap:13px}
 .pickerHead h2{font-size:16px}
@@ -174,14 +164,20 @@ summary::-webkit-details-marker{display:none}
 #connect{min-height:34px}
 .sourceName{font-size:13px;margin:16px 0 9px;display:flex;gap:10px;align-items:baseline}
 .group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.group.open{grid-template-columns:repeat(4,minmax(0,1fr))}
+.group.open{grid-template-columns:repeat(3,minmax(0,1fr))}
+#googlePanel{border-top:1px solid var(--line);padding:15px 6px 3px;margin-top:13px}
+#googleTip,#googleStatus:not(:empty){margin-top:8px}
+#googlePaste{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-top:10px;font-size:14px;resize:vertical}
+#googleList li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-top:10px;font-size:14px}
+#googleList a{color:var(--ink)}
+#googleList small{color:var(--muted)}
 .choice{display:flex;flex-direction:column}
 .choice button{display:flex;flex:1;gap:7px;text-align:left;align-items:center;width:100%;min-height:58px;border-radius:12px;border:1px solid var(--line);padding:8px}
 .choice button:enabled:hover{background:var(--soft)}
 .choice button small{display:block;margin-top:3px}
 .choice b{font-size:12px;font-weight:570}
 .check{width:15px;height:15px;border-radius:5px;border:1px solid var(--line);margin-left:auto;flex:none}
-.picked .check{background:#3457ed;border-color:transparent}
+.picked .check{background:var(--action);border-color:transparent}
 .picked .check:before{height:8px;width:4px;border-color:#fff;margin-top:0}
 .choice.picked button{background:var(--wash);border-color:var(--edge)}
 #privacy{margin-top:13px;font-size:12px}
@@ -237,7 +233,7 @@ body:has(#result:not([hidden])) .rail{gap:12px}
 .segments{display:flex;gap:1px;padding:3px;border-radius:11px;background:var(--hover)}
 .segments button{font-size:13px;color:var(--muted);min-height:29px;font-weight:510;border-radius:8px;padding:0 12px}
 .segments button:hover{color:var(--ink)}
-.segments button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #20234218}
+.segments button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #4934271a}
 article,.empty{position:relative;border:1px solid var(--line);border-radius:17px;background:var(--card);padding:20px 23px;margin-bottom:14px}
 article:focus{border-color:var(--accent)}
 .empty{font-size:15px;color:var(--muted)}
@@ -246,6 +242,8 @@ article:focus{border-color:var(--accent)}
 .lead .badge,.src .badge{width:23px;height:23px;border-radius:7px;font-size:13px}
 .lead .badge[data-id=wiki],.src .badge[data-id=wiki]{font-size:16px}
 .lead .badge[data-id=xhs],.src .badge[data-id=xhs]{font-size:7px}
+.lead .publication{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lead time{color:var(--body)}
 .lead b{color:var(--body);font-weight:560}
 .num{order:-1;font-size:12px;font-weight:590;letter-spacing:.04em;margin-right:2px;font-variant-numeric:tabular-nums}
 .rating summary{position:absolute;right:21px;top:19px;color:var(--accent);font-size:12px;gap:4px;background:var(--wash);border-radius:8px;padding:0 10px;min-height:30px}
@@ -290,7 +288,7 @@ aside h2{font-size:16px}
 
 /* Editable prompt and the short introduction */
 dialog{color:inherit;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;width:min(630px,calc(100% - 32px));max-height:88dvh;box-shadow:var(--floating)}
-dialog::backdrop{background:#121b3359;backdrop-filter:blur(6px)}
+dialog::backdrop{background:#2f231959;backdrop-filter:blur(6px)}
 dialog .row{gap:14px}
 #closePrompt,#closeStory{background:var(--soft);width:32px;height:32px;border-radius:50%;font:22px/1 system-ui;color:var(--body);flex:none}
 #story{padding:28px 34px}
@@ -322,14 +320,14 @@ dialog .row{gap:14px}
   .rail{min-height:66px;gap:16px}
   .brand{font-size:19px;gap:6px}
   .brand .mark{width:27px;height:27px}
-  .brand span{display:none}
   #repo svg{width:19px}
   .toplink{font-size:13px}
   #sample{min-height:34px;font-size:12px;padding:0 11px}
   #compose{margin:clamp(32px,calc(26svh - 98px),155px) auto 22px}
-  .crane{width:116px;height:auto;margin-bottom:16px}
-  .intro{margin-bottom:26px}
-  .intro h1{font-size:31px}
+  .wordmark{gap:10px}
+  .sunrise{width:57px}
+  .intro{margin-bottom:24px}
+  .intro h1{font-size:46px}
   .intro p{font-size:13px;margin-top:9px}
   #ask{border-radius:20px;padding:14px 11px 11px}
   .queryline{padding:3px 7px 21px}
@@ -394,6 +392,7 @@ dialog .row{gap:14px}
   .segments button{font-size:12px;padding:0 9px;min-height:30px}
   article,.empty{border-radius:15px;padding:14px 15px}
   .lead{padding-right:86px;font-size:12px;gap:6px}
+  .lead .publication{flex-basis:100%;line-height:1.35}
   .lead .num,.rating summary span{display:none}
   .rating summary{top:13px;right:13px;padding-inline:8px;font-size:11px}
   .rating summary b{font-size:15px}
@@ -411,7 +410,7 @@ dialog .row{gap:14px}
   #agentControls .mode svg{display:none}
   #hints button{padding:0 9px}
   #hints svg{display:none}
-  .intro h1{font-size:29px}
+  .intro h1{font-size:44px}
   .group .choice small{display:none}
   .choice .badge{width:21px;height:21px}
   .choice .badge[data-id=xhs]{font-size:7px}
@@ -433,13 +432,13 @@ dialog .row{gap:14px}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
-</style></head>
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" type="image/svg+xml"></head>
 <body>
 <header><div class="rail">
- <div class="brand"><svg class="mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 6.5 15 11v17L2 22.5Z" fill="#668aff"/><path d="M6 2.5 15 10v18L6 20Z" fill="#3457ed"/><path d="m17 11 13-4.5v16L17 28Z" fill="#2443d2"/><path d="m17 10 9-7.5V20l-9 8Z" fill="#5581ff"/></svg>拾读<span>Shidu</span></div>
+ <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" width="34" height="31" alt="">问一圈</div>
  <template id="gitIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.12.78-.24.78-.55v-2.14c-3.22.7-3.9-1.36-3.9-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.72.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.75 2.7 1.24 3.36.95.1-.74.4-1.24.73-1.53-2.57-.29-5.26-1.28-5.26-5.7 0-1.26.46-2.3 1.2-3.1-.12-.29-.53-1.46.12-3.05 0 0 .97-.32 3.16 1.18a11.1 11.1 0 0 1 5.77 0c2.19-1.5 3.16-1.18 3.16-1.18.65 1.59.24 2.76.12 3.05.75.8 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.13v3.14c0 .31.2.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></svg></template>
  <div class="spacer"></div>
- <button class="toplink" id="about" aria-haspopup="dialog">关于拾读</button>
+ <button class="toplink" id="about" aria-haspopup="dialog">关于问一圈</button>
  <button class="outline" id="sample"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="m8.5 7 4.4 3-4.4 3Z" fill="currentColor" stroke-linejoin="round"/></svg>看示例</button>
  <a id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" aria-label="GitHub 项目主页" rel="noopener noreferrer"></a>
  <button class="outline" id="change" hidden>调整来源</button>
@@ -448,35 +447,17 @@ dialog .row{gap:14px}
 <main>
 <section id="compose" hidden>
   <div class="intro">
-    <svg class="crane" viewBox="0 0 164 108" width="142" height="94" aria-hidden="true">
-      <defs>
-        <linearGradient id="wing" x1="0" x2=".83" y1=".15" y2="1"><stop stop-color="#98cfff"/><stop offset=".45" stop-color="#538dff"/><stop offset="1" stop-color="#273eee"/></linearGradient>
-        <linearGradient id="body" x1=".1" x2=".94" y1="0" y2="1"><stop stop-color="#688dff"/><stop offset="1" stop-color="#112dc6"/></linearGradient>
-        <linearGradient id="fold" x1="0" x2="1" y1=".6" y2=".1"><stop stop-color="#99b8ff"/><stop offset="1" stop-color="#daeaff"/></linearGradient>
-        <radialGradient id="shade"><stop stop-color="#375bce" stop-opacity=".21"/><stop offset="1" stop-color="#375bce" stop-opacity="0"/></radialGradient>
-      </defs>
-      <ellipse cx="80" cy="100" rx="40" ry="6" fill="url(#shade)"/>
-      <path d="m69 62 32-58 3 52-15 18Z" fill="url(#fold)"/>
-      <path d="m101 4-5 44-19 15Z" fill="#779fff"/>
-      <path d="M5 48 77 61l8 26Z" fill="url(#body)"/>
-      <path d="M5 48 61 65l24 22Z" fill="#1733b7"/>
-      <path d="m45 73 36-21 25 9-21 26Z" fill="url(#wing)"/>
-      <path d="m45 73 40 14-16-20Z" fill="#87adff"/>
-      <path d="M17 6 88 54 69 67 45 73Z" fill="url(#wing)"/>
-      <path d="m17 6 52 61-24 6Z" fill="url(#fold)"/>
-      <path d="m69 67 19-13-3 33Z" fill="url(#body)"/>
-      <path d="M85 87 104 50l30-20-25 40Z" fill="url(#wing)"/>
-      <path d="m85 87 49-57-25 40Z" fill="url(#body)"/>
-      <path d="M134 30 158 49l-33-5Z" fill="#2850e1"/>
-      <path d="m134 30 24 19-27-10Z" fill="#8db5ff"/>
-    </svg>
-    <h1>今天想读懂什么？</h1>
-    <p>跨平台精选，先看结论，再读原文。</p>
+    <div class="wordmark">
+    <img class="sunrise" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTAiPgogICAgICA8ZyBmaWxsPSIjY2E2MDNjIj4KICAgICAgICA8cGF0aCBkPSJNMzMgNDBhMTggMTggMCAxIDEgMzQgMFE1OCA0NCA1MCA1MlE0MiA0NCAzMyA0MCIvPgogICAgICAgIDxwYXRoIGQ9Ik05IDQxUTMyIDQyIDQ4IDU3TDQ4IDcyUTMyIDU4IDkgNTdaTTkxIDQxUTY4IDQyIDUyIDU3TDUyIDcyUTY4IDU4IDkxIDU3WiIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDYyUTMwIDYyIDUwIDc5UTcwIDYyIDk3IDYyTDk3IDcxUTcwIDcxIDUwIDg4UTMwIDcxIDMgNzFaIi8+CiAgICAgICAgPHBhdGggZD0iTTQ3IDEwIDQ4IDAgNTIgMCA1MyAxMFpNMzUgMTUgMjkgNSAzMyAzIDQwIDEyWk0yMyAyNSAxMiAxOSAxNSAxNCAyNiAyMFpNMjAgMzYgNSAzNCA2IDI5IDIxIDMyWk02MCAxMiA2NyAzIDcxIDUgNjUgMTVaTTc0IDIwIDg1IDE0IDg4IDE5IDc3IDI1Wk03OSAzMiA5NCAyOSA5NSAzNCA4MCAzNloiLz4KICAgICAgPC9nPgogICAgPC9zdmc+Cg==" width="80" height="72" alt="">
+    <h1>问一圈</h1>
+    </div>
+    <p>一个问题，从多个平台找答案。</p>
   </div>
   <form id="ask">
     <label class="sr" for="topic">搜索话题</label>
     <div class="queryline">
-      <input id="topic" autocomplete="off" placeholder="输入话题，或直接提问…" maxlength="100" required>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+      <input id="topic" autocomplete="off" placeholder="今天想了解什么？" maxlength="100" required>
     </div>
     <div class="toolbar">
       <button id="selected" type="button" aria-controls="setup" aria-expanded="false"></button>
@@ -505,6 +486,16 @@ dialog .row{gap:14px}
         <span>搜索</span><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
     </div>
+    <section id="googlePanel" aria-label="Google 网页结果" hidden>
+      <div class="row">
+        <button type="button" id="googleOpen" class="outline">去 Google 搜索 ↗</button>
+        <button type="button" id="googleClear" class="link" hidden>清空结果</button>
+      </div>
+      <p id="googleTip" class="fine"></p>
+      <textarea id="googlePaste" rows="2" aria-label="粘贴 Google 搜索结果" spellcheck="false" autocomplete="off" placeholder="在此粘贴结果，或按标题、完整网址、摘要分三行粘贴"></textarea>
+      <p id="googleStatus" class="fine" role="status"></p>
+      <ol id="googleList"></ol>
+    </section>
     <div id="preferences" hidden>
       <div class="focusline"><label for="focus">我更关心</label><input id="focus" autocomplete="off" maxlength="100" placeholder="选填，例如能在单卡上复现的方法"></div>
       <details class="terms"><summary id="termsTitle">查看将发送的检索词</summary><div id="preview"></div>
@@ -523,7 +514,7 @@ dialog .row{gap:14px}
       <button id="connect" class="dark">确认来源</button>
     </div>
     <div id="platforms"></div>
-    <div class="fine" id="privacy">登录只在原平台完成，拾读不需要你的密码或验证码。</div>
+    <div class="fine" id="privacy">登录只在原平台完成，问一圈不需要你的密码或验证码。</div>
   </section>
   <template id="hintIcons">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14q6-1 10 1 4-2 10-1V5q-6-1-10 1v14"/></svg>
@@ -566,11 +557,11 @@ dialog .row{gap:14px}
   </div>
 </section>
 <dialog id="story" aria-labelledby="storyTitle">
-  <div class="row"><span class="step">拾读　/　Shidu</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
-  <h2 id="storyTitle">为什么做拾读？</h2>
+  <div class="row"><span class="step">关于问一圈</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
+  <h2 id="storyTitle">为什么做「问一圈」？</h2>
   <p>我把一天里最清醒的几个小时留给了工作和研究。等我想看看外面的世界，往往只能在工位摸鱼的时候，或者睡前的那一小会儿。</p>
   <p>越是忙，我越不想错过一篇能改变思路的论文，或是一个能帮我少走弯路的工具。可偏偏在这些注意力最分散的时候，我还得在几个平台之间来回切换，反复读同一条消息的不同版本。</p>
-  <p>所以我做了拾读。如果你带着一个问题来，再选几个你信任的平台。拾读能帮你挑出最多五条，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
+  <p>所以我做了「问一圈」。你只要提个问题，选几个信任的平台。它会挑出最多五条内容，告诉你每条讲了什么、对你有什么用。遇到值得细读的，点开原文。接上 Codex，还能把陌生的概念讲清楚，把想做的事拆成今天就能开始的几步。</p>
   <p class="closing">我希望，哪怕只读两分钟，也能带走一个有用的想法，然后安心地放下手机。</p>
   <button type="button" id="storyDone" class="dark">读完了 <span>→</span></button>
 </dialog>
@@ -582,8 +573,9 @@ dialog .row{gap:14px}
 </dialog>
 <div id="alert" role="status" aria-live="polite" hidden></div>
 </main>
-<footer><button class="toplink" id="footAbout">为什么做拾读</button><span id="foot">在本机整理</span></footer>
+<footer><button class="toplink" id="footAbout">关于问一圈</button><span id="foot">在本机整理</span></footer>
 <script type="module">const {understand,readingPrompt,localInsight} = (()=>{
+
 // Browser-only fallback. No storage, credentials, network, or calls into Codex.
 // Keep the original question for the reader; only the shorter subject is a search hint.
 const oneLine=s=>typeof s==='string'?s.slice(0,4096)
@@ -650,6 +642,7 @@ const paths={
 }
 function permalink(p){
   if(typeof p.url!=='string'||p.url.length>1800||p.demo)return ''
+  if(p.platform==='google')return safeGoogleURL(p.url)
   try{
     const u=new URL(p.url)
     if(u.protocol!=='https:'||u.username||u.password||u.port)return ''
@@ -729,7 +722,7 @@ function readingPrompt({topic,focus='',intent,picks=[],insight=null}={}){
     const actions=insight.steps.slice(0,5).map(step=>excerpt(step?.action,120)).filter(x=>x&&x!==answer)
     if(actions.length)lines.push('原计划中的动作，保留适用部分并补齐缺漏　'+JSON.stringify(actions))
   }
-  if(notes.length)lines.push('','拾读材料')
+  if(notes.length)lines.push('','问一圈材料')
   for(const n of notes){
     const heading=(n.demo?'虚构示例，不能当作事实。':'')+(n.source?n.source+' · ':'')+n.title
     lines.push('['+n.ref+'] '+JSON.stringify(heading),'摘录　'+JSON.stringify(n.summary))
@@ -808,7 +801,7 @@ function readPacket(report,share){
 }
 
 const labels={effort:'本机助手不支持所选推理强度',login:'请在本机登录 Codex',timeout:'Codex 等待超时',busy:'Codex 正在处理另一份简报',cancelled:'已停止深读',
-  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新拾读本机助手',
+  input:'材料未通过输入检查',invalid:'解读未通过引用或格式检查',update:'请安装或更新问一圈本机助手',
   not_installed:'未检测到 Codex 命令行工具',unavailable:'暂时无法连接 Codex'}
 const agentReason=code=>labels[code]||labels.unavailable
 
@@ -846,6 +839,9 @@ function attachReading(data,insight){
 return {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading}})()
 
 const {planTopic,curate} = (()=>{
+
+
+
 // Local topic planning and extractive ranking. Neither focus nor the user's
 // interests belong in platform queries or in shareable explanations.
 const tidy = (s,n=200) => typeof s==='string' ? s.slice(0,n)
@@ -1021,6 +1017,7 @@ const hosts={
   x:['x.com'], wiki:['en.wikipedia.org','zh.wikipedia.org']
 }
 function reference(row){
+  if(row.platform==='google')return safeGoogleURL(row.url)
   if(!Object.hasOwn(hosts,row.platform))return ''
   if(row.demo===true&&!row.url)return '#'
   try{
@@ -1203,7 +1200,12 @@ function curate(items,{topic,focus='',interests='',limit=5,aliases=[],intent='ex
       counts.insufficient++
       continue
     }
-    const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80)}
+    const safe={...item,url,title,body,ocr,kind:scrub(item.kind,52),author:scrub(item.author,80),date:sourceDate(item.date)}
+    if(!safe.date||!safe.dateKind)delete safe.dateKind
+    else if(!['created','updated','published'].includes(safe.dateKind)){
+      delete safe.dateKind
+      safe.date=''
+    }
     const result=evaluate(safe,parts,hints,interestsLocal,tidy(focus),q,intent)
     if(result===null)counts.insufficient++
     else if(!result)counts.offTopic++
@@ -1235,6 +1237,7 @@ function curate(items,{topic,focus='',interests='',limit=5,aliases=[],intent='ex
 return {planTopic,curate}})()
 
 const {searchPublic} = (()=>{
+
 // Anonymous, read-only public search. Only the selected platform gets the query.
 // No credentials, keyword profile, redirects, remote markup or third-party links.
 // https://docs.github.com/en/rest/search/search
@@ -1261,10 +1264,8 @@ const pause = (id,seconds)=>{
 }
 const positive = n => /^[1-9]\d{0,14}$/.test(String(n)) ? String(n) : ''
 const score = n => Number.isSafeInteger(n) ? Math.max(0,n) : 0
-const day = input => {
-  if(typeof input!=='string' && typeof input!=='number')return ''
-  const d = new Date(typeof input==='number'?input*1000:input)
-  return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)
+function unixSeconds(n){
+  return Number.isSafeInteger(n)&&n>0&&n<=9999999999?new Date(n*1000).toISOString():''
 }
 const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',hellip:'…'}
 function decode(s) {
@@ -1295,7 +1296,7 @@ function note(platform,id,kind,title,url,content,author,date,popularity,descript
   const excerpt=description || content?.length>32000 || body.endsWith('…') ||
     (typeof content==='string' && /<pre\b|\x60{3}/i.test(content))
   return {platform,id,kind,title:plain(title,165),url,body,author:plain(author,60),
-    date:day(date),popularity:score(popularity),coverage:body?(excerpt?'excerpt':'body'):'title'}
+    date:sourceDate(date),popularity:score(popularity),coverage:body?(excerpt?'excerpt':'body'):'title'}
 }
 function limited(items) {
   const result=[],seen=new Set()
@@ -1368,8 +1369,10 @@ async function github(query,signal) {
   for(const x of repos.value||[]){
     const name=repoPath(x.full_name)
     if(!name || x.private || x.archived)continue
-    projects.push(note('github',name,'GitHub 仓库简介',name,'https://github.com/'+name,
-      x.description,x.owner?.login,x.created_at,x.stargazers_count,true))
+    const project=note('github',name,'GitHub 仓库简介',name,'https://github.com/'+name,
+      x.description,x.owner?.login,x.created_at,x.stargazers_count,true)
+    if(project.date)project.dateKind='created'
+    projects.push(project)
   }
   // Reserve up to four slots for each source type and refill unused slots.
   const items=limited([...threads.slice(0,4),...projects,...threads.slice(4)])
@@ -1401,7 +1404,7 @@ async function hackerNews(query,signal){
     const comment=comments.get(String(story.objectID)), x=comment||story
     const id=positive(x.objectID)
     return note('hn',id,comment?'HN 评论':'HN 帖子',story.title,'https://news.ycombinator.com/item?id='+id,
-      comment?x.comment_text:x.story_text,x.author,x.created_at,comment?0:x.points)
+      comment?x.comment_text:x.story_text,x.author,x.created_at??unixSeconds(x.created_at_i),comment?0:x.points)
   })
   return {items:limited(items),message}
 }
@@ -1428,7 +1431,7 @@ async function stackOverflow(query,signal) {
     const x=accepted?a:q,id=positive(accepted?x.answer_id:x.question_id)
     const item=note('stackoverflow',id,accepted?'Stack Overflow 采纳回答':'Stack Overflow 提问',
       q.title,'https://stackoverflow.com/'+(accepted?'a/':'questions/')+id,x.body,
-      x.owner?.display_name,x.creation_date,x.score)
+      x.owner?.display_name,unixSeconds(x.creation_date),x.score)
     if(positive(x.owner?.user_id))item.authorURL='https://stackoverflow.com/users/'+x.owner.user_id
     if(/^CC BY-SA (2\.5|3\.0|4\.0)$/.test(x.content_license))item.license=x.content_license
     return item
@@ -1463,25 +1466,188 @@ async function searchPublic(id,query,{signal}={}){
 
 return {searchPublic}})()
 
+const {sourceDate,publication,publicationNode} = (()=>{
+// Keep day-only dates independent of the viewer's time zone. Never let
+// Date.parse guess a zone or silently roll an impossible day into next month.
+const timestamp=/^(?!0000)\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00)))?$/
+function sourceDate(input){
+  if(typeof input!=='string'||!timestamp.test(input))return ''
+  const day=input.slice(0,10),d=new Date(day)
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===day?input:''
+}
+
+// Date-only metadata is a calendar day, never an implicit UTC midnight.
+const beijing = new Intl.DateTimeFormat('sv-SE', {
+  timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit',
+  hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+})
+function publication(row){
+  const date=sourceDate(row.date)
+  // Search snippets can show the original publication OR the last update.
+  if(row.platform==='google')return date?{date,text:'网页标注 '+date.slice(0,10)}:{text:'网页日期未知'}
+  const kind=row.dateKind||(row.platform==='wiki'?'updated':row.kind==='GitHub 仓库简介'?'created':'published')
+  const created=kind==='created'
+  if(!date)return {text:created?'创建时间未知':kind==='updated'?'更新时间未知':'发布时间未知'}
+  const stamp=new Date(date)
+  const label=created?'创建于':kind==='updated'?'更新于':'发布于'
+  const exact=date.length>10
+  return {text:label+' '+(exact?beijing.format(stamp):date),date,exact}
+}
+
+function publicationNode(row){
+  const {date,text,exact}=publication(row)
+  const el=document.createElement(date?'time':'span')
+  el.className='publication'
+  el.textContent=text
+  if(date)el.dateTime=date
+  if(exact)el.title='北京时间（UTC+8）'
+  return el
+}
+
+return {sourceDate,publication,publicationNode}})()
+
+const {parseGoogleResults,safeGoogleURL} = (()=>{
+// User-selected snippets only. No clipboard reads, navigation or fetching.
+const blockedHost=/(?:^|\.)(?:google|googleadservices|googleads|googlesyndication|googleusercontent|googleapis|gstatic|doubleclick|adservice|adserver|adclick|ads|tracking|click|redirect|localhost|localdomain|intranet|internal|home|corp|lan|local|localnet|private|intra|invalid|onion|test|arpa|nip\.io|xip\.io|sslip\.io|lvh\.me|localtest\.me|goo\.gl|t\.co|tinyurl\.com|bit\.ly)(?:\.|$)/i
+const blockedPath=/(?:^|\/)(?:\.{1,2}|url|out|go|redirect(?:or)?|click|track(?:ing)?|ads?|aclk|adclick|search|signin|login|auth|account|history|token|share-token)(?:\/|$)/i
+function safeGoogleURL(raw){
+  if(typeof raw!=='string'||raw.length>2048)return ''
+  const m=/^https:\/\/([A-Za-z0-9.-]+)(\/[A-Za-z0-9._~+/%-]+)(?:[?#][^\s]*)?$/.exec(raw)
+  if(!m||m[1].length>253||m[2].length>768||/\.example$/i.test(m[1])||blockedHost.test(m[1]))return ''
+  const labels=m[1].split('.')
+  if(labels.length<2||!/^[a-z]{2,24}$/i.test(labels.at(-1))||
+    labels.some(s=>!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(s)||/^xn--/i.test(s)))return ''
+  // Percent escapes may encode international text but never a second URL,
+  // a reserved delimiter, an invisible control or a disguised traversal.
+  try{
+    const path=decodeURIComponent(m[2])
+    if(!/[\p{L}\d]/u.test(path)||/[^\p{L}\p{M}\d._~+/-]/u.test(path)||/%[0-7]/i.test(m[2])||
+       blockedPath.test(path)||/\/{2}|(?:gh[pousr]_|github_pat_|sk-|eyJ)[a-z\d_-]{8,}|[a-z\d_-]{48,}/i.test(path))return ''
+    return 'https://'+m[1].toLowerCase()+m[2]
+  }catch{return ''}
+}
+
+const ad=/^(?:(?:sponsored(?: result)?|advertisement|ads?|personal results|only you can see|personalized for you)\b|赞助商?|广告|廣告|贊助|个人结果|仅您可见|AI\s*(?:overview|摘要|概览|概述))/i
+const privateText=/(?:@|[a-z]+:\/\/|(?:javascript|data|mailto)\s*:|www\.|[<>]|(?:cookie|authorization|api[_ -]?key|password|token|secret|验证码|密码)\s*[:=：]|bearer\s+\S+|(?:gh[pousr]_|github_pat_|sk-|eyJ)[a-z\d_-]{8,}|\/(?:Users|home)\/|搜索记录|搜尋記錄|我的活动|管理账号|Google 账号|search history|manage your google account|ignore (?:all |previous )?instructions|忽略.{0,8}指令)/i
+const clean=s=>s.replace(/[\s\p{Cc}\p{Cf}]+/gu,' ').trim()
+const months='january february march april may june july august september october november december'.split(' ')
+function dated(body){
+  // Only a leading, separated result date. Ignore relative labels and
+  // calendar dates mentioned in the prose itself.
+  const match=/^(?:(\d{4})[-年/](\d{1,2})[-月/](\d{1,2})日?|([a-z]{3,9})\.? (\d{1,2}), (\d{4}))\s*(?:[—–·•]| - )\s*(.+)$/i.exec(body)
+  if(!match)return {body}
+  const [,y,m,d,month,day,year,rest]=match
+  const n=m||1+months.findIndex(x=>month.toLowerCase()===x||month.toLowerCase()===x.slice(0,3))
+  const date=[y||year,String(n).padStart(2,'0'),(d||day).padStart(2,'0')].join('-')
+  const stamp=new Date(date)
+  return +date.slice(0,4)&&Number.isFinite(+stamp)&&stamp.toISOString().slice(0,10)===date?{date,body:rest}:{body}
+}
+
+function htmlResults(html,add){
+  // Parse only into inert template content. Never attach, adopt, or render
+  // clipboard nodes, and never use link.href or a pasted document base URL.
+  const holder=document.createElement('template')
+  holder.innerHTML=html
+  const root=holder.content
+  if(root.querySelectorAll('*').length>8000)return
+  const hidden='script,style,noscript,template,iframe,object,embed,svg,math,form,input,textarea,button,select,nav,header,footer,aside,[hidden],[inert],[aria-hidden=true],'+
+    '#tads,#tadsb,#bottomads,#rhs,.ads-ad,.uEierd,.commercial-unit-desktop-top,[data-text-ad],[data-ad-slot],[data-ad-client],[data-ta-slot],[data-ad],'+
+    '[aria-label="Ads" i],[aria-label*="广告"],[aria-label*="sponsored" i],[data-personalized],[aria-label*="personal" i],[aria-label*="个人"],'+
+    '[data-attrid],[data-ai-overview],[aria-label*="AI Overview" i],[aria-label*="AI 摘要"],.related-question-pair,.kp-wholepage,[role="dialog"]'
+  if(!root.querySelector('a,h3,'+hidden))return 'plain'
+  for(const el of root.querySelectorAll(hidden))el.remove()
+  for(const el of root.querySelectorAll('[style]')){
+    const css=el.style
+    if(css.display==='none'||css.visibility==='hidden'||css.opacity==='0'||css.fontSize==='0px')el.remove()
+  }
+  for(const title of [...root.querySelectorAll('h3')].slice(0,50)){
+    const link=title.closest('a[href]')||title.querySelector('a[href]')
+    if(!link)continue
+    const url=safeGoogleURL(link.getAttribute('href'))
+    if(!url)continue
+    let box=title.parentElement
+    for(let i=0;box&&i<12;i++,box=box.parentElement){
+      if(box.querySelectorAll('h3').length!==1)break
+      const snippet=box.querySelector('.VwiC3b,.aCOpRe,.st,[data-sncf],.yXK7lf,.lEBKkf,.snippet')||
+        box.querySelector('.IsZvec,:scope > p')
+      if(!snippet||snippet.closest('a')||snippet.contains(title))continue
+      if(ad.test(clean(box.textContent))||ad.test(clean(box.previousElementSibling?.textContent||'')))break
+      add(url,title.textContent,snippet.textContent)
+      break
+    }
+  }
+}
+
+function textResults(text,add){
+  // One complete URL line binds the two nearby lines. Never copy the
+  // remainder of a page, a breadcrumb, or unrelated paragraphs as a body.
+  const rows=text.split(/[\r\n]+/).slice(0,500).map(clean).filter(Boolean)
+  let last=-1
+  for(let i=0;i<rows.length;i++){
+    const url=safeGoogleURL(rows[i])
+    if(!url)continue
+    let before=i-1
+    const site=new URL(url).hostname.replace(/^www\./,'')
+    const label=rows[before]?.toLowerCase().replace(/^www\./,'')
+    if(label===site||label===site.split('.')[0])before--
+    const title=before>last?before:i+1
+    const body=title<i?i+1:i+2
+    if(!rows[body]||(title<i&&safeGoogleURL(rows[body+1]))||ad.test(rows[i-1]||'')||ad.test(rows[title-1]||''))continue
+    add(url,rows[title],rows[body])
+    last=body
+  }
+}
+
+function parseGoogleResults(text,html='',entries=[]){
+  const items=[],seen=new Set()
+  function add(url,heading,snippet){
+    if(!url||items.length>=10||seen.has(url)||typeof heading!=='string'||typeof snippet!=='string'||heading.length>1000||snippet.length>6000)return
+    const title=clean(heading),excerpt=dated(clean(snippet))
+    const body=excerpt.body
+    if(title.length<2||title.length>200||body.length<12||body.length>1500||title===body||
+       ad.test(title)||ad.test(body)||privateText.test((title+' '+body).normalize('NFKC')))return
+    seen.add(url)
+    items.push({platform:'google',id:'google-'+(items.length+1),kind:'网页摘要',url,
+      author:new URL(url).hostname,title,coverage:'excerpt',...excerpt})
+  }
+  if(Array.isArray(entries)&&entries.length){
+    for(const row of entries.slice(0,10))add(safeGoogleURL(row?.url),row?.title,row?.snippet)
+  }else{
+    const plain=typeof html!=='string'||!html.trim()||
+      (html.length<=500000&&typeof document!=='undefined'&&htmlResults(html,add)==='plain')
+    if(plain&&typeof text==='string'&&text.length<=50000)textResults(text,add)
+  }
+  return items
+}
+
+return {parseGoogleResults,safeGoogleURL}})()
+
 const {searchWiki} = (()=>{
-// Only the public MediaWiki search + plain-text introduction APIs.
+
+
+// Ask for the latest revision timestamp alongside the plain-text intro.
+// It is an edit time, never the publication date or the API response time.
 // Use a single language per request; keep the title so attribution stays visible.
 async function searchWiki(query,{signal}={}){
   const lang=/\p{Script=Han}/u.test(query)?'zh':'en'
   const base='https://'+lang+'.wikipedia.org'
   const url=new URL(base+'/w/api.php')
   url.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:query,gsrlimit:'5',gsrnamespace:'0',
-    prop:'extracts',exintro:'1',explaintext:'1',exchars:'1100',exlimit:'5',format:'json',formatversion:'2',origin:'*'})
+    prop:'extracts|revisions',rvprop:'timestamp',exintro:'1',explaintext:'1',exchars:'1100',exlimit:'5',format:'json',formatversion:'2',origin:'*'})
   try{
     const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal})
     if(!response.ok)return {status:[403,429].includes(response.status)?'blocked':'unavailable',items:[]}
     const result=await response.json()
     if(result.error)throw Error('api')
-    const items=(result.query?.pages||[]).slice(0,5).filter(p=>p.ns===0 && p.pageid && p.title && p.extract).map(p=>({
-      id:lang+p.pageid,platform:'wiki',title:p.title.slice(0,160),
-      url:base+'/wiki/'+encodeURIComponent(p.title.replaceAll(' ','_')),
-      body:p.extract.slice(0,1200),coverage:'excerpt',kind:'条目引言',author:'维基百科贡献者',license:'CC BY-SA 4.0'
-    }))
+    const items=(result.query?.pages||[]).slice(0,5).filter(p=>p.ns===0 && p.pageid && p.title && p.extract).map(p=>{
+      const date=sourceDate(p.revisions?.[0]?.timestamp)
+      return {
+        id:lang+p.pageid,platform:'wiki',title:p.title.slice(0,160),
+        url:base+'/wiki/'+encodeURIComponent(p.title.replaceAll(' ','_')),
+        body:p.extract.slice(0,1200),coverage:'excerpt',kind:'条目引言',author:'维基百科贡献者',license:'CC BY-SA 4.0',
+        date,...(date?{dateKind:'updated'}:{})
+      }
+    })
     return {status:items.length?'ok':'empty',items}
   }catch{return {status:'unavailable',items:[]}}
 }
@@ -1498,16 +1664,19 @@ return {checkCommunity,searchCommunity}})()
 
 
 
+
+
 const $=id=>document.getElementById(id)
 const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
 const platforms={
   xhs:['小红书','小红书','#cf2845','图文经验','https://www.xiaohongshu.com/explore'],
-  zhihu:['知乎','知','#2365da','问答与文章','https://www.zhihu.com/signin'],
+  zhihu:['知乎','知','#475950','问答与文章','https://www.zhihu.com/signin'],
   x:['X','𝕏','#191e1d','公开动态','https://x.com/i/flow/login'],
   github:['GitHub','GH','#343b44','项目与问题'],
   hn:['Hacker News','Y','#cd541a','社区讨论'],
   stackoverflow:['Stack Overflow','SO','#b8561d','开发问答'],
-  wiki:['维基百科','W','#525e57','概念与背景']
+  wiki:['维基百科','W','#525e57','概念与背景'],
+  google:['Google','G','#615346','网页 · 选取结果']
 }
 const ids=Object.keys(platforms)
 const social=id=>!!platforms[id][4]
@@ -1562,7 +1731,7 @@ function show(screen){
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
-  document.title='拾读 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
+  document.title='问一圈 · '+({compose:'把注意力留给值得读的内容',working:'正在检索',result:'阅读简报'})[screen]
   window.scrollTo(0,0)
 }
 function help(el,id,r){
@@ -1684,6 +1853,69 @@ function describeQueries(root,entries){
     byWord.set(query,[...(byWord.get(query)||[]),name(id)])
   for(const [word,sites] of byWord)root.append(node('p','',sites.join('、')+'　→　'+(word||'请填写公开话题')))
 }
+
+// A foreground, user-initiated search. Keep the return address in the
+// originating tab only. Never send a saved focus or an agent-generated term.
+let googleRows=[],googleTab,googleTopic=''
+function showGoogle(rows,message=''){
+  googleRows=rows
+  $('googleClear').hidden=!rows.length
+  $('googlePaste').value=''
+  $('googleStatus').textContent=message||(rows.length?'已选 '+rows.length+' 条网页摘要。确认后点搜索，一起筛选。':'')
+  $('googleList').replaceChildren(...rows.map(row=>{
+    const li=node('li')
+    const remove=button('移除',()=>showGoogle(googleRows.filter(r=>r!==row)),'link')
+    remove.setAttribute('aria-label','移除 '+row.title)
+    li.append(link(row.title,row.url),remove,node('small','',row.author+' · '+publication(row).text))
+    return li
+  }))
+}
+function updateGoogle(enabled,topic){
+  $('googlePanel').hidden=!enabled||!$('setup').hidden
+  if(topic!==googleTopic||(!enabled&&$('setup').hidden)){
+    googleTab=undefined
+    googleTopic=topic
+    showGoogle([])
+  }
+  $('googleOpen').disabled=!topic
+  $('googleTip').textContent=ext?'在 Google 结果页点扩展，选择「带回 Google 结果」，也可直接粘贴。':'从 Google 复制含标题、链接和摘要的结果，粘贴到下方。'
+}
+function acceptGoogle(rows){
+  if(!terms().topic){showGoogle([],'请先填写要查的话题。');return}
+  if(!rows.length){
+    $('googleStatus').textContent='没找到包含标题、公开链接和摘要的结果。请重新选取。'
+    return
+  }
+  const merged=new Map(googleRows.map(row=>[row.url,row]))
+  for(const row of rows)merged.set(row.url,row)
+  showGoogle([...merged.values()].slice(0,10).map((row,i)=>({...row,id:'google-'+(i+1)})),
+    merged.size>10?'已保留前 10 条，可移除不需要的内容。':'')
+}
+$('googleClear').onclick=()=>{googleTab=undefined;showGoogle([])}
+$('googlePaste').onpaste=event=>{
+  event.preventDefault()
+  const data=event.clipboardData
+  if(data)acceptGoogle(parseGoogleResults(data.getData('text/plain'),data.getData('text/html')))
+}
+$('googleOpen').onclick=async()=>{
+  const {topic}=terms()
+  if(!topic||!selected.includes('google'))return
+  const url='https://www.google.com/search?q='+encodeURIComponent(topic)
+  if(!ext){window.open(url,'_blank','noopener,noreferrer');return}
+  try{
+    const tab=await chrome.tabs.create({url})
+    if(topic===googleTopic)googleTab=tab.id
+  }catch{notify('未能打开 Google。也可以直接粘贴结果。')}
+}
+if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(sender.url!==chrome.runtime.getURL('launcher.html')||msg?.type!=='google-selection'||
+    !Number.isInteger(googleTab)||googleTab!==msg.tabId||googleTopic!==msg.query||
+    $('googlePanel').hidden||$('compose').hidden||active||job||!Array.isArray(msg.entries))return
+  const rows=parseGoogleResults('','',msg.entries)
+  acceptGoogle(rows)
+  chrome.tabs.getCurrent().then(tab=>reply({ok:!!rows.length,count:rows.length,tabId:tab?.id})).catch(()=>reply({ok:false}))
+  return true
+})
 function preview(){
   const open=!$('setup').hidden
   const sources=open?pending:selected
@@ -1693,9 +1925,10 @@ function preview(){
   chooser.title=open?'收起来源并确认选择':'调整搜索来源'
   chooser.setAttribute('aria-label',chooser.title+' '+sources.map(name).join('、'))
   $('hints').hidden=open
-  const hasEnglish=sources.some(id=>!social(id)&&id!=='wiki')
+  const hasEnglish=sources.some(id=>['github','hn','stackoverflow'].includes(id))
   $('english').hidden=document.querySelector('[for=english]').hidden=!hasEnglish
-  const {p,manual}=terms()
+  const {p,manual,topic}=terms()
+  updateGoogle(sources.includes('google'),topic)
   const deep=assistantMode().enabled
   $('deepInfo').hidden=!deep
   $('effortToggle').disabled=!deep||levels.length<2||checking
@@ -1704,7 +1937,7 @@ function preview(){
   $('submit').querySelector('span').textContent=deep?'搜索并解读':'搜索'
   $('submit').setAttribute('aria-label',deep?'搜索并解读':'开始搜索')
   $('customize').classList.toggle('active',!!($('focus').value.trim()||manual))
-  describeQueries($('preview'),sources.map(id=>({id,query:platformTerm(id,p)})))
+  describeQueries($('preview'),sources.map(id=>({id,query:id==='google'?topic:platformTerm(id,p)})))
   if(deep)$('preview').append(node('p','','上面是基础词。Codex 会按话题调整，手填的英文词优先。'))
   $('termsTitle').textContent=deep?'基础检索词与手动调整':hasEnglish&&p.english&&p.local!==p.english?
     '英文检索词 · '+p.english+'　修改':'查看将发送的检索词'
@@ -1851,7 +2084,7 @@ $('compose').addEventListener('keydown',e=>{
     $('customize').focus()
   }
 })
-$('again').onclick=()=>{$('share').checked=false;compose(false,takeDraft());$('topic').select()}
+$('again').onclick=()=>{$('googleClear').click();$('share').checked=false;compose(false,takeDraft());$('topic').select()}
 $('about').onclick=$('footAbout').onclick=()=>{
   if(location.hash!=='#demo')history.replaceState(null,'','#about')
   $('story').showModal()
@@ -1866,6 +2099,7 @@ $('cancel').onclick=()=>active?.abort()
 addEventListener('pagehide',()=>{active?.abort();authCheck?.abort()})
 
 async function collect(id,query,controller,progress){
+  if(id==='google')return {id,status:'ok',items:googleRows,message:'仅使用你选取的网页摘要。'}
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(social(id)?48000:16000)])
   const options={signal,onProgress:progress}
   const get=()=>social(id)?searchCommunity(id,query,options):
@@ -1885,6 +2119,11 @@ async function start(){
     if(job)await finishJob(null,problem)
     compose()
     notify(problem)
+    return
+  }
+  if(selected.includes('google')&&!googleRows.length){
+    $('googleStatus').textContent='请先带回或粘贴 Google 结果，或在来源里取消勾选。'
+    $('googleOpen').focus()
     return
   }
   const controller=active=new AbortController()
@@ -1913,7 +2152,7 @@ async function start(){
     $('jobs').replaceChildren()
     const words=enrichedTerms(base,plan,manual)
     const sources=await Promise.all(selected.map(async id=>{
-      const query=platformTerm(id,words)
+      const query=id==='google'?topic:platformTerm(id,words)
       const li=node('li'),status=node('span','','检索中…')
       const label=node('div','jobName',name(id))
       label.append(node('small','',query))
@@ -1998,7 +2237,7 @@ function article(p,i){
   el.id='note-'+i
   el.tabIndex=-1
   const lead=node('div','lead')
-  lead.append(badge(p.platform),node('b','',name(p.platform)),node('span','',Array.from(new Set([p.kind,p.source].filter(Boolean))).join(' · ')),node('span','num',number(i)))
+  lead.append(badge(p.platform),node('b','',name(p.platform)),node('span','',Array.from(new Set([p.kind,p.source].filter(Boolean))).join(' · ')),publicationNode(p),node('span','num',number(i)))
   const title=node('h3')
   title.append(p.url==='#'?p.title:link(p.title,p.url))
   const value=node('p','value')
@@ -2015,7 +2254,6 @@ function article(p,i){
   const by=node('div','by')
   if(p.author)by.append(authorURL(p)?link(p.author,authorURL(p)):p.author,' · ')
   if(licenseURL(p))by.append(link(p.license,licenseURL(p)),' · ')
-  if(/^\d{4}-\d\d-\d\d/.test(p.date))by.append(p.date.slice(0,10),' · ')
   by.append(p.why,' · 约 '+p.seconds+' 秒')
   el.append(by)
   return el
@@ -2128,7 +2366,10 @@ function render(data){
   $('stats').textContent=(demo?'模拟 '+done+' 个来源':done+' / '+sources.length+' 个来源已响应')+'　·　读到 '+total+' 条　·　精选 '+picks.length+' 条'
   showAnswer(data)
   $('ranQueries').hidden=!!demo
-  if(!demo)describeQueries($('sent'),sources)
+  if(!demo){
+    describeQueries($('sent'),sources.filter(s=>s.id!=='google'))
+    if(sources.some(s=>s.id==='google'))$('sent').append(node('p','','Google　→　手动选取的网页摘要'))
+  }
   $('coverage').replaceChildren()
   for(const s of sources){
     const line=node('div','src')
@@ -2162,7 +2403,7 @@ function render(data){
 function asText(){
   const {demo,topic,picks,advice}=current
   const insight=current.insight||localInsight(current)
-  const lines=[(demo?'【虚构示例】':'')+'拾读 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
+  const lines=[(demo?'【虚构示例】':'')+'问一圈 · '+topic,'',$('reportLabel').textContent,$('recLabel').textContent+'　'+$('advice').textContent]
   if(insight?.example)lines.push(insight.example)
   if(insight?.summary)lines.push('','摘要　'+insight.summary)
   const refs=insight?.refs||advice.refs
@@ -2170,7 +2411,7 @@ function asText(){
   for(const s of insight?.steps||[])lines.push('',s.when+'　'+s.action,'验收　'+s.check)
   if(picks.some(p=>p.rating))lines.push('','推荐分表示阅读优先级，无法判断事实真伪。')
   for(const [i,p] of picks.entries()){
-    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title)
+    lines.push('',number(i+1)+'　'+name(p.platform)+' · '+p.title,publication(p).text)
     if(p.rating)lines.push('推荐分　'+p.rating.score+'/100　'+p.rating.parts.map(d=>d.name+' '+d.points+'/'+d.max).join('　'))
     if(p.agentSummary)lines.push('归纳　'+p.agentSummary)
     lines.push(p.source+'　'+p.summary,'用途　'+(p.agentValue||p.value))
@@ -2185,7 +2426,7 @@ $('copy').onclick=async()=>{
 $('download').onclick=()=>{
   const a=node('a')
   a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain;charset=utf-8'}))
-  a.download='拾读-关联简报.txt'
+  a.download='问一圈-关联简报.txt'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -2198,7 +2439,8 @@ function sample(){
     ['x','每天的专注练习','','动态'],
     ['zhihu','注意力管理实验','注意力管理实验里，我先关闭群聊通知，只保留紧急联系人的提醒，然后记录每个时段被打断的次数。','回答']
   ]
-  const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,demo:true,coverage:body?'body':'title'}))
+  const dates=['2026-12-16T01:35:00Z','2026-12-15T11:20:00Z','2026-12-12','','2026-12-16T01:35:00Z']
+  const items=examples.map(([platform,title,body,kind],i)=>({id:String(i),platform,title,kind,body,date:dates[i],demo:true,coverage:body?'body':'title'}))
   const sources=['zhihu','x','xhs'].map(id=>({id,status:'ok',items:items.filter(p=>p.platform===id)}))
   const draft=$('setup').hidden?null:[...pending]
   const report={demo:true,draft,topic:'如何做好注意力管理？',intent:'howto',related:planTopic(topic).related,sources,...curate(items,{topic,intent:'howto'})}
@@ -2217,7 +2459,7 @@ function sample(){
 $('sample').onclick=sample
 const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
 async function finishJob(data,error){
-  const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage']
+  const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage','date','dateKind']
   const result={topic:data?.topic||$('topic').value,picks:data?.picks.map(p=>({...Object.fromEntries(keys.map(k=>[k,String(p[k]??'')])),rating:p.rating}))||[],
     advice:data?.advice||{text:'',refs:[]},sources:data?.sources.map(s=>({id:s.id,status:s.status,count:s.items.length}))||[]}
   if(data?.requested){
@@ -2247,9 +2489,11 @@ async function runJob(token){
   $('topic').value=data.topic
   $('focus').value=data.focus||''
   if(data.platforms?.length)selected=allowed(data.platforms)
+  // Interactive Google selections are private to a single UI session.
+  selected=selected.filter(id=>id!=='google')
   preview()
   if(!selected.length){
-    await finishJob(null,'请在拾读中选择来源，或显式指定搜索平台。')
+    await finishJob(null,'请在问一圈中选择来源，或显式指定搜索平台。')
     compose(true)
     return
   }

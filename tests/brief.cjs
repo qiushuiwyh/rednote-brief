@@ -11,7 +11,7 @@ async function main(){
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route(/^https?:/,r=>{errors.push('Unexpected network access');return r.abort()})
-  const url=pathToFileURL(path.resolve(__dirname,'../拾读.html')).href
+  const url=pathToFileURL(path.resolve(__dirname,'../问一圈.html')).href
   await page.goto(url)
   await page.click('.trySample')
   for(const width of [320,390,720]){
@@ -19,6 +19,7 @@ async function main(){
    for(const [budget,count] of [[15,1],[60,3],[30,2]]){
     await page.click('[data-seconds="'+budget+'"]')
     assert.equal(await page.locator('.quick').count(),count)
+    assert.equal(await page.locator('.quick .cardSource time').count(),count)
     assert.equal(await page.locator('.quick .use').count(),count)
     assert.equal(await page.locator('.quick .what').count(),count)
     assert.equal(await page.locator('#reading a').count(),0)
@@ -41,6 +42,7 @@ async function main(){
   await page.waitForSelector('.quick')
   assert.match(await page.innerText('#reading'),/记录随机种子/)
   assert.doesNotMatch(await page.innerText('#reading'),/虚构|并发数/)
+  assert.match(await page.innerText('#reading'),/发布时间未知/)
   await page.click('#clear')
   assert.equal(await page.locator('#reading').isVisible(),false)
   assert.deepEqual(errors,[])

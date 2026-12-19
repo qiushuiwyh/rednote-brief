@@ -69,6 +69,23 @@ class LocalBridge(unittest.TestCase):
         self.assertEqual(self.send(message()), {"ok": False})
         self.assertEqual(path.read_text(), raw)
 
+    def test_note_dates(self):
+        for extra in (dict(date="2024-01-01HIDDEN"), dict(date="2025-02-29"),
+                      dict(dateKind="updated"), dict(date="2024-02-29", dateKind="created")):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.send(message(items=[dict(id=ID, **extra)])), {"ok": False})
+        self.assertFalse(self.inbox.exists())
+        stamp = "2024-02-29T23:35:30+08:00"
+        rows = [dict(id=ID, date=stamp), dict(id="1"*24, date="2024-03-01", dateKind="updated"),
+                dict(id="2"*24, date="", dateKind="")]
+        self.assertEqual(self.send(message(items=rows)), {"ok": True, "count": 3})
+        first, second, third = json.loads((self.inbox / (RUN + ".json")).read_text())["items"]
+        self.assertEqual(first["date"], stamp)
+        self.assertNotIn("dateKind", first)
+        self.assertEqual((second["date"], second["dateKind"]), ("2024-03-01", "updated"))
+        self.assertNotIn("date", third)
+        self.assertNotIn("dateKind", third)
+
     def test_reading_cards(self):
         card = dict(summary=" 对比\n两种做法 https://github.com/example/LEAK",
                     value="省去重复录入\tweb_session=LEAK",

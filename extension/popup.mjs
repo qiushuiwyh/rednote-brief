@@ -4,7 +4,8 @@ import {learn,describe,pick} from './interest.mjs'
 import {parseScreens} from './screenshots.mjs'
 import {parseClipper} from './clipper.mjs'
 import {parseFeed} from './opencli.mjs'
-import {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet} from './core.mjs'
+import {level,pruneSeen,topics, source, scope, merge, rank, shortlist, packet,normalizeSocialDate,publicationFields} from './core.mjs'
+import {publication,publicationNode} from './publication.mjs'
 import {readPage,locateCard} from './reader.mjs'
 const $ = id => document.getElementById(id)
 const node = (tag, value, cls='') => {
@@ -77,7 +78,7 @@ function renderInterest(){
 function article(x,included) {
   const el = document.createElement('article')
   const meta = node('div','','meta')
-  meta.append(node('b',scope(x),level(x)?'read':''),node('span',x.author || (x.screen?'请核对原图':'作者未显示')))
+  meta.append(node('b',scope(x),level(x)?'read':''),node('span',x.author || (x.screen?'请核对原图':'作者未显示')),publicationNode(x))
   if (x.blocked || x.already) meta.append(node('span',x.blocked?'已排除':'已读'))
   else if (x.hits.length) meta.append(node('span',x.hits.slice(0,2).join(' · ')))
   const btn = node('button',included ? '跳过' : '恢复','plain')
@@ -153,7 +154,7 @@ function shortCard(x,index){
   const b=x.brief
   const card=node('div','','quick')
   const tag=node('div','','cardSource')
-  tag.append(node('span',String(index+1).padStart(2,'0')),node('span',b.source),node('span','约 '+b.seconds+' 秒'))
+  tag.append(node('span',String(index+1).padStart(2,'0')),node('span',b.source),publicationNode(x),node('span','约 '+b.seconds+' 秒'))
   const hasLink=!demo && !x.screen && /^[a-f0-9]{24}$/.test(x.id)
   const title=node(hasLink?'a':'h2',x.title || '未命名笔记','cardTitle')
   if(hasLink){
@@ -196,7 +197,7 @@ function renderCards(){
   $('expandCards').textContent=expanded?'收起':'再看 '+plan.later.length+' 篇'
   $('copyCards').hidden=!cards.length
   $('copyCards').textContent='复制这份简报'
-  const lines=cards.map((x,i)=>[String(i+1)+'. '+(x.title || '未命名笔记')+' · '+x.brief.source,
+  const lines=cards.map((x,i)=>[String(i+1)+'. '+(x.title || '未命名笔记')+' · '+x.brief.source,publication(x).text,
     '讲了什么　'+x.brief.summary,'对你有什么用　'+x.brief.value,
     !demo && !x.screen && /^[a-f0-9]{24}$/.test(x.id)?source(x.id):''].filter(Boolean).join('\n'))
   copied=[sourceName+' · 本地摘句，未经外部核实',...lines].join('\n\n')
@@ -329,7 +330,7 @@ $('copy').onclick = async () => {
 $('save').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([packet(chosen,budget)],{type:'text/markdown;charset=utf-8'}))
-  link.download = '拾读-'+Date.now()+'.md'
+  link.download = '问一圈-'+Date.now()+'.md'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1500)
 }

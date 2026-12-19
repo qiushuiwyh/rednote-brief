@@ -2,7 +2,7 @@
 // background polling, cookie access, or persistence of search terms.
 import {readPage} from './reader.mjs'
 import {slides} from './slides.mjs'
-import {merge} from './core.mjs'
+import {merge,normalizeSocialDate} from './core.mjs'
 
 const XHS='https://www.xiaohongshu.com'
 const ZHIHU='https://www.zhihu.com'
@@ -77,6 +77,26 @@ function zhihuRows(){
   const visible=e=>e.getClientRects().length && !e.closest('[hidden],[aria-hidden="true"]') &&
     (!e.checkVisibility || e.checkVisibility({visibilityProperty:true,opacityProperty:true}))
   const first=(root,selector)=>[...root.querySelectorAll(selector)].find(visible)
+  const publication=card=>{
+    let fallback={}
+    for(const el of card.querySelectorAll('.ContentItem-time,.SearchItem-time,.SearchResult-time,[itemprop="datePublished"],time')){
+      if(!visible(el)||el.closest('.RichContent-inner,.RichText,.SearchItem-snippet,.SearchResult-snippet,[class*="comment" i]'))continue
+      const time=first(el,'time[datetime]') || el
+      const hint=first(el,'[data-tooltip],[title]') || el
+      const label=el.closest('.ContentItem-time,.SearchItem-time,.SearchResult-time')?.innerText || el.innerText
+      const title=hint.getAttribute('data-tooltip') || hint.getAttribute('title') || ''
+      // An edited answer may still expose its original publication date in
+      // the time label's tooltip. Only an explicit publication label wins.
+      const published=[title,label].find(s=>/^\s*(?:发布|发表|提问|创建)于/.test(s))
+      const updated=/编辑|修改|更新|edited|updated/i.test(label+' '+title)
+      const stamp=published && updated ? published : time.getAttribute('datetime') || published || label
+      const date=stamp.trim().replace(/^(?:编辑|修改|更新)(?:于|时间)?\s*[:：]?\s*/,'')
+      if(!date || date.length>64)continue
+      if(!updated || published)return {date}
+      if(!fallback.date)fallback={date,dateKind:'updated'}
+    }
+    return fallback
+  }
   for(const card of document.querySelectorAll('.SearchResult-Card,.SearchItem,.Search-main .ContentItem,.Search-container .List-item')){
     if(!visible(card)||card.closest('.AdCard,.Pc-word,.SearchResult-Advertisement')||first(card,'.AdCard,.Advert,.SearchItem-ad')) continue
     const link=first(card,'.ContentItem-title a[href],.SearchItem-title a[href],h2 a[href]')
@@ -91,7 +111,7 @@ function zhihuRows(){
     if(seen.has(id)) continue
     seen.add(id)
     const el=first(card,'.RichContent-inner,.SearchItem-snippet,.SearchResult-snippet,.RichText.ztext')
-    rows.push({id,title:link.innerText.trim().slice(0,160),url:u.origin+u.pathname.replace(/\/$/,''),
+    rows.push({id,title:link.innerText.trim().slice(0,160),url:u.origin+u.pathname.replace(/\/$/,''),...publication(card),
       kind:post?'专栏':qa[2]?'回答':'问题',body:(el?.innerText||'').replace(/(?:阅读全文|显示全部|展开全文)\s*$/,'').slice(0,1800)})
     if(rows.length===30)break
   }
@@ -119,10 +139,12 @@ function xRows(){
     const match=a.pathname.match(/^\/([a-zA-Z0-9_]{1,15})\/status\/(\d{1,24})\/?$/)
     if(!match || /^(?:i|home|account|messages|search|settings)$/i.test(match[1]) || seen.has(match[2]))continue
     seen.add(match[2])
-    const stamp=time.getAttribute('datetime') || ''
+    const label=time.innerText.trim().replace(/^(\d+)\s*(秒|分钟|小时|天)$/,'$1$2前')
+      .replace(/^(\d+)([smhd])$/,(_,n,unit)=>n+({s:'秒',m:'分钟',h:'小时',d:'天'})[unit]+'前')
+    const stamp=time.getAttribute('datetime') || label
     rows.push({id:match[2],url:'https://x.com/'+match[1]+'/status/'+match[2],
       body:body.slice(0,1800),author:'@'+match[1],kind:'帖子',title:body.split(/\n/)[0].slice(0,78),
-      date:/^\d{4}-\d{2}-\d{2}T/.test(stamp)?stamp.slice(0,10):time.innerText.trim().slice(0,36)})
+      date:stamp.length<=64?stamp:''})
     if(rows.length>=30)break
   }
   return rows
@@ -297,6 +319,7 @@ async function searchXhs(rows,query,opts,tab,read){
     await state('xhs',read,tab)
     const href=await read(tab,xhsTarget,entry.id)
     const url=XHS+'/explore/'+entry.id
+    let note=entry
     const item={id:entry.id,platform:'xhs',title:clean(entry.title,140),author:clean(entry.author,50),body:'',kind:'笔记',url,coverage:'title'}
     if(expectedUrl(href,{url:new URL(url),note:entry.id})){
       opts.onProgress?.('正在阅读第 '+(items.length+1)+' 篇笔记')
@@ -308,7 +331,7 @@ async function searchXhs(rows,query,opts,tab,read){
           const page=await detail(id,readPage)
           if(page?.error?.includes('验证'))throw new Stopped('blocked')
           if(page?.kind!=='detail'||page.items[0]?.id!==entry.id)continue
-          const note=merge([entry],[page.items[0]])[0]
+          note=merge([entry],[page.items[0]])[0]
           Object.assign(item,{title:clean(note.title,140),author:clean(note.author,50),body:clean(note.body)})
           if(item.body)item.coverage='body'
           if(allowance>0 && item.body.length<500){
@@ -335,6 +358,8 @@ async function searchXhs(rows,query,opts,tab,read){
         }
       })
     }
+    if(note.date)item.date=note.date
+    if(note.dateKind)item.dateKind=note.dateKind
     if(item.title||item.body||item.ocr)items.push(item)
   }
   return items
@@ -376,10 +401,13 @@ async function run(id,query,options){
         const key=rows.map(r=>r.id+'-'+r.title.length+'-'+r.body.length).join()
         if(previous!==key && i<17){previous=key;continue}
         const items=id==='xhs'?await searchXhs(rows,query,{...options,signal},tab,read):
-          selected(rows,query,options.interests,id==='x'?6:3).map(r=>{
+          selected(rows,query,options.interests,id==='x'?6:3).map(({date:stamp,dateKind,...r})=>{
             const body=clean(r.body)
             const title=clean(r.title,160)
-            if(id==='x')return {...r,platform:id,title:title&&title!==body?title:'X · '+r.author,body,date:clean(r.date,36),coverage:'excerpt'}
+            const date=normalizeSocialDate(stamp)
+            if(date)r.date=date
+            if(date && dateKind==='updated')r.dateKind='updated'
+            if(id==='x')return {...r,platform:id,title:title&&title!==body?title:'X · '+r.author,body,coverage:'excerpt'}
             return {...r,platform:id,title,body,coverage:body?'excerpt':'title'}
           })
         checkpoint(signal)

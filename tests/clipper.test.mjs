@@ -37,6 +37,14 @@ test('Obsidian importer keeps text without local files, video elements or tag bl
     '![Image](https://example.org/private)','![[private.jpg]]'].join('\n')
   assert.deepEqual(parseClipper(text), {id, title:'我的笔记', author:'', body:'正文 链接', ocr:'',opened:true})
   assert.equal(parseClipper(text.replace('正文 [链接](https://example.org/private)','Content not found')).body,'')
+  assert.equal(parseClipper(text.replace('date:','publish_time: 2025-08-21\ndate:')).date,'2025-08-21')
+})
+
+test('Markdown 只认可原帖明确的发布时间，不用导入日或导出时的相对时间',()=>{
+  assert.equal(parseClipper(clip('## 正文\n内容','published_at: "2025-03-01T21:45:00Z"')).date,'2025-03-01T21:45:00Z')
+  for (const field of ['date: 2025-05-06','Imported At: 2025-05-06','updated_at: 2025-05-06',
+    'publish_time: 昨天','publish_time: 2025-02-29','publish_time: 2025-01-01?token=private'])
+    assert.equal(parseClipper(clip('## 正文\n发布于 2025-01-01',field)).date,undefined)
 })
 
 test('redacts source parameters, media and controls even inside OCR', () => {

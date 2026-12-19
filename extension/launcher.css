@@ -1,12 +1,12 @@
 :root{
   color-scheme:light dark;
-  --paper:#fff;--ink:#191b21;--dim:#646978;--line:#e9eaf0;
-  --blue:#3457ed;--wash:#eef2ff;--soft:#f4f5f8;--error:#b3261e;
+  --paper:#fff;--ink:#24221f;--dim:#746c63;--line:#e8e2d9;
+  --accent:#b43f1f;--wash:#fcf0e7;--soft:#f6f2ed;--error:#b3261e;
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --paper:#18191d;--ink:#f5f6fb;--dim:#a9aebb;--line:#2c2e36;
-    --blue:#a6b7ff;--wash:#252e51;--soft:#26282f;--error:#ffb4aa;
+    --paper:#24211f;--ink:#fff8ec;--dim:#b8ada3;--line:#413a34;
+    --accent:#ff9c75;--wash:#402a20;--soft:#302b26;--error:#ffb4aa;
   }
 }
 *{box-sizing:border-box}
@@ -15,25 +15,24 @@ body{
   font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 header{display:flex;align-items:center;gap:7px;margin:0 20px;height:61px;border-bottom:1px solid var(--line)}
-header svg{width:24px;height:24px}
-strong{font-size:18px;letter-spacing:.02em}
-header span,small{font-size:12px;color:var(--dim)}
-header span{font-weight:500;margin-top:3px}
-small{margin-left:auto}
+header .mark{width:26px;height:auto}
+strong{font-family:"Songti SC","STSong",serif;font-size:20px;letter-spacing:.02em}
+small{margin-left:auto;font-size:12px;color:var(--dim)}
 main{display:grid;gap:3px;padding:10px}
 button{
   display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;
   cursor:pointer;color:inherit;font:inherit;text-align:left;
   padding:13px 11px;border:0;background:none;border-radius:12px;
 }
+button[hidden]{display:none}
 button:hover,button:focus-visible{background:var(--soft)}
-button:focus-visible{outline:2px solid var(--blue)}
+button:focus-visible{outline:2px solid var(--accent)}
 button:disabled{cursor:progress;opacity:.65}
 button span{color:var(--dim);font-size:13px}
 button b{display:block;font-size:15px;color:var(--ink);font-weight:600;margin-bottom:2px}
 button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icon{width:38px;padding:9px;border-radius:11px;background:var(--soft)}
-#search .icon{background:var(--wash);color:var(--blue)}
+#search .icon,#google .icon{background:var(--wash);color:var(--accent)}
 .arrow{width:16px;color:var(--dim)}
-button:is(:hover,:focus-visible) .arrow{color:var(--blue)}
-#error{margin:0 10px 8px;font-size:13px;color:var(--error)}
+button:is(:hover,:focus-visible) .arrow{color:var(--accent)}
+#error,#notice{margin:0 10px 8px;font-size:13px;color:var(--error)}

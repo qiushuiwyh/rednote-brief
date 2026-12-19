@@ -2,6 +2,7 @@
 // https://github.com/jackwener/OpenCLI/blob/main/clis/xiaohongshu/feed.js
 // https://github.com/jackwener/OpenCLI/blob/main/src/command-output.ts
 // https://github.com/ONEMULE/xhs-favorites/blob/main/src/extractors.js
+import {normalizeSocialDate,publicationFields} from './core.mjs'
 const invalid = () => new Error('未识别到有效的首页卡片，请检查 JSON 或 JSONL 导出文件。')
 
 function decode(text) {
@@ -38,17 +39,24 @@ export function parseFeed(text) {
   if (!Array.isArray(rows)) throw invalid()
 
   const cards = []
-  const seen = new Set()
+  const seen = new Map()
   for (const row of rows) {
     const key = favorites ? row?.note_id : row?.id
     if (typeof key !== 'string' || !/^[a-f0-9]{24}$/i.test(key)) continue
     const id = key.toLowerCase()
-    if (seen.has(id)) continue
-    seen.add(id)
-    cards.push({
+    const date=publicationFields.filter(key=>Object.hasOwn(row,key))
+      .map(key=>normalizeSocialDate(row[key],null)).find(Boolean)
+    const earlier=seen.get(id)
+    if (earlier) {
+      if (date && (!earlier.date || (!earlier.date.includes('T') && date.includes('T')))) earlier.date=date
+      continue
+    }
+    const card={
       id, title: label(row.title).slice(0,140), author: label(row.author).slice(0,50),
-      body: '', opened: false
-    })
+      body: '', opened: false, ...(date?{date}:{})
+    }
+    cards.push(card)
+    seen.set(id,card)
     if (cards.length === 100) break
   }
   if (!cards.length) throw invalid()

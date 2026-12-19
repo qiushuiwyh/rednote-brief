@@ -88,6 +88,35 @@ def strings(item, key):
     return values[:16]
 
 
+SOURCE_DATE = re.compile(
+    r"\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\d(?:\.\d{1,6})?"
+    r"(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00)))?", re.ASCII)
+
+
+def publication(item, platform):
+    """Only original source timestamps. Never infer a date from the job or file."""
+    date, kind = item.get("date", ""), item.get("dateKind", "")
+    if date == "" and kind == "":
+        return {}
+    if not isinstance(date, str) or not SOURCE_DATE.fullmatch(date):
+        raise ValueError
+    fmt = "%Y-%m-%d"
+    if "T" in date:
+        fmt += "T%H:%M:%S" + (".%f" if "." in date else "") + "%z"
+    datetime.strptime(date, fmt)  # Reject invalid calendar dates and clock times.
+    if platform == "wiki":
+        allowed = ("updated",)
+    elif platform == "github" and re.fullmatch(r"https://github\.com/[^/]+/[^/]+", item["url"]):
+        allowed = ("created",)
+    elif platform in ("zhihu", "xhs"):
+        allowed = ("", "published", "updated")
+    else:
+        allowed = ("", "published")
+    if kind not in allowed:
+        raise ValueError
+    return {"date": date, **({"dateKind": kind} if kind else {})}
+
+
 def brief(card):
     """Keep only the five display fields. Card text never adds lookup targets."""
     if not isinstance(card, dict) or type(card.get("eligible")) is not bool:
@@ -119,7 +148,7 @@ def note(item):
         ref = canonical(value)
         if ref and ref not in refs and len(refs) < 5:
             refs.append(ref)
-    result = {"id": item["id"].lower()}
+    result = {"id": item["id"].lower(), **publication(item, "xhs")}
     for key, size in (("title", 500), ("author", 150), ("body", 32000), ("ocr", 50000)):
         if key != "ocr" or key in item:
             result[key] = clean(item.get(key, ""), size, refs)
@@ -350,7 +379,7 @@ def topic_result(data, request):
         if (pid not in seen or len(url) > 4096 or not re.fullmatch("https://" + POST_LINK[pid], url)
                 or not re.fullmatch(r"[A-Za-z0-9_./#-]{1,180}", item["id"])):
             raise ValueError
-        pick = {"platform": pid, "id": item["id"], "url": url}
+        pick = {"platform": pid, "id": item["id"], "url": url, **publication(item, pid)}
         for key in ("title", "summary", "source", "kind", "why", "value", "author", "license", "coverage"):
             if key in item:
                 pick[key] = topic_text(item[key])
