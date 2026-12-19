@@ -1,4 +1,4 @@
-// Navigate from the actual single-action launcher through the opt-in path.
+// Exercise the same direct-open handler that the toolbar event invokes.
 // An isolated extension profile, with no account or external pages needed.
 const {chromium}=require('playwright')
 const path=require('node:path')
@@ -20,21 +20,28 @@ async function run(){
     const id=await ui.locator('extensions-item').filter({hasText:'半刻'}).first().getAttribute('id')
     const root='chrome-extension://'+id+'/'
     ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
-    const popup=await ctx.newPage()
-    await popup.setViewportSize({width:336,height:220})
-    await popup.emulateMedia({colorScheme:'dark'})
-    await popup.goto(root+'launcher.html')
-    await popup.waitForSelector('#search')
-    assert.deepEqual(await popup.locator('main button:visible b').allTextContents(),['关联搜索'])
-    assert.equal(await popup.locator('#read').count(),0)
-    assert.ok(!(await popup.innerText('body')).includes('小红书'))
     const out=process.env.HALFTICK_SHOTS
-    if(out)await popup.locator('body').screenshot({path:path.join(out,'launcher.png')})
+    const existing=await ctx.newPage()
+    await existing.goto(root+'search.html')
+    await existing.fill('#topic','保留已有搜索草稿')
+    assert.equal(await existing.evaluate(()=>chrome.action.getPopup({})), '')
+    assert.equal(await existing.evaluate(()=>chrome.runtime.getManifest().action.default_popup),undefined)
     const searchReady=ctx.waitForEvent('page')
-    await popup.click('#search')
+    await existing.evaluate(async()=>{await (await import('./action.mjs')).openSearch()})
     const search=await searchReady
     await search.waitForURL(root+'search.html')
     await search.waitForSelector('#topic')
+    assert.equal(await existing.inputValue('#topic'),'保留已有搜索草稿')
+    assert.equal(await search.inputValue('#topic'),'')
+    assert.equal(await search.evaluate(()=>document.activeElement.id),'topic')
+    await search.click('#guideButton')
+    await search.click('[data-guide=desktop]')
+    await search.waitForSelector('#copyShortcut')
+    await search.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copied=s}}}))
+    await search.click('#copyShortcut')
+    assert.equal(await search.evaluate(()=>window.copied),'./mac/create-shortcut.command --extension-id '+id)
+    await search.click('#guideStart')
+    await search.waitForSelector('#guide',{state:'hidden'})
     const request='帮我精读小红书里的帖子'
     const offer=search.locator('#readerOffer')
     assert.equal(await offer.isVisible(),false)
@@ -66,14 +73,13 @@ async function run(){
     await search.waitForSelector('#topic')
     await search.fill('#topic','如何做好时间管理')
     assert.equal(await offer.isVisible(),false)
-    await search.goto(root+'launcher.html')
-    assert.deepEqual(await search.locator('button:visible b').allTextContents(),['关联搜索'])
+    assert.equal(await search.evaluate(()=>chrome.action.getPopup({})), '')
     await search.goto(pathToFileURL(path.resolve(__dirname,'../关联搜索.html')).href)
     await search.fill('#topic',request)
     assert.equal(await offer.isVisible(),false)
     assert.deepEqual(errors,[])
     assert.deepEqual(requests,[])
-    console.log('PASS · 单一常驻入口、精读意图、无自动读取、选择不变、窄屏与网页版')
+    console.log('PASS · 图标直接打开搜索、保留旧草稿、桌面命令、精读意图、无自动读取、选择不变、窄屏与网页版')
   }finally{await ctx.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

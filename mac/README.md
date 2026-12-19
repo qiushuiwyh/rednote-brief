@@ -1,4 +1,16 @@
-# Mac 截图速读
+# 半刻的 Mac 工具
+
+## 桌面快捷方式
+
+只想试用时，直接[打开网页版](https://qiushuiwyh.github.io/rednote-brief/)。要在桌面放一个图标，解压[完整安装包](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/rednote-brief.zip)，在 Finder 中双击 `mac/create-shortcut.command`。脚本会在本机创建「半刻.app」，不会覆盖同名文件。
+
+- 安装过[本机助手](../bridge/README.md)时，快捷方式会打开 Chrome 扩展版的关联搜索。请使用已安装半刻的 Chrome 用户配置，并保留加载扩展的目录。
+- 尚未安装助手时，快捷方式会用默认浏览器打开网页版。若已装扩展但不使用助手，可以在项目根目录的终端执行 `./mac/create-shortcut.command --extension-id 扩展ID`。请将「扩展ID」替换成 `chrome://extensions` 显示的半刻 ID。
+- 希望始终打开网页版时，可执行 `./mac/create-shortcut.command --web`。更换入口或扩展 ID 时，先移走原来的快捷方式再创建。移除快捷方式不会卸载扩展或清空设置。
+
+快捷方式只记录目标地址，不包含登录信息。请勿分享本机生成的扩展版快捷方式，其他人的扩展 ID 可能不同。
+
+## 截图速读
 
 将自己选定的多张截图整理成一份 Markdown 阅读稿。需要 macOS 13 或更高版本的系统组件 Apple Vision 和 `osascript`，无需下载模型、安装开发工具或设置 API 密钥。
 
@@ -8,7 +20,7 @@
 
 脚本仅运行本机文字识别，不访问小红书，不登录账号，不主动联网。若存放在云盘同步目录，文件仍可能被系统同步。建议选择本地文件夹。
 
-## 命令行
+### 命令行
 
 在本目录运行以下命令。可以将图片从 Finder 拖到终端输入路径。需要固定截图顺序时按顺序指定路径。
 

@@ -466,3 +466,53 @@ dialog .row{gap:14px}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+
+/* Optional, directly linkable getting-started guide */
+#guide{width:min(758px,calc(100% - 28px));padding:0;max-height:92dvh;overscroll-behavior:contain}
+body:has(#guide[open]){overflow:hidden}
+.guideHero{position:relative;isolation:isolate;overflow:hidden;padding:25px 36px 30px;background:var(--paper);border-bottom:1px solid var(--line)}
+.guideHero:before{content:"";z-index:-1;position:absolute;width:368px;aspect-ratio:1;right:-155px;top:12px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 11px,var(--edge) 11px 12px);opacity:.77;mask-image:linear-gradient(90deg,transparent 0%,black 30%)}
+.guideMark,.guideActions,#guideSections button{display:flex;align-items:center}
+.guideMark{gap:8px;font:650 19px/1.35 var(--serif);letter-spacing:.06em}
+.guideMark span{font:600 10px/1.1 system-ui;letter-spacing:.19em;color:var(--muted);padding-top:4px}
+#closeGuide{display:grid;place-items:center;width:32px;height:32px;font:21px/1 system-ui;color:var(--body);border-radius:50%;border:1px solid var(--line);background:var(--card)}
+#guideTitle{font:650 clamp(25px,4.4vw,35px)/1.3 var(--serif);letter-spacing:.015em;margin:24px 0 12px}
+.guideHero p{ text-wrap:balance;max-width:min(510px,85%);color:var(--body);font-size:14px;line-height:1.85}
+.guideActions{margin-top:20px;gap:10px}
+.guideActions button{font-size:14px;min-height:39px}
+.guideBody{display:grid;grid-template-columns:164px minmax(0,1fr);gap:30px;padding:29px 36px 34px}
+#guideSections{display:flex;flex-direction:column;gap:5px}
+#guideSections button{gap:11px;color:var(--body);padding:12px;min-height:42px;border-radius:10px}
+#guideSections button:hover,#closeGuide:hover{background:var(--soft)}
+#guideSections button[aria-pressed=true]{color:var(--active);background:var(--wash);font-weight:620}
+#guideSections svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.guidePages{padding:6px 0 4px 27px;border-left:1px solid var(--line);font-size:14px;color:var(--body);line-height:1.75}
+.guidePages h3{font-size:18px;color:var(--ink);margin-bottom:11px}
+.guidePages p,.guidePages ol{margin-bottom:10px;text-wrap:pretty}
+.guidePages .guideTip{font-size:13px;color:var(--muted)}
+.guidePages ol{padding-left:1.45em}
+.guidePages li{margin-bottom:7px;padding-left:2px}
+.guidePages li::marker{color:var(--accent);font-weight:600}
+.guidePages code{font: .9em/1.4 ui-monospace,monospace;padding:1px 3px;background:var(--soft);border-radius:3px}
+.guidePages a,.guidePages .link{font-weight:580;font-size:13px;text-align:left}
+#installWeb{margin-bottom:15px}
+@media(max-width:685px){
+  .guideHero{padding:17px 21px 21px}
+  .guideHero:before{right:-274px;opacity:.46}
+  #guideTitle{margin-top:17px}
+  .guideHero p{font-size:13px;max-width:100%;line-height:1.7}
+  .guideActions{margin-top:15px;gap:8px}
+  .guideActions button{font-size:13px;padding-inline:12px}
+  .guideBody{display:block;padding:17px 21px 21px}
+  #guideSections{display:grid;grid-template-columns:1fr 1fr;gap:4px 7px}
+  #guideSections button{gap:7px;font-size:13px;padding:9px;min-height:38px}
+  .guidePages{border:0;border-top:1px solid var(--line);padding:18px 0 0;margin-top:14px;font-size:13px}
+  .guidePages h3{font-size:16px}
+}
+@media(max-width:380px){
+  .guideHero,.guideBody{padding-inline:15px}
+  #guideTitle{font-size:22px}
+  .guideActions button{font-size:12px;padding-inline:9px}
+  #guideSections button{gap:5px;padding:7px;font-size:12px}
+  #guideSections svg{width:16px;height:16px}
+}

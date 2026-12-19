@@ -1,0 +1,17 @@
+{
+  "name": "半刻 · Halftick",
+  "short_name": "半刻",
+  "lang": "zh-CN",
+  "description": "从你选择的来源搜资料，合并重复结果，保留最多五条精选和出处。",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f8f7f2",
+  "background_color": "#f8f7f2",
+  "icons": [
+    {"src": "./web192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./web512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "./web512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

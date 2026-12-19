@@ -38,6 +38,13 @@ def bundle(page='index', style='style', entry='popup'):
 if __name__ == "__main__":
     (root / "半刻.html").write_text(bundle(),encoding="utf8")
     search = bundle("search","search","search")
-    for target in (root / "关联搜索.html", root / "docs" / "index.html"):
-        target.parent.mkdir(exist_ok=True)
-        target.write_text(search, encoding="utf8")
+    (root / "关联搜索.html").write_text(search, encoding="utf8")
+    # Only the hosted edition loads the install manifest and icon assets.
+    hosted = search.replace("img-src data:;", "manifest-src 'self'; img-src 'self' data:;", 1)
+    hosted = hosted.replace("</head>", """<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./web192.png">
+<meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191715" media="(prefers-color-scheme: dark)">
+</head>""", 1)
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs" / "index.html").write_text(hosted, encoding="utf8")

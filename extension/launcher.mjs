@@ -1,14 +1,17 @@
+import {openSearch} from './action.mjs'
 const search=document.querySelector('#search')
-search.addEventListener('click',async()=>{
+async function startSearch(){
   search.disabled=true
   try{
-    await chrome.tabs.create({url:chrome.runtime.getURL('search.html')})
+    await openSearch()
     window.close()
   }catch{
+    document.body.hidden=false
     search.disabled=false
     document.querySelector('#error').hidden=false
   }
-})
+}
+search.addEventListener('click',startSearch)
 
 // This function is serialized into the active tab only after a separate click.
 function googleSelection(query){
@@ -45,8 +48,7 @@ function googleSelection(query){
   return entries
 }
 
-async function googleTab(){
-  const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+async function googleTab(tab){
   if(!tab?.url||tab.pendingUrl||!Number.isInteger(tab.id))return
   const page=new URL(tab.url)
   const query=page.searchParams.get('q')
@@ -58,17 +60,26 @@ async function googleTab(){
   }
 }
 async function enableGoogle(){
-  const source=await googleTab()
-  if(!source)return
+  // The originating page may have closed or been discarded. A stale popup
+  // should behave like the normal toolbar action, without a second click.
+  const active=async()=>(await chrome.tabs.query({active:true,currentWindow:true}))[0]
+  const tab=await active()
+  const source=await googleTab(tab)
+  if(!source){
+    if(await chrome.tabs.getCurrent())return // Manually opened as a tab, not a click.
+    if(Number.isInteger(tab?.id))await chrome.action.setPopup({tabId:tab.id,popup:''}).catch(()=>{})
+    return startSearch()
+  }
   const button=document.querySelector('#google'), notice=document.querySelector('#notice')
   button.hidden=false
+  document.body.hidden=false
   button.addEventListener('click',async()=>{
     const manual='未读到可用的普通网页摘要。请手动复制结果，粘贴到半刻。'
     let message=manual
     button.disabled=true
     notice.hidden=true
     try{
-      const current=await googleTab()
+      const current=await googleTab(await active())
       if(current?.tabId!==source.tabId||current.query!==source.query){
         button.hidden=true
         return
@@ -95,13 +106,4 @@ async function enableGoogle(){
     }
   })
 }
-enableGoogle().catch(()=>{})
-
-// The source count is optional. Search always works without it.
-try{
-  const {topicSources}=await chrome.storage.local.get('topicSources')
-  if(Array.isArray(topicSources)){
-    const count=new Set(topicSources.filter(s=>typeof s==='string'&&s.trim())).size
-    if(count)document.querySelector('#sources').textContent='已选 '+count+' 个来源'
-  }
-}catch{}
+enableGoogle().catch(()=>{document.body.hidden=false})

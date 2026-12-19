@@ -2,11 +2,42 @@
 
 **跨平台搜索，把注意力留给值得读的内容。**
 
-写下一个问题，从你选的来源里挑出最多 5 条，按阅读推荐分排列。每条都保留出处。连接本机 Codex 后，还能逐条读中文摘要、比较不同观点，把建议变成今天就能开始的计划。
+半刻是一款开源的跨平台搜索和阅读工具。你提出一个问题，选择来源，半刻合并重复结果，保留最多 5 条精选和原文链接。想读多深、花多少时间，由你决定。
 
-[直接试用网页版](https://qiushuiwyh.github.io/rednote-brief/)　·　[看 30 秒示例](https://qiushuiwyh.github.io/rednote-brief/#demo)　·　[下载 Chrome 扩展和本机助手](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/rednote-brief.zip)　·　[下载独立搜索页](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/search.html)
+**[打开半刻](https://qiushuiwyh.github.io/rednote-brief/)**　·　[使用指南](https://qiushuiwyh.github.io/rednote-brief/#intro)　·　[看 30 秒示例](https://qiushuiwyh.github.io/rednote-brief/#demo)
 
-<img src="docs/home.png" alt="半刻搜索页，可直接提问或调整来源。" width="940">
+## 第一次用半刻
+
+**先试网页版。** 不用注册、下载代码或配置密钥。打开[搜索页](https://qiushuiwyh.github.io/rednote-brief/)，输入「KV Cache 是什么？」，点搜索。点推荐分能看到入选理由，点标题能回到原文。换个问题时，点来源数量就能调整搜索范围。
+
+| 你想做什么 | 从哪里开始 |
+| --- | --- |
+| 搜公开资料，挑出值得读的几条 | [网页版](https://qiushuiwyh.github.io/rednote-brief/)支持 GitHub、Hacker News、维基百科和 Stack Overflow。Google 结果可手动带入。 |
+| 对比多个社交平台的经验 | [安装 Chrome 扩展](#install)，按需选择小红书、知乎或 X。 |
+| 让 AI 总结、举例或制定计划 | 在 Mac 上为扩展[接入本机 Codex](#codex)，使用自己的登录和额度。 |
+| 从桌面一键打开 | 选择[网页版或 Mac 扩展版快捷方式](#desktop)。 |
+
+网页按规则摘取原文、排序并生成提问提示词。示例用虚构材料展示深读效果，不调用模型。
+
+[![半刻使用指南，含网页版、扩展、深读和桌面入口](docs/guide.png)](https://qiushuiwyh.github.io/rednote-brief/#intro)
+
+<a id="install"></a>
+## 安装 Chrome 扩展
+
+1. 在电脑上[下载半刻 ZIP](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/rednote-brief.zip)，解压到你准备长期保留的文件夹。日常使用扩展无需编译。
+2. 把 \`chrome://extensions\` 粘贴到 Chrome 地址栏，开启「开发者模式」。点「加载已解压的扩展程序」，选中解压目录内含有 \`manifest.json\` 的 **\`extension\` 文件夹**。[Chrome 安装图解](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+3. 在 Chrome 的扩展菜单中固定半刻。**点工具栏图标，直接打开关联搜索。** 旧标签页和草稿会保留。只有你主动从半刻打开 Google 并准备带回结果时，相应标签页才会临时显示带回选项。
+4. 若想搜社交平台，点来源数量勾选所需平台，按提示在原站登录即可。更新时在同一目录替换文件，再到 Chrome 扩展页点重新加载。
+
+**权限与偏好**　小红书的读取功能使用持续站点权限。小红书的本地兴趣学习默认开启，可在[精读页](#小红书推荐精读)的「每日精读与兴趣学习」关闭。知乎和 X 在选择后按需请求站点权限。只用公开搜索时可以一直使用网页版。
+
+<a id="desktop"></a>
+## 桌面快捷方式
+
+- **网页版**　用电脑 Chrome 打开[半刻主页](https://qiushuiwyh.github.io/rednote-brief/)。从「⋮ → 投放、保存和分享 → 将网页安装为应用」进入。有安装提示时，也可以在[桌面指南](https://qiushuiwyh.github.io/rednote-brief/#desktop)里直接安装。搜索仍需联网，网页不会接入本机 Codex。[Chrome 使用说明](https://support.google.com/chrome/answer/9658361?hl=zh-Hans)
+- **Mac 扩展版**　安装本机助手后，双击解压目录里的 [mac/create-shortcut.command](mac/create-shortcut.command)，桌面会出现「半刻.app」。它会用 Chrome 打开扩展。若未连接助手，双击脚本默认创建网页版入口。已经装好扩展但不想装助手时，可从扩展内的「使用指南 → 桌面快捷方式」复制命令，在解压目录的终端执行。[Mac 详细说明](mac/README.md#桌面快捷方式)
+
+需要单文件版本时可以[下载独立搜索页](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/search.html)。打开后即可输入问题，检索时仍需联网。
 
 ## [为什么做「半刻」？](https://qiushuiwyh.github.io/rednote-brief/#about)
 
@@ -23,7 +54,7 @@
 ## 关联搜索
 
 1. **写下问题。** 例如「如何做好注意力管理」，点「搜索偏好」，在「我更关心」填「工作时少被消息打断」。网页默认选择 GitHub、Hacker News 和维基百科，可以直接搜索。点来源数量调整范围，在「搜索偏好」中可核对检索词和改写英文用词。窄屏点来源旁的滑杆图标。
-2. **按需加入社交平台。** 在电脑 Chrome 的 `chrome://extensions` 开启开发者模式，点击「加载已解压的扩展程序」，选中解压后的 `extension` 目录。打开「半刻 → 关联搜索」，勾选需要的平台，点「确认来源」或直接搜索。知乎与 X 首次使用时按需申请站点权限。登录请到平台官网完成。小红书推荐精读需要持续的站点权限。
+2. **按需加入社交平台。** 在电脑 Chrome 的 `chrome://extensions` 开启开发者模式，点击「加载已解压的扩展程序」，选中解压后的 `extension` 目录。点击半刻扩展图标，勾选需要的平台，点「确认来源」或直接搜索。知乎与 X 首次使用时按需申请站点权限。登录请到平台官网完成。小红书推荐精读需要持续的站点权限。
 3. **按时间挑选。** 选择 15 秒、30 秒或 1 分钟，先看排在前面的内容。点推荐分查看分项与理由，点标题回原文。有行动计划时，点「分几步执行」展开具体步骤。可切换时长、展开其余精选或导出简报。时间按字数和阅读速度估算。
 4. **继续追问。** 在建议旁点「生成 Prompt」，可以编辑、复制并带着出处继续提问。半刻不会自动执行。要自动归纳精选，请在 Mac 扩展里启用 [Codex 深读](#codex)。
 
@@ -80,7 +111,7 @@
 /usr/bin/python3 -IB bridge/install.py --extension-id abcdefghijklmnopabcdefghijklmnop
 ```
 
-打开「半刻 → 关联搜索」，选好来源，开启「Codex 深读」，输入问题后点「搜索并解读」。浏览器先显示筛出的材料，再补上每条中文摘要、阅读价值和整体结论。可随时停止深读。连接失败、超时或引用编号不匹配时保留普通结果。没有入选材料时，模型回答会标明缺少本轮来源支持。
+点击半刻扩展图标，选好来源，开启「Codex 深读」，输入问题后点「搜索并解读」。浏览器先显示筛出的材料，再补上每条中文摘要、阅读价值和整体结论。可随时停止深读。连接失败、超时或引用编号不匹配时保留普通结果。没有入选材料时，模型回答会标明缺少本轮来源支持。
 
 | 你输入 | 深读的侧重点 |
 | --- | --- |
@@ -121,15 +152,15 @@
 
 ## 小红书推荐精读
 
-Chrome 弹窗平时只显示「关联搜索」。在关联搜索框输入「精读小红书」或「帮我精读小红书里的帖子」，下方才会出现「小红书精读」。点击「打开」，选择同一窗口中已打开的推荐页、搜索结果或笔记，再点「读取所选页面」。没有可用页面时，可以主动打开小红书。
+点击 Chrome 工具栏的半刻图标即可进入关联搜索。在关联搜索框输入「精读小红书」或「帮我精读小红书里的帖子」，下方才会出现「小红书精读」。点击「打开」，选择同一窗口中已打开的推荐页、搜索结果或笔记，再点「读取所选页面」。没有可用页面时，可以主动打开小红书。
 
 这个选项由扩展在本机识别。输入指令不会自动读帖，也不会改变已选来源。只勾选小红书或提到它时，仍然可以照常搜索。手动导入、图片识字和每日精读仍保留。
 
 只想整理已有材料，也可[下载完全离线的阅读器](https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/reader.html)，打开后点「看看 30 秒示例」。旧仓库地址和下载链接继续有效。
 
-<details><summary>查看常驻入口和按需出现的精读选项</summary>
+<details><summary>查看关联搜索和按需出现的精读选项</summary>
 
-<img src="docs/launcher.png" alt="扩展默认只有关联搜索" width="336">
+<img src="docs/home.png" alt="点击工具栏图标后直达关联搜索" width="720">
 
 <img src="docs/reader-offer.png" alt="在关联搜索中明确输入精读小红书后出现的选项" width="720">
 
@@ -247,6 +278,7 @@ python3 -IB -m unittest discover -s tests
 /usr/bin/python3 -IB -m unittest discover -s bridge
 node tests/search.cjs
 node tests/launcher.cjs
+node tests/guide.cjs
 node tests/google.cjs
 node tests/google-tab.cjs
 node tests/google-flow.cjs

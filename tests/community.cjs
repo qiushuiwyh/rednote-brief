@@ -241,9 +241,9 @@ async function main(){
     await fs.writeFile(path.join(root,'manifest.json'),JSON.stringify({
       manifest_version:3,name:'Test Community',version:'1.0.0',
       permissions:['storage','scripting'],host_permissions:[xhs+'/*',zhihu+'/*',x+'/*'],
-      background:{service_worker:'feedback.mjs',type:'module'}
+      action:{},background:{service_worker:'feedback.mjs',type:'module'}
     }))
-    for(const name of ['community','core','slides','reader','feedback','interest'])await fs.copyFile(path.resolve(__dirname,'../extension/'+name+'.mjs'),path.join(root,name+'.mjs'))
+    for(const name of ['community','core','slides','reader','feedback','interest','action'])await fs.copyFile(path.resolve(__dirname,'../extension/'+name+'.mjs'),path.join(root,name+'.mjs'))
     await fs.writeFile(path.join(root,'search.html'),'<!doctype html><title>Community test</title>')
     ctx=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,executablePath:process.env.CHROME_BIN||undefined,
       args:['--disable-background-networking','--disable-gpu','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND',

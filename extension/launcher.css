@@ -17,7 +17,6 @@ body{
 header{display:flex;align-items:center;gap:7px;margin:0 20px;height:61px;border-bottom:1px solid var(--line)}
 header .mark{width:26px;height:26px;flex:none}
 strong{font-family:"Songti SC","STSong",serif;font-size:20px;letter-spacing:.02em}
-small{margin-left:auto;font-size:12px;color:var(--dim)}
 main{display:grid;gap:3px;padding:10px}
 button{
   display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;

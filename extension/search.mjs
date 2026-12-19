@@ -1,3 +1,4 @@
+import {setupGuide} from './guide.mjs'
 import {setupChoices,efforts,details} from './choices.mjs'
 import {understand,readingPrompt,localInsight,wantsNoteReader} from './intent.mjs'
 import {agentStatus,agentCall,agentReason,readPacket,enrichedTerms,platformTerm,attachReading} from './partner.mjs'
@@ -69,7 +70,7 @@ function notify(msg){
 }
 function show(screen){
   for(const id of ['compose','working','result'])$(id).hidden=id!==screen
-  for(const id of ['sample','about','repo'])$(id).hidden=screen!=='compose'
+  for(const id of ['sample','about','guideButton','repo'])$(id).hidden=screen!=='compose'
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
@@ -93,7 +94,7 @@ function updateChecks(){
   $('connection').textContent=checking?'正在确认平台状态，请勿关闭页面':'已选 '+pending.length+' 个来源'
   $('connect').disabled=checking||!pending.length
   $('connect').textContent=checking?'检查中…':'确认来源'
-  $('back').disabled=$('selected').disabled=$('sample').disabled=checking
+  $('back').disabled=$('selected').disabled=$('sample').disabled=$('guideButton').disabled=checking
   $('submit').disabled=checking||!pending.length
   preview()
 }
@@ -123,7 +124,7 @@ function setup(draft){
     $('platforms').append(title,group)
   }
   if(!ext){
-    $('privacy').replaceChildren('还想搜小红书、知乎或 X？',link('安装 Chrome 扩展 ↗','https://github.com/qiushuiwyh/rednote-brief#readme'))
+    $('privacy').replaceChildren('还想搜小红书、知乎或 X？',link('安装 Chrome 扩展 ↗','https://qiushuiwyh.github.io/rednote-brief/#install'))
     $('privacy').lastChild.className='link'
   }
   updateChecks()
@@ -199,10 +200,40 @@ function describeQueries(root,entries){
 
 // A foreground, user-initiated search. Keep the return address in the
 // originating tab only. Never send a saved focus or an agent-generated term.
-let googleRows=[],googleTab,googleTopic=''
+let googleRows=[],googleTab,googleTopic='',googleRequest=0,googleLoaded=false
+function updateGoogleClear(){
+  $('googleClear').hidden=!googleRows.length&&!Number.isInteger(googleTab)
+  $('googleClear').textContent=googleRows.length?'清空结果':'取消带回'
+}
+// Limit the two-choice popup to the one Google tab opened from this page.
+// A normal click always opens search and never inspects the current webpage.
+function endGoogleReturn(){
+  googleRequest++
+  if(Number.isInteger(googleTab))chrome.action.setPopup({tabId:googleTab,popup:''}).catch(()=>{})
+  googleTab=undefined
+  googleLoaded=false
+  updateGoogleClear()
+}
+function enableGoogleReturn(tabId){
+  // Chrome clears tab-specific action state when a navigation commits.
+  if(tabId!==googleTab||googleLoaded)return
+  googleLoaded=true
+  chrome.action.setPopup({tabId,popup:'launcher.html'}).catch(()=>{
+    if(googleTab===tabId)notify('请手动复制 Google 结果，粘贴到半刻。')
+  })
+}
+if(ext){
+  window.addEventListener('pagehide',endGoogleReturn)
+  chrome.tabs.onRemoved.addListener(id=>{if(id===googleTab)endGoogleReturn()})
+  chrome.tabs.onUpdated.addListener((id,change)=>{
+    if(id!==googleTab)return
+    if(change.status==='complete')enableGoogleReturn(id)
+    if(change.status==='loading'&&googleLoaded)endGoogleReturn()
+  })
+}
 function showGoogle(rows,message=''){
   googleRows=rows
-  $('googleClear').hidden=!rows.length
+  updateGoogleClear()
   $('googlePaste').value=''
   $('googleStatus').textContent=message||(rows.length?'已选 '+rows.length+' 条网页摘要。确认后点搜索，一起筛选。':'')
   $('googleList').replaceChildren(...rows.map(row=>{
@@ -216,7 +247,7 @@ function showGoogle(rows,message=''){
 function updateGoogle(enabled,topic){
   $('googlePanel').hidden=!enabled||!$('setup').hidden
   if(topic!==googleTopic||(!enabled&&$('setup').hidden)){
-    googleTab=undefined
+    endGoogleReturn()
     googleTopic=topic
     showGoogle([])
   }
@@ -234,7 +265,7 @@ function acceptGoogle(rows){
   showGoogle([...merged.values()].slice(0,10).map((row,i)=>({...row,id:'google-'+(i+1)})),
     merged.size>10?'已保留前 10 条，可移除不需要的内容。':'')
 }
-$('googleClear').onclick=()=>{googleTab=undefined;showGoogle([])}
+$('googleClear').onclick=()=>{endGoogleReturn();showGoogle([])}
 $('googlePaste').onpaste=event=>{
   event.preventDefault()
   const data=event.clipboardData
@@ -245,9 +276,14 @@ $('googleOpen').onclick=async()=>{
   if(!topic||!selected.includes('google'))return
   const url='https://www.google.com/search?q='+encodeURIComponent(topic)
   if(!ext){window.open(url,'_blank','noopener,noreferrer');return}
+  endGoogleReturn()
+  const request=googleRequest
   try{
     const tab=await chrome.tabs.create({url})
-    if(topic===googleTopic)googleTab=tab.id
+    if(request!==googleRequest||topic!==googleTopic||!Number.isInteger(tab.id))return
+    googleTab=tab.id
+    updateGoogleClear()
+    if((await chrome.tabs.get(tab.id)).status==='complete')enableGoogleReturn(tab.id)
   }catch{notify('未能打开 Google。也可以直接粘贴结果。')}
 }
 if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
@@ -261,6 +297,7 @@ if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(msg.type!=='google-selection'||googleTopic!==msg.query||!Array.isArray(msg.entries))return
   const rows=parseGoogleResults('','',msg.entries)
   acceptGoogle(rows)
+  if(rows.length)endGoogleReturn()
   chrome.tabs.getCurrent().then(tab=>reply({ok:!!rows.length,count:rows.length,tabId:tab?.id})).catch(()=>reply({ok:false}))
   return true
 })
@@ -597,10 +634,11 @@ function showAnswer(data){
   const noAccess=sources.every(s=>!isReady(s))
   const local=!pending&&!data.insight&&picks.length?localInsight(data):null
   const insight=data.insight||local
-  const mode=demo?'演示 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
+  const mode=demo?'深读示例 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
     pending?(picks.length?'精选已到 · 正在解读':'正在解答'):data.plan?'Codex 拆词 · 本地整理':'本地整理'
   const level=data.insight&&data.effort?' · '+[data.modelName,efforts[data.effort][0]+'强度',
     details[data.detail]?.[0]].filter(Boolean).join(' · '):''
+  $('againText').textContent=demo?'自己试搜':'新搜索'
   $('reportLabel').textContent=mode+level+'　/　'+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
   $('foot').textContent=demo?'演示未联网':data.insight?'本机 Codex · 已完成':data.requested?'已请求 Codex':'本地整理'
   $('change').disabled=$('again').disabled=!!pending
@@ -634,7 +672,7 @@ function showAnswer(data){
     li.append(node('b','',number(i+1)+'　'+step.when),node('p','',step.action),node('small','','验收　'+step.check))
     return li
   }))
-  $('method').textContent=demo?'内容仅作功能演示，未调用模型。':data.insight&&!picks.length?'Codex 根据通用知识回答，缺少本轮来源佐证。':data.insight?
+  $('method').textContent=demo?'这是模拟的扩展版深读，未联网或调用模型。网页版可直接搜索公开来源。':data.insight&&!picks.length?'Codex 根据通用知识回答，缺少本轮来源佐证。':data.insight?
     'Codex 依据本轮摘录归纳，可能出错。点击依据查看相应卡片，展开摘录核对。':
     '本地按主题摘句，保留原文语言。时间按字数估算。帖子及项目自述未经独立核实。'
   $('copy').disabled=$('download').disabled=!!pending||(!picks.length&&!insight)
@@ -761,6 +799,7 @@ function sample(){
   render(report)
 }
 $('sample').onclick=sample
+const guide=setupGuide({ext,demo:sample})
 const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
 async function finishJob(data,error){
   const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage','date','dateKind']
@@ -812,4 +851,6 @@ else if(location.hash==='#demo')sample()
 else{
   compose()
   if(location.hash==='#about')$('story').showModal()
+  else if(ext&&!location.hash)$('topic').focus({preventScroll:true})
+  else guide.fromHash()
 }

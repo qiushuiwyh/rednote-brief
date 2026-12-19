@@ -1,6 +1,8 @@
 import {learn} from './interest.mjs'
 import {pruneSeen} from './core.mjs'
 import {watchCommunityTabs} from './community.mjs'
+import {openSearch} from './action.mjs'
+chrome.action.onClicked.addListener(openSearch)
 watchCommunityTabs()
 chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'})
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{

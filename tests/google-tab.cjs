@@ -14,7 +14,7 @@ async function main(){
     await context.route('**/*',async route=>{
       const href=route.request().url()
       if(href===google)return route.fulfill({contentType:'text/html',body:'<!doctype html><main id="rso"></main>'})
-      if(/^https:\/\/popup\.invalid\/(?:launcher\.(?:html|mjs|css)|google\.mjs|mark\.svg)$/.test(href))
+      if(/^https:\/\/popup\.invalid\/(?:launcher\.(?:html|mjs|css)|google\.mjs|action\.mjs|mark\.svg)$/.test(href))
         return route.fulfill({path:path.join(__dirname,'../extension',path.basename(href)),
           ...(href.endsWith('.mjs')?{contentType:'application/javascript'}:{})})
       unexpected.push(href)
@@ -34,9 +34,10 @@ async function main(){
       window.reply={ok:true,count:1,tabId:93}
       window.close=()=>calls.push('close')
       window.chrome={
-        tabs:{query:async()=>[active],update:async(id,options)=>calls.push({id,options})},
-        storage:{local:{get:async()=>({})}},
-        runtime:{sendMessage:async msg=>{
+        action:{setPopup:async opts=>calls.push({popup:opts})},
+        tabs:{query:async()=>[active],getCurrent:async()=>undefined,
+          create:async opts=>calls.push({create:opts}),update:async(id,options)=>calls.push({id,options})},
+        runtime:{getURL:path=>'chrome-extension://mock/'+path,sendMessage:async msg=>{
           if(msg.type==='google-pending'){
             probes.push(msg)
             return pending
@@ -101,12 +102,14 @@ async function main(){
       'https://www.google.com/search?q=unrelated','https://www.xiaohongshu.com/explore']){
       await popup.goto('about:blank')
       await popup.goto(launcher+'#'+url)
+      await popup.waitForFunction(()=>calls.includes('close'))
       assert.equal(await popup.isVisible('#google'),false)
-      assert.ok(await popup.isVisible('#search'))
+      assert.equal(await popup.isVisible('#search'),false)
       assert.equal(await popup.locator('#read').count(),0)
-      assert.equal(await popup.locator('main button:visible').count(),1)
+      assert.equal(await popup.locator('main button:visible').count(),0)
       assert.deepEqual(await popup.evaluate(()=>probes),url.endsWith('q=unrelated')?[{type:'google-pending',tabId:51}]:[])
-      assert.deepEqual(await popup.evaluate(()=>calls),[])
+      assert.deepEqual(await popup.evaluate(()=>calls),[
+        {popup:{tabId:51,popup:''}},{create:{url:'chrome-extension://mock/search.html'}},'close'])
     }
     assert.deepEqual(unexpected,[])
     assert.deepEqual(errors,[])

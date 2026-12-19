@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://api.stackexchange.com https://hn.algolia.com https://zh.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>半刻 Halftick · 跨平台搜索</title>
 <meta name="description" content="写下一个问题，从多个平台选出最多 5 条值得读的内容。看摘要、用途与出处，接入 Codex 还能获得解释或行动计划。">
 <style>/* The web page and the extension use the same offline type and colour system. */
@@ -470,17 +470,72 @@ dialog .row{gap:14px}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
-</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" type="image/svg+xml"></head>
+
+/* Optional, directly linkable getting-started guide */
+#guide{width:min(758px,calc(100% - 28px));padding:0;max-height:92dvh;overscroll-behavior:contain}
+body:has(#guide[open]){overflow:hidden}
+.guideHero{position:relative;isolation:isolate;overflow:hidden;padding:25px 36px 30px;background:var(--paper);border-bottom:1px solid var(--line)}
+.guideHero:before{content:"";z-index:-1;position:absolute;width:368px;aspect-ratio:1;right:-155px;top:12px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 11px,var(--edge) 11px 12px);opacity:.77;mask-image:linear-gradient(90deg,transparent 0%,black 30%)}
+.guideMark,.guideActions,#guideSections button{display:flex;align-items:center}
+.guideMark{gap:8px;font:650 19px/1.35 var(--serif);letter-spacing:.06em}
+.guideMark span{font:600 10px/1.1 system-ui;letter-spacing:.19em;color:var(--muted);padding-top:4px}
+#closeGuide{display:grid;place-items:center;width:32px;height:32px;font:21px/1 system-ui;color:var(--body);border-radius:50%;border:1px solid var(--line);background:var(--card)}
+#guideTitle{font:650 clamp(25px,4.4vw,35px)/1.3 var(--serif);letter-spacing:.015em;margin:24px 0 12px}
+.guideHero p{ text-wrap:balance;max-width:min(510px,85%);color:var(--body);font-size:14px;line-height:1.85}
+.guideActions{margin-top:20px;gap:10px}
+.guideActions button{font-size:14px;min-height:39px}
+.guideBody{display:grid;grid-template-columns:164px minmax(0,1fr);gap:30px;padding:29px 36px 34px}
+#guideSections{display:flex;flex-direction:column;gap:5px}
+#guideSections button{gap:11px;color:var(--body);padding:12px;min-height:42px;border-radius:10px}
+#guideSections button:hover,#closeGuide:hover{background:var(--soft)}
+#guideSections button[aria-pressed=true]{color:var(--active);background:var(--wash);font-weight:620}
+#guideSections svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.guidePages{padding:6px 0 4px 27px;border-left:1px solid var(--line);font-size:14px;color:var(--body);line-height:1.75}
+.guidePages h3{font-size:18px;color:var(--ink);margin-bottom:11px}
+.guidePages p,.guidePages ol{margin-bottom:10px;text-wrap:pretty}
+.guidePages .guideTip{font-size:13px;color:var(--muted)}
+.guidePages ol{padding-left:1.45em}
+.guidePages li{margin-bottom:7px;padding-left:2px}
+.guidePages li::marker{color:var(--accent);font-weight:600}
+.guidePages code{font: .9em/1.4 ui-monospace,monospace;padding:1px 3px;background:var(--soft);border-radius:3px}
+.guidePages a,.guidePages .link{font-weight:580;font-size:13px;text-align:left}
+#installWeb{margin-bottom:15px}
+@media(max-width:685px){
+  .guideHero{padding:17px 21px 21px}
+  .guideHero:before{right:-274px;opacity:.46}
+  #guideTitle{margin-top:17px}
+  .guideHero p{font-size:13px;max-width:100%;line-height:1.7}
+  .guideActions{margin-top:15px;gap:8px}
+  .guideActions button{font-size:13px;padding-inline:12px}
+  .guideBody{display:block;padding:17px 21px 21px}
+  #guideSections{display:grid;grid-template-columns:1fr 1fr;gap:4px 7px}
+  #guideSections button{gap:7px;font-size:13px;padding:9px;min-height:38px}
+  .guidePages{border:0;border-top:1px solid var(--line);padding:18px 0 0;margin-top:14px;font-size:13px}
+  .guidePages h3{font-size:16px}
+}
+@media(max-width:380px){
+  .guideHero,.guideBody{padding-inline:15px}
+  #guideTitle{font-size:22px}
+  .guideActions button{font-size:12px;padding-inline:9px}
+  #guideSections button{gap:5px;padding:7px;font-size:12px}
+  #guideSections svg{width:16px;height:16px}
+}
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./web192.png">
+<meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191715" media="(prefers-color-scheme: dark)">
+</head>
 <body>
 <header><div class="rail">
  <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" width="32" height="32" alt="">半刻</div>
  <template id="gitIcon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.12.78-.24.78-.55v-2.14c-3.22.7-3.9-1.36-3.9-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.04-.72.08-.7.08-.7 1.16.09 1.77 1.19 1.77 1.19 1.03 1.75 2.7 1.24 3.36.95.1-.74.4-1.24.73-1.53-2.57-.29-5.26-1.28-5.26-5.7 0-1.26.46-2.3 1.2-3.1-.12-.29-.53-1.46.12-3.05 0 0 .97-.32 3.16 1.18a11.1 11.1 0 0 1 5.77 0c2.19-1.5 3.16-1.18 3.16-1.18.65 1.59.24 2.76.12 3.05.75.8 1.2 1.84 1.2 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.06.78 2.13v3.14c0 .31.2.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></svg></template>
  <div class="spacer"></div>
+ <button class="toplink" id="guideButton" aria-haspopup="dialog">使用指南</button>
  <button class="toplink" id="about" aria-haspopup="dialog">关于半刻</button>
  <button class="outline" id="sample"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="m8.5 7 4.4 3-4.4 3Z" fill="currentColor" stroke-linejoin="round"/></svg>看示例</button>
  <a id="repo" href="https://github.com/qiushuiwyh/rednote-brief" target="_blank" aria-label="GitHub 项目主页" rel="noopener noreferrer"></a>
  <button class="outline" id="change" hidden>调整来源</button>
- <button class="dark" id="again" hidden>新搜索 <span>＋</span></button>
+ <button class="dark" id="again" hidden><span id="againText">新搜索</span> <span>＋</span></button>
 </div></header>
 <main>
 <section id="compose" hidden>
@@ -620,6 +675,63 @@ dialog .row{gap:14px}
     </aside>
   </div>
 </section>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="guideHero">
+    <div class="row">
+      <div class="guideMark"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0iY3VycmVudENvbG9yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWNiuWIuyBIYWxmdGljayI+CjxzdHlsZT5zdmd7Y29sb3I6I2I2NDIyNH1AbWVkaWEocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayl7c3Zne2NvbG9yOiNmZjk4NmZ9fTwvc3R5bGU+CjxnIHRyYW5zZm9ybT0icm90YXRlKDMxIDQ4IDQ4KSI+CiA8cGF0aCBkPSJNNDQgNS4yYTQzIDQzIDAgMCAwIDAgODUuNlY1LjJaIi8+CiA8cGF0aCBkPSJNNTIgOTAuOEE0MyA0MyAwIDAgMCA5MSA1MEg1MloiLz4KIDxwYXRoIGQ9Ik01MiA1LjJBNDMgNDMgMCAwIDEgOTAuMyA0MEg3NEEyNyAyNyAwIDAgMCA1MiAyMS4zWiIvPgogPC9nPgo8L3N2Zz4=" alt="" width="25" height="25">半刻 <span>HALFTICK</span></div>
+      <button id="closeGuide" aria-label="关闭使用指南" autofocus>×</button>
+    </div>
+    <h2 id="guideTitle">没空刷完，先读这几条。</h2>
+    <p>写下一个问题，选几个你信任的来源。<br>半刻跨平台搜索，合并重复内容，留下最多 5 条精选和原文链接。</p>
+    <div class="guideActions">
+      <button class="dark" id="guideStart">开始搜索 <span aria-hidden="true">→</span></button>
+      <button class="outline" id="guideDemo"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16"><path d="M4 2.5 13 8l-9 5.5Z" fill="currentColor"/></svg>看 30 秒示例</button>
+    </div>
+  </div>
+  <div class="guideBody">
+    <div id="guideSections" role="group" aria-label="使用方式">
+      <button data-guide="intro" aria-controls="guideWeb" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18 8-9 0-18"/></svg>网页版</button>
+      <button data-guide="install" aria-controls="guideExtension" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h6a2.5 2.5 0 1 1 5 0h5v5a2.5 2.5 0 1 1 0 5v6h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 0 0-5Z"/></svg>Chrome 扩展</button>
+      <button data-guide="codex" aria-controls="guideCodex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10 4q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9ZM19 1q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z"/></svg>Codex 深读</button>
+      <button data-guide="desktop" aria-controls="guideDesktop" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg>桌面快捷方式</button>
+    </div>
+    <div class="guidePages">
+      <section id="guideWeb">
+        <h3>打开就能搜，无需注册或下载</h3>
+        <p>默认搜 GitHub、Hacker News 和维基百科。点来源数量可调整。</p>
+        <p>选 15 秒、30 秒或 1 分钟。点推荐分看入选理由，点标题读原文。</p>
+        <p class="guideTip">网页可以摘取原文、生成提问提示词。示例用虚构材料演示扩展版的 AI 解读。</p>
+        <button id="guideTry" class="link">试填「KV Cache 是什么？」 →</button>
+        <a id="guideWebLink" hidden href="https://qiushuiwyh.github.io/rednote-brief/" target="_blank" rel="noopener noreferrer">打开网页版 ↗</a>
+      </section>
+      <section id="guideExtension" hidden>
+        <h3>想搜小红书、知乎或 X？</h3>
+        <ol>
+          <li><a href="https://github.com/qiushuiwyh/rednote-brief/releases/latest/download/rednote-brief.zip">下载半刻 ZIP ↓</a>，解压到长期保留的文件夹。</li>
+          <li>在电脑 Chrome 地址栏打开 <code>chrome://extensions</code>，开启「开发者模式」。</li>
+          <li>点「加载已解压的扩展程序」，选中含有 <code>manifest.json</code> 的 <code>extension</code> 文件夹。</li>
+        </ol>
+        <p>固定到工具栏，点图标就能搜索。社交平台需要站点权限，请在原站登录。</p>
+        <a href="https://github.com/qiushuiwyh/rednote-brief#install" target="_blank" rel="noopener noreferrer">查看权限及安装说明 ↗</a>
+      </section>
+      <section id="guideCodex" hidden>
+        <h3>让 Codex 解读精选内容</h3>
+        <p>想听懂一个概念，或把问题变成执行计划？在 Mac 上安装扩展、登录本机 Codex，再按说明连接本机助手。</p>
+        <p>开启「Codex 深读」，可单独选择模型、推理强度和回答详略。比如选择「高」和「简洁」，只读关键理由。</p>
+        <p class="guideTip">会将话题与入选摘录交给 Codex，使用你的账户额度。关注点需另外勾选才会发送。</p>
+        <a href="https://github.com/qiushuiwyh/rednote-brief#codex" target="_blank" rel="noopener noreferrer">连接本机助手 ↗</a>
+      </section>
+      <section id="guideDesktop" hidden>
+        <h3>从桌面打开半刻</h3>
+        <p><b>网页版</b>　在电脑 Chrome 打开<a href="https://qiushuiwyh.github.io/rednote-brief/" target="_blank" rel="noopener noreferrer">半刻主页</a>，从「⋮ → 投放、保存和分享」中选「将网页安装为应用」。搜索时仍需联网。</p>
+        <button class="outline" id="installWeb" hidden>安装网页版</button>
+        <p><b>Mac 扩展版</b>　装好本机助手后，双击 <code>mac/create-shortcut.command</code>，桌面就有了扩展入口。未装助手时默认打开网页版。</p>
+        <p id="shortcutTip" class="guideTip" hidden>只装了扩展？复制带有本机扩展 ID 的命令，在解压目录的终端运行。<button id="copyShortcut" class="link">复制命令</button><code id="shortcutText" hidden></code></p>
+        <a href="https://github.com/qiushuiwyh/rednote-brief#desktop" target="_blank" rel="noopener noreferrer">查看桌面设置 ↗</a>
+      </section>
+    </div>
+  </div>
+</dialog>
 <dialog id="story" aria-labelledby="storyTitle">
   <div class="row"><span class="step">关于半刻</span><button id="closeStory" aria-label="关闭介绍" autofocus>×</button></div>
   <h2 id="storyTitle">为什么做「半刻」？</h2>
@@ -645,7 +757,82 @@ dialog .row{gap:14px}
   </svg>
 </a>
 <footer><button class="toplink" id="footAbout">关于半刻</button><span id="foot">在本机整理</span></footer>
-<script type="module">const {setupChoices,efforts,details} = (()=>{
+<script type="module">const {setupGuide} = (()=>{
+// The guide is optional. It never sends a query, picks sources or stores a visit.
+function setupGuide({ext,demo}){
+  const $=id=>document.getElementById(id)
+  const dialog=$('guide'),nav=[...dialog.querySelectorAll('[data-guide]')]
+  const section=()=>nav.find(b=>'#'+b.dataset.guide===location.hash)
+  let previous='',installPrompt
+  function open(selected=nav[0]){
+    if($('compose').hidden||$('guideButton').disabled)return
+    for(const tab of nav){
+      const show=selected===tab
+      tab.setAttribute('aria-pressed',String(show))
+      $(tab.getAttribute('aria-controls')).hidden=!show
+    }
+    if(!dialog.open){
+      previous=section()?'':location.hash
+      $('guideTry').hidden=ext||!!$('topic').value.trim()||!$('setup').hidden
+      $('guideWebLink').hidden=!ext
+      dialog.showModal()
+      dialog.scrollTop=0
+    }
+    history.replaceState(null,'','#'+selected.dataset.guide)
+  }
+  function close(){
+    if(section())history.replaceState(null,'',location.pathname+location.search+previous)
+    dialog.close()
+  }
+  nav.forEach(b=>b.onclick=()=>open(b))
+  $('guideButton').onclick=()=>open()
+  $('closeGuide').onclick=close
+  dialog.oncancel=e=>{e.preventDefault();close()}
+  $('guideStart').onclick=()=>{close();$('topic').focus()}
+  $('guideTry').onclick=()=>{
+    close()
+    if(!$('topic').value.trim()){
+      $('topic').value='KV Cache 是什么？'
+      $('topic').dispatchEvent(new Event('input'))
+    }
+    $('topic').focus()
+  }
+  $('guideDemo').onclick=()=>{close();demo()}
+  if(ext&&/^[a-p]{32}$/.test(chrome.runtime.id)){
+    $('shortcutTip').hidden=false
+    $('copyShortcut').onclick=async()=>{
+      const command='./mac/create-shortcut.command --extension-id '+chrome.runtime.id
+      try{
+        await navigator.clipboard.writeText(command)
+        $('copyShortcut').textContent='已复制'
+      }catch{
+        $('shortcutText').textContent=command
+        $('shortcutText').hidden=false
+        $('copyShortcut').hidden=true
+      }
+    }
+  }
+  if(!ext&&location.protocol==='https:'){
+    addEventListener('beforeinstallprompt',e=>{
+      e.preventDefault()
+      installPrompt=e
+      $('installWeb').hidden=false
+    })
+    $('installWeb').onclick=async()=>{
+      if(!installPrompt)return
+      const event=installPrompt
+      installPrompt=null
+      $('installWeb').hidden=true
+      try{await event.prompt()}catch{/* Browser menu instructions remain visible. */}
+    }
+    addEventListener('appinstalled',()=>{installPrompt=null;$('installWeb').hidden=true})
+  }
+  return {open,fromHash(){const tab=section();if(tab)open(tab)}}
+}
+
+return {setupGuide}})()
+
+const {setupChoices,efforts,details} = (()=>{
 // Keep the three preferences separate. A stale model or level must not be sent.
 const efforts={
   low:['低','快速浏览'], medium:['中','日常归纳'], high:['高','比较方案'],
@@ -1977,6 +2164,7 @@ return {checkCommunity,searchCommunity}})()
 
 
 
+
 const $=id=>document.getElementById(id)
 const ext=location.protocol==='chrome-extension:' && !!globalThis.chrome?.runtime?.id
 const platforms={
@@ -2038,7 +2226,7 @@ function notify(msg){
 }
 function show(screen){
   for(const id of ['compose','working','result'])$(id).hidden=id!==screen
-  for(const id of ['sample','about','repo'])$(id).hidden=screen!=='compose'
+  for(const id of ['sample','about','guideButton','repo'])$(id).hidden=screen!=='compose'
   $('change').hidden=screen!=='result'
   $('again').hidden=screen!=='result'
   $('alert').hidden=true
@@ -2062,7 +2250,7 @@ function updateChecks(){
   $('connection').textContent=checking?'正在确认平台状态，请勿关闭页面':'已选 '+pending.length+' 个来源'
   $('connect').disabled=checking||!pending.length
   $('connect').textContent=checking?'检查中…':'确认来源'
-  $('back').disabled=$('selected').disabled=$('sample').disabled=checking
+  $('back').disabled=$('selected').disabled=$('sample').disabled=$('guideButton').disabled=checking
   $('submit').disabled=checking||!pending.length
   preview()
 }
@@ -2092,7 +2280,7 @@ function setup(draft){
     $('platforms').append(title,group)
   }
   if(!ext){
-    $('privacy').replaceChildren('还想搜小红书、知乎或 X？',link('安装 Chrome 扩展 ↗','https://github.com/qiushuiwyh/rednote-brief#readme'))
+    $('privacy').replaceChildren('还想搜小红书、知乎或 X？',link('安装 Chrome 扩展 ↗','https://qiushuiwyh.github.io/rednote-brief/#install'))
     $('privacy').lastChild.className='link'
   }
   updateChecks()
@@ -2168,10 +2356,40 @@ function describeQueries(root,entries){
 
 // A foreground, user-initiated search. Keep the return address in the
 // originating tab only. Never send a saved focus or an agent-generated term.
-let googleRows=[],googleTab,googleTopic=''
+let googleRows=[],googleTab,googleTopic='',googleRequest=0,googleLoaded=false
+function updateGoogleClear(){
+  $('googleClear').hidden=!googleRows.length&&!Number.isInteger(googleTab)
+  $('googleClear').textContent=googleRows.length?'清空结果':'取消带回'
+}
+// Limit the two-choice popup to the one Google tab opened from this page.
+// A normal click always opens search and never inspects the current webpage.
+function endGoogleReturn(){
+  googleRequest++
+  if(Number.isInteger(googleTab))chrome.action.setPopup({tabId:googleTab,popup:''}).catch(()=>{})
+  googleTab=undefined
+  googleLoaded=false
+  updateGoogleClear()
+}
+function enableGoogleReturn(tabId){
+  // Chrome clears tab-specific action state when a navigation commits.
+  if(tabId!==googleTab||googleLoaded)return
+  googleLoaded=true
+  chrome.action.setPopup({tabId,popup:'launcher.html'}).catch(()=>{
+    if(googleTab===tabId)notify('请手动复制 Google 结果，粘贴到半刻。')
+  })
+}
+if(ext){
+  window.addEventListener('pagehide',endGoogleReturn)
+  chrome.tabs.onRemoved.addListener(id=>{if(id===googleTab)endGoogleReturn()})
+  chrome.tabs.onUpdated.addListener((id,change)=>{
+    if(id!==googleTab)return
+    if(change.status==='complete')enableGoogleReturn(id)
+    if(change.status==='loading'&&googleLoaded)endGoogleReturn()
+  })
+}
 function showGoogle(rows,message=''){
   googleRows=rows
-  $('googleClear').hidden=!rows.length
+  updateGoogleClear()
   $('googlePaste').value=''
   $('googleStatus').textContent=message||(rows.length?'已选 '+rows.length+' 条网页摘要。确认后点搜索，一起筛选。':'')
   $('googleList').replaceChildren(...rows.map(row=>{
@@ -2185,7 +2403,7 @@ function showGoogle(rows,message=''){
 function updateGoogle(enabled,topic){
   $('googlePanel').hidden=!enabled||!$('setup').hidden
   if(topic!==googleTopic||(!enabled&&$('setup').hidden)){
-    googleTab=undefined
+    endGoogleReturn()
     googleTopic=topic
     showGoogle([])
   }
@@ -2203,7 +2421,7 @@ function acceptGoogle(rows){
   showGoogle([...merged.values()].slice(0,10).map((row,i)=>({...row,id:'google-'+(i+1)})),
     merged.size>10?'已保留前 10 条，可移除不需要的内容。':'')
 }
-$('googleClear').onclick=()=>{googleTab=undefined;showGoogle([])}
+$('googleClear').onclick=()=>{endGoogleReturn();showGoogle([])}
 $('googlePaste').onpaste=event=>{
   event.preventDefault()
   const data=event.clipboardData
@@ -2214,9 +2432,14 @@ $('googleOpen').onclick=async()=>{
   if(!topic||!selected.includes('google'))return
   const url='https://www.google.com/search?q='+encodeURIComponent(topic)
   if(!ext){window.open(url,'_blank','noopener,noreferrer');return}
+  endGoogleReturn()
+  const request=googleRequest
   try{
     const tab=await chrome.tabs.create({url})
-    if(topic===googleTopic)googleTab=tab.id
+    if(request!==googleRequest||topic!==googleTopic||!Number.isInteger(tab.id))return
+    googleTab=tab.id
+    updateGoogleClear()
+    if((await chrome.tabs.get(tab.id)).status==='complete')enableGoogleReturn(tab.id)
   }catch{notify('未能打开 Google。也可以直接粘贴结果。')}
 }
 if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
@@ -2230,6 +2453,7 @@ if(ext)chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(msg.type!=='google-selection'||googleTopic!==msg.query||!Array.isArray(msg.entries))return
   const rows=parseGoogleResults('','',msg.entries)
   acceptGoogle(rows)
+  if(rows.length)endGoogleReturn()
   chrome.tabs.getCurrent().then(tab=>reply({ok:!!rows.length,count:rows.length,tabId:tab?.id})).catch(()=>reply({ok:false}))
   return true
 })
@@ -2566,10 +2790,11 @@ function showAnswer(data){
   const noAccess=sources.every(s=>!isReady(s))
   const local=!pending&&!data.insight&&picks.length?localInsight(data):null
   const insight=data.insight||local
-  const mode=demo?'演示 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
+  const mode=demo?'深读示例 · 虚构材料':data.insight?(picks.length?'Codex 深读':'Codex 通用知识 · 无帖子佐证'):
     pending?(picks.length?'精选已到 · 正在解读':'正在解答'):data.plan?'Codex 拆词 · 本地整理':'本地整理'
   const level=data.insight&&data.effort?' · '+[data.modelName,efforts[data.effort][0]+'强度',
     details[data.detail]?.[0]].filter(Boolean).join(' · '):''
+  $('againText').textContent=demo?'自己试搜':'新搜索'
   $('reportLabel').textContent=mode+level+'　/　'+new Date().toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
   $('foot').textContent=demo?'演示未联网':data.insight?'本机 Codex · 已完成':data.requested?'已请求 Codex':'本地整理'
   $('change').disabled=$('again').disabled=!!pending
@@ -2603,7 +2828,7 @@ function showAnswer(data){
     li.append(node('b','',number(i+1)+'　'+step.when),node('p','',step.action),node('small','','验收　'+step.check))
     return li
   }))
-  $('method').textContent=demo?'内容仅作功能演示，未调用模型。':data.insight&&!picks.length?'Codex 根据通用知识回答，缺少本轮来源佐证。':data.insight?
+  $('method').textContent=demo?'这是模拟的扩展版深读，未联网或调用模型。网页版可直接搜索公开来源。':data.insight&&!picks.length?'Codex 根据通用知识回答，缺少本轮来源佐证。':data.insight?
     'Codex 依据本轮摘录归纳，可能出错。点击依据查看相应卡片，展开摘录核对。':
     '本地按主题摘句，保留原文语言。时间按字数估算。帖子及项目自述未经独立核实。'
   $('copy').disabled=$('download').disabled=!!pending||(!picks.length&&!insight)
@@ -2730,6 +2955,7 @@ function sample(){
   render(report)
 }
 $('sample').onclick=sample
+const guide=setupGuide({ext,demo:sample})
 const native=(type,payload={})=>chrome.runtime.sendNativeMessage('org.rednotebrief.local',{type,job,...payload})
 async function finishJob(data,error){
   const keys=['id','platform','title','url','summary','source','kind','why','value','author','license','authorURL','coverage','date','dateKind']
@@ -2781,5 +3007,7 @@ else if(location.hash==='#demo')sample()
 else{
   compose()
   if(location.hash==='#about')$('story').showModal()
+  else if(ext&&!location.hash)$('topic').focus({preventScroll:true})
+  else guide.fromHash()
 }
 </script></body></html>

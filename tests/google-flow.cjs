@@ -43,6 +43,16 @@ async function run(){
     assert.equal(requests.length,0)
     let pending
     if(ext){
+      const popupFor=(tabId)=>page.evaluate(id=>chrome.action.getPopup(id===null?{}:{tabId:id}),tabId)
+      assert.equal(await popupFor(null),'')
+      // Attach interception to a blank tab before navigating to the fixture.
+      await page.evaluate(()=>{
+        const create=chrome.tabs.create.bind(chrome.tabs)
+        chrome.tabs.create=async({url})=>{
+          const tab=await create({url:'about:blank'})
+          return chrome.tabs.update(tab.id,{url})
+        }
+      })
       const googleTab=ctx.waitForEvent('page')
       await page.click('#googleOpen')
       const target=await googleTab
@@ -54,29 +64,53 @@ async function run(){
       const launcher=await ctx.newPage()
       await launcher.goto(root+'launcher.html')
       const tabId=await launcher.evaluate(async()=>{const current=await chrome.tabs.getCurrent();return (await chrome.tabs.query({index:current.index-1,currentWindow:true}))[0].id})
+      const armed=id=>page.waitForFunction(async tabId=>!!(await chrome.action.getPopup({tabId})),id)
+      await armed(tabId)
+      assert.equal(await popupFor(tabId),root+'launcher.html')
+      assert.equal(await popupFor(null),'')
       let currentTab=tabId
       pending=(id=currentTab)=>launcher.evaluate(tabId=>chrome.runtime.sendMessage({type:'google-pending',tabId}).catch(()=>null),id)
       assert.equal((await pending(tabId+1))?.query,undefined)
       assert.deepEqual(await pending(),{query:question})
       await page.fill('#topic','不同的话题')
       assert.equal((await pending())?.query,undefined)
+      assert.equal(await popupFor(tabId),'')
       await page.fill('#topic',question)
       assert.equal((await pending())?.query,undefined)
       const ids=()=>launcher.evaluate(async()=>(await chrome.tabs.query({currentWindow:true})).map(tab=>tab.id))
-      const prior=await ids()
-      const nextTab=ctx.waitForEvent('page')
-      await page.click('#googleOpen')
-      await (await nextTab).waitForURL('https://www.google.com/search?**',{waitUntil:'commit',timeout:4500})
-      const freshId=(await ids()).find(id=>!prior.includes(id))
-      assert.ok(Number.isInteger(freshId))
+      const reopen=async()=>{
+        const prior=await ids()
+        const nextTab=ctx.waitForEvent('page')
+        await page.click('#googleOpen')
+        const target=await nextTab
+        await target.waitForURL('https://www.google.com/search?**',{timeout:4500})
+        const id=(await ids()).find(id=>!prior.includes(id))
+        assert.ok(Number.isInteger(id))
+        await armed(id)
+        return {id,target}
+      }
+      const cancelled=await reopen()
+      assert.equal(await page.innerText('#googleClear'),'取消带回')
+      await page.click('#googleClear')
+      assert.equal(await popupFor(cancelled.id),'')
+      assert.equal((await pending(cancelled.id))?.query,undefined)
+      assert.ok(!cancelled.target.isClosed())
+      const moved=await reopen()
+      await moved.target.goto('about:blank')
+      assert.equal(await popupFor(moved.id),'')
+      assert.equal((await pending(moved.id))?.query,undefined)
+      const {id:freshId}=await reopen()
       assert.equal((await pending())?.query,undefined)
       assert.deepEqual(await pending(freshId),{query:question})
+      assert.equal(await popupFor(freshId),root+'launcher.html')
       const send=(query,tabId)=>launcher.evaluate(async ({query,tabId,entries})=>chrome.runtime.sendMessage(
         {type:'google-selection',query,tabId,entries}).catch(()=>null),{query,tabId,entries:[{url:href,title,snippet}]})
       assert.equal((await send('another question',freshId))?.ok,undefined)
       assert.equal((await send(question,tabId))?.ok,undefined)
       assert.equal(await page.locator('#googleList li').count(),0)
       assert.equal((await send(question,freshId))?.count,1)
+      assert.equal(await popupFor(freshId),'')
+      assert.equal((await send(question,freshId))?.ok,undefined)
       currentTab=freshId
     }else{
       const transfer=async()=>page.locator('#googlePaste').evaluate((el,data)=>{
@@ -108,7 +142,7 @@ async function run(){
     if(ext)assert.equal((await pending())?.query,undefined)
     await page.fill('#topic','新问题')
     assert.equal(await page.locator('#googleList li').count(),0)
-    assert.equal(requests.length,ext?2:0)
+    assert.equal(requests.length,ext?4:0)
     await page.close()
   }
   assert.deepEqual(errors,[])
